@@ -1,0 +1,429 @@
+import 'dart:convert';
+import 'package:carolina_calories/models/food_entry.dart';
+import 'package:flutter/material.dart';
+import 'package:webview_flutter/webview_flutter.dart';
+
+class NutritionInfoPage extends StatefulWidget {
+  final String selectedItem;
+  const NutritionInfoPage({super.key, required this.selectedItem});
+
+  @override
+  State<NutritionInfoPage> createState() => _NutritionInfoPageState();
+}
+
+class _NutritionInfoPageState extends State<NutritionInfoPage> {
+  late WebViewController _controller;
+  Map<String, String> nutritionInfo = {};
+  bool isLoading = true;
+
+  // UNC brand colors
+  static const Color uncNavyBlue = Color(0xFF4B9CD3);
+  static const Color uncWhite = Color(0xFFFFFFFF);
+  static const Color uncSecondaryBlue = Color(0xFF13294B);
+  static const Color backgroundColor = Color(0xFFF5F5F5);
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: backgroundColor,
+      appBar: AppBar(
+        elevation: 0,
+        title: const Text(
+          "Nutrition Details",
+          style: TextStyle(
+            color: uncWhite,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        backgroundColor: uncNavyBlue,
+        centerTitle: true,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios, color: uncWhite),
+          onPressed: () => Navigator.pop(context),
+        ),
+      ),
+      body: Stack(
+        children: [
+          // Hidden WebView (unchanged)
+          Opacity(
+            opacity: 0,
+            child: SizedBox(
+              height: 1,
+              width: 1,
+              child: WebView(
+                initialUrl:
+                    'https://dining.unc.edu/locations/chase/?date=today',
+                javascriptMode: JavascriptMode.unrestricted,
+                onWebViewCreated: (controller) {
+                  _controller = controller;
+                },
+                onPageFinished: (url) => _fetchNutritionInfo(),
+                javascriptChannels: <JavascriptChannel>{
+                  _createJavaScriptChannel(context),
+                },
+              ),
+            ),
+          ),
+          // Main Content
+          isLoading
+              ? const Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      CircularProgressIndicator(color: uncNavyBlue),
+                      SizedBox(height: 16),
+                      Text(
+                        "Loading nutrition information...",
+                        style: TextStyle(
+                          color: uncSecondaryBlue,
+                          fontSize: 16,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              : CustomScrollView(
+                  slivers: [
+                    // Header Section
+                    SliverToBoxAdapter(
+                      child: Container(
+                        decoration: const BoxDecoration(
+                          color: uncNavyBlue,
+                          borderRadius: BorderRadius.only(
+                            bottomLeft: Radius.circular(30),
+                            bottomRight: Radius.circular(30),
+                          ),
+                        ),
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          children: [
+                            Text(
+                              widget.selectedItem,
+                              style: const TextStyle(
+                                color: uncWhite,
+                                fontSize: 24,
+                                fontWeight: FontWeight.bold,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 16),
+                            _buildCalorieCard(),
+                          ],
+                        ),
+                      ),
+                    ),
+                    // Nutrition Sections
+                    SliverPadding(
+                      padding: const EdgeInsets.all(16),
+                      sliver: SliverList(
+                        delegate: SliverChildListDelegate([
+                          _buildMacronutrients(),
+                          const SizedBox(height: 16),
+                          _buildDetailedNutrients(),
+                          const SizedBox(height: 16),
+                          _buildVitaminsMinerals(),
+                        ]),
+                      ),
+                    ),
+                  ],
+                ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _addToDaily,
+        label: const Text('Add to Daily Log'),
+        icon: const Icon(Icons.add),
+        backgroundColor: uncNavyBlue,
+      ),
+    );
+  }
+
+  void _addToDaily() {
+    final foodEntry = FoodEntry(
+      foodItem: widget.selectedItem,
+      calories: double.tryParse(_findValue('Calories')) ?? 0,
+      protein: double.tryParse(_findValue('Protein').split(' ').first) ?? 0,
+      carbs:
+          double.tryParse(_findValue('Total Carbohydrate').split(' ').first) ??
+              0,
+      fat: double.tryParse(_findValue('Total Fat').split(' ').first) ?? 0,
+    );
+    Navigator.pop(context, foodEntry);
+  }
+
+  Widget _buildCalorieCard() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: uncWhite,
+        borderRadius: BorderRadius.circular(15),
+        boxShadow: const [
+          BoxShadow(
+            color: Colors.black12,
+            blurRadius: 10,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Text(
+            _findValue('Calories'),
+            style: const TextStyle(
+              fontSize: 36,
+              fontWeight: FontWeight.bold,
+              color: uncSecondaryBlue,
+            ),
+          ),
+          Text(
+            'calories',
+            style: TextStyle(
+              fontSize: 16,
+              color: Colors.grey[600],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMacronutrients() {
+    return Card(
+      elevation: 4,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Macronutrients',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: uncSecondaryBlue,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _buildMacroCircle('Protein', 'Protein'),
+                _buildMacroCircle('Carbs', 'Total Carbohydrate'),
+                _buildMacroCircle('Fat', 'Total Fat'),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMacroCircle(String label, String nutrientKey) {
+    return Column(
+      children: [
+        Container(
+          width: 80,
+          height: 80,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: uncNavyBlue, width: 3),
+          ),
+          child: Center(
+            child: Text(
+              _findValue(nutrientKey),
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: uncSecondaryBlue,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          label,
+          style: TextStyle(
+            color: Colors.grey[600],
+            fontSize: 14,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDetailedNutrients() {
+    return Card(
+      elevation: 4,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Detailed Nutrients',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: uncSecondaryBlue,
+              ),
+            ),
+            const Divider(height: 24),
+            _buildNutrientRow('Saturated Fat'),
+            _buildNutrientRow('Trans Fat'),
+            _buildNutrientRow('Cholesterol'),
+            _buildNutrientRow('Sodium'),
+            _buildNutrientRow('Dietary Fiber'),
+            _buildNutrientRow('Sugars'),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildVitaminsMinerals() {
+    return Card(
+      elevation: 4,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Vitamins & Minerals',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: uncSecondaryBlue,
+              ),
+            ),
+            const Divider(height: 24),
+            _buildNutrientRow('Calcium'),
+            _buildNutrientRow('Iron'),
+            _buildNutrientRow('Potassium'),
+            _buildNutrientRow('Vitamin D'),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNutrientRow(String nutrient) {
+    final value = _findValue(nutrient);
+    if (value.isEmpty) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            nutrient,
+            style: TextStyle(
+              fontSize: 16,
+              color: Colors.grey[700],
+            ),
+          ),
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: uncSecondaryBlue,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _findValue(String nutrient) {
+    return nutritionInfo[nutrient] ?? '';
+  }
+
+  // JavaScript channel and fetch methods remain unchanged
+  JavascriptChannel _createJavaScriptChannel(BuildContext context) {
+    return JavascriptChannel(
+      name: 'NutritionInfoChannel',
+      onMessageReceived: (JavascriptMessage message) {
+        var data = json.decode(message.message);
+
+        if (data is List) {
+          setState(() {
+            isLoading = false;
+            String dataString = data.join(', ');
+            List<String> entries = dataString.split(', ');
+
+            for (var entry in entries) {
+              final match = RegExp(r'(.+?)\s+(\d+.*)').firstMatch(entry);
+              if (match != null) {
+                String nutrient = match.group(1)!.trim();
+                String value = match.group(2)!.trim();
+                nutritionInfo[nutrient] = value;
+              }
+            }
+          });
+        } else {
+          setState(() {
+            isLoading = false;
+            nutritionInfo = {};
+          });
+        }
+      },
+    );
+  }
+
+  void _fetchNutritionInfo() async {
+    // JavaScript injection code remains unchanged
+    String selectedItem = widget.selectedItem;
+    await _controller.runJavascript('''
+      const menuItems = document.querySelectorAll("li.menu-item-li a");
+      let foundItem = null;
+
+      for (let item of menuItems) {
+        if (item.textContent.trim().includes("$selectedItem")) {
+          foundItem = item;
+          break;
+        }
+      }
+
+      if (foundItem) {
+        foundItem.click();
+        
+        setTimeout(() => {
+          const nutritionSlider = document.querySelector("#nutrition-slider");
+          if (nutritionSlider) {
+            const nutritionFacts = [];
+            const nutritionRows = nutritionSlider.querySelectorAll(".nutrition-facts-table tr");
+            
+            nutritionRows.forEach(row => {
+              const label = row.querySelector("th")?.textContent.trim();
+              
+              if (label != null) {
+                  nutritionFacts.push(label);
+              }
+            });
+
+            if (Object.keys(nutritionFacts).length === 0) {
+              NutritionInfoChannel.postMessage(JSON.stringify({error: "No nutrition info found."}));
+            } else {
+              NutritionInfoChannel.postMessage(JSON.stringify(nutritionFacts));
+            }
+          } else {
+            NutritionInfoChannel.postMessage(JSON.stringify({error: "Nutrition info not found."}));
+          }
+        }, 1000);
+      } else {
+        NutritionInfoChannel.postMessage(JSON.stringify({error: "Menu item not found."}));
+      }
+    ''');
+  }
+}

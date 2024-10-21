@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "287772689380",
+    "project_id": "carolina-calories",
+    "storage_bucket": "carolina-calories.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:287772689380:android:91a8fa9768e98b8ec3bdf1",
+        "android_client_info": {
+          "package_name": "com.carolinacalories"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA17EyT8ga160ULH41CLf0VnGldNw_3ZZE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
