@@ -296,6 +296,7 @@ class MealView extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10.0),
                 ),
                 child: ExpansionTile(
+                  shape: const Border(),
                   title: Text(stationName,
                       style: const TextStyle(fontWeight: FontWeight.bold)),
                   children: mealItems[stationName]!.map((itemName) {

@@ -1,3 +1,4 @@
+import 'package:carolina_calories/screens/homepage/components/favorites_page.dart';
 import 'package:carolina_calories/screens/homepage/components/food_log.dart';
 import 'package:carolina_calories/screens/homepage/components/health_insights.dart';
 import 'package:carolina_calories/screens/homepage/components/nutrition/nutrition_summary.dart';
@@ -98,10 +99,6 @@ class _HomepageState extends State<Homepage> {
 
   @override
   Widget build(BuildContext context) {
-    if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
-    }
-
     return Scaffold(
       appBar: AppBar(
         foregroundColor: Colors.white,
@@ -122,35 +119,51 @@ class _HomepageState extends State<Homepage> {
         ),
         actions: [
           IconButton(
+            icon: const Icon(Icons.favorite),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => FavoritesPage(
+                    nutritionTargets: _nutritionTargets,
+                  ),
+                ),
+              );
+            },
+          ),
+          IconButton(
             icon: const Icon(Icons.add),
             onPressed: () => _navigateToMenuPage(context),
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const WelcomeHeader(),
-              const SizedBox(height: 24),
-              NutritionSummary(
-                dailyLog: _weeklyLogs.isNotEmpty ? _weeklyLogs[0] : DailyLog(),
-                nutritionTargets: _nutritionTargets,
-                isWeightGain: _isWeightGain,
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const WelcomeHeader(),
+                    const SizedBox(height: 24),
+                    NutritionSummary(
+                      dailyLog:
+                          _weeklyLogs.isNotEmpty ? _weeklyLogs[0] : DailyLog(),
+                      nutritionTargets: _nutritionTargets,
+                      isWeightGain: _isWeightGain,
+                    ),
+                    const SizedBox(height: 24),
+                    WeeklySummary(weeklyLogs: _weeklyLogs),
+                    const SizedBox(height: 24),
+                    HealthInsights(
+                      weeklyLogs: _weeklyLogs,
+                      nutritionTargets: _nutritionTargets,
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 24),
-              WeeklySummary(weeklyLogs: _weeklyLogs),
-              const SizedBox(height: 24),
-              HealthInsights(
-                weeklyLogs: _weeklyLogs,
-                nutritionTargets: _nutritionTargets,
-              ),
-            ],
-          ),
-        ),
-      ),
+            ),
     );
   }
 }

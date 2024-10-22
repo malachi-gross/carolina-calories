@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'package:carolina_calories/models/food_entry.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -25,6 +27,81 @@ class _NutritionInfoPageState extends State<NutritionInfoPage> {
   late WebViewController _controller;
   Map<String, String> nutritionInfo = {};
   bool isLoading = true;
+
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirebaseAuth _auth = FirebaseAuth.instance;
+  bool _isFavorite = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkIfFavorite();
+  }
+
+  Future<void> _checkIfFavorite() async {
+    try {
+      final doc = await _firestore
+          .collection('users')
+          .doc(_auth.currentUser!.uid)
+          .collection('favorites')
+          .doc(widget.selectedItem)
+          .get();
+
+      setState(() {
+        _isFavorite = doc.exists;
+      });
+    } catch (e) {
+      debugPrint('Error checking favorite status: $e');
+    }
+  }
+
+  Future<void> _toggleFavorite() async {
+    try {
+      final foodEntry = FoodEntry(
+        foodItem: widget.selectedItem,
+        calories: double.tryParse(_findValue('Calories')) ?? 0,
+        protein: double.tryParse(_findValue('Protein').split(' ').first) ?? 0,
+        carbs: double.tryParse(
+                _findValue('Total Carbohydrate').split(' ').first) ??
+            0,
+        fat: double.tryParse(_findValue('Total Fat').split(' ').first) ?? 0,
+        cholesterol:
+            double.tryParse(_findValue('Cholesterol').split(' ').first) ?? 0,
+        fiber:
+            double.tryParse(_findValue('Dietary Fiber').split(' ').first) ?? 0,
+        sugar: double.tryParse(_findValue('Sugars').split(' ').first) ?? 0,
+        calcium: double.tryParse(_findValue('Calcium').split(' ').first) ?? 0,
+        iron: double.tryParse(_findValue('Iron').split(' ').first) ?? 0,
+        potassium:
+            double.tryParse(_findValue('Potassium').split(' ').first) ?? 0,
+        vitaminD:
+            double.tryParse(_findValue('Vitamin D').split(' ').first) ?? 0,
+        sodium: double.tryParse(_findValue('Sodium').split(' ').first) ?? 0,
+      );
+
+      if (_isFavorite) {
+        await _firestore
+            .collection('users')
+            .doc(_auth.currentUser!.uid)
+            .collection('favorites')
+            .doc(widget.selectedItem)
+            .delete();
+      } else {
+        await _firestore
+            .collection('users')
+            .doc(_auth.currentUser!.uid)
+            .collection('favorites')
+            .doc(widget.selectedItem)
+            .set(foodEntry.toJson());
+      }
+
+      setState(() {
+        _isFavorite = !_isFavorite;
+      });
+    } catch (e) {
+      debugPrint('Error toggling favorite: $e');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -111,6 +188,17 @@ class _NutritionInfoPageState extends State<NutritionInfoPage> {
                             color: AppTheme.white),
                         onPressed: () => Navigator.pop(context),
                       ),
+                      actions: [
+                        IconButton(
+                          icon: Icon(
+                            _isFavorite ? Icons.star : Icons.star_border,
+                            color: Colors.white,
+                            size: 32,
+                          ),
+                          onPressed: _toggleFavorite,
+                        ),
+                      ],
+
                       title: const Text(
                         "Nutrition Details",
                         style: TextStyle(
