@@ -25,9 +25,9 @@ Future<void> deleteUser(BuildContext context) async {
       if (!context.mounted) return;
       context.go('/authRouting');
     }
-  } catch (e) {
+  } on FirebaseAuthException catch (e) {
     if (!context.mounted) return;
-    showErrorMessage('', context);
+    showErrorMessage(e.code, context);
   }
 }
 

@@ -5,6 +5,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../config/app_theme.dart';
+
 class ProfileSetup extends StatefulWidget {
   const ProfileSetup({super.key});
 
@@ -17,15 +19,13 @@ class _ProfileSetupState extends State<ProfileSetup> {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
-  String _name = '';
-  int _age = 0;
-  double _weight = 0;
-  double _height = 0;
+  final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _ageController = TextEditingController();
+  final TextEditingController _weightController = TextEditingController();
+  final TextEditingController _heightController = TextEditingController();
   String _gender = 'Male';
   String _activityLevel = 'Sedentary';
   String _goal = 'Maintain Weight';
-
-  bool _isLoading = false;
 
   final List<String> _activityLevels = [
     'Sedentary',
@@ -41,40 +41,100 @@ class _ProfileSetupState extends State<ProfileSetup> {
     'Gain Weight',
   ];
 
+  bool _isLoading = false;
+  int _currentStep = 0;
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Profile Setup'),
-          flexibleSpace: Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFF4B9CD3), Color(0xFF13294B)],
+        body: CustomScrollView(
+          slivers: [
+            SliverAppBar(
+              expandedHeight: 200,
+              floating: false,
+              pinned: true,
+              flexibleSpace: FlexibleSpaceBar(
+                background: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        AppTheme.carolinaBlue,
+                        AppTheme.carolinaBlue.withOpacity(0.8),
+                      ],
+                    ),
+                  ),
+                  child: const Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.fitness_center,
+                          size: 60,
+                          color: Colors.white,
+                        ),
+                        SizedBox(height: 16),
+                        Text(
+                          'Let\'s Get Started!',
+                          style: TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                title: Text(
+                  'Step ${_currentStep + 1} of 3',
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.white,
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
-        body: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _buildWelcomeSection(),
-                  const SizedBox(height: 24),
-                  _buildPersonalInfoSection(),
-                  const SizedBox(height: 24),
-                  _buildGoalsSection(),
-                  const SizedBox(height: 32),
-                  _buildSubmitButton(),
-                ],
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    children: [
+                      _buildProgressIndicator(),
+                      const SizedBox(height: 24),
+                      _buildCurrentStep(),
+                      const SizedBox(height: 32),
+                      _buildNavigationButtons(),
+                    ],
+                  ),
+                ),
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildProgressIndicator() {
+    return Row(
+      children: List.generate(
+        3,
+        (index) => Expanded(
+          child: Container(
+            height: 4,
+            margin: const EdgeInsets.symmetric(horizontal: 4),
+            decoration: BoxDecoration(
+              color: index <= _currentStep
+                  ? const Color(0xFF4B9CD3)
+                  : Colors.grey.shade300,
+              borderRadius: BorderRadius.circular(2),
             ),
           ),
         ),
@@ -82,231 +142,308 @@ class _ProfileSetupState extends State<ProfileSetup> {
     );
   }
 
-  Widget _buildWelcomeSection() {
-    return const Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Welcome to Carolina Calories!',
-          style: TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
-            color: Color(0xFF13294B),
+  Widget _buildCurrentStep() {
+    switch (_currentStep) {
+      case 0:
+        return _buildBasicInfoStep();
+      case 1:
+        return _buildBodyMetricsStep();
+      case 2:
+        return _buildGoalsStep();
+      default:
+        return const SizedBox.shrink();
+    }
+  }
+
+  Widget _buildBasicInfoStep() {
+    return AnimatedOpacity(
+      duration: const Duration(milliseconds: 300),
+      opacity: _currentStep == 0 ? 1.0 : 0.0,
+      child: Card(
+        elevation: 4,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Basic Information',
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF13294B),
+                ),
+              ),
+              const SizedBox(height: 24),
+              _buildTextField(
+                controller: _nameController,
+                label: 'Full Name',
+                icon: Icons.person_outline,
+                validator: (value) =>
+                    value?.isEmpty ?? true ? 'Please enter your name' : null,
+              ),
+              const SizedBox(height: 16),
+              _buildTextField(
+                controller: _ageController,
+                label: 'Age',
+                icon: Icons.cake_outlined,
+                keyboardType: TextInputType.number,
+                suffix: 'years',
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                validator: (value) {
+                  if (value?.isEmpty ?? true) return 'Required';
+                  final age = int.tryParse(value!);
+                  if (age == null || age < 13 || age > 120) {
+                    return 'Invalid age';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+              _buildDropdown(
+                value: _gender,
+                label: 'Gender',
+                icon: Icons.people_outline,
+                items: ['Male', 'Female', 'Other'],
+                onChanged: (value) => setState(() => _gender = value!),
+              ),
+            ],
           ),
         ),
-        SizedBox(height: 8),
-        Text(
-          'Let\'s set up your profile to personalize your nutrition goals.',
-          style: TextStyle(
-            fontSize: 16,
-            color: Colors.grey,
+      ),
+    );
+  }
+
+  Widget _buildBodyMetricsStep() {
+    return AnimatedOpacity(
+      duration: const Duration(milliseconds: 300),
+      opacity: _currentStep == 1 ? 1.0 : 0.0,
+      child: Card(
+        elevation: 4,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Body Metrics',
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF13294B),
+                ),
+              ),
+              const SizedBox(height: 24),
+              _buildTextField(
+                controller: _weightController,
+                label: 'Weight',
+                icon: Icons.monitor_weight_outlined,
+                suffix: 'lbs',
+                keyboardType: TextInputType.number,
+                validator: (value) {
+                  if (value?.isEmpty ?? true) return 'Required';
+                  final weight = double.tryParse(value!);
+                  if (weight == null || weight < 50 || weight > 500) {
+                    return 'Invalid weight';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+              _buildTextField(
+                controller: _heightController,
+                label: 'Height',
+                icon: Icons.height_outlined,
+                suffix: 'inches',
+                keyboardType: TextInputType.number,
+                validator: (value) {
+                  if (value?.isEmpty ?? true) return 'Required';
+                  final height = double.tryParse(value!);
+                  if (height == null || height < 36 || height > 96) {
+                    return 'Invalid height';
+                  }
+                  return null;
+                },
+              ),
+            ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGoalsStep() {
+    return AnimatedOpacity(
+      duration: const Duration(milliseconds: 300),
+      opacity: _currentStep == 2 ? 1.0 : 0.0,
+      child: Card(
+        elevation: 4,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Goals & Activity',
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF13294B),
+                ),
+              ),
+              const SizedBox(height: 24),
+              _buildDropdown(
+                value: _activityLevel,
+                label: 'Activity Level',
+                icon: Icons.directions_run_outlined,
+                items: _activityLevels,
+                onChanged: (value) => setState(() => _activityLevel = value!),
+              ),
+              const SizedBox(height: 16),
+              _buildDropdown(
+                value: _goal,
+                label: 'Goal',
+                icon: Icons.track_changes_outlined,
+                items: _goals,
+                onChanged: (value) => setState(() => _goal = value!),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTextField({
+    required TextEditingController controller,
+    required String label,
+    required IconData icon,
+    String? suffix,
+    TextInputType? keyboardType,
+    List<TextInputFormatter>? inputFormatters,
+    String? Function(String?)? validator,
+  }) {
+    return TextFormField(
+      controller: controller,
+      keyboardType: keyboardType,
+      inputFormatters: inputFormatters,
+      validator: validator,
+      decoration: InputDecoration(
+        labelText: label,
+        prefixIcon: Icon(icon, color: const Color(0xFF4B9CD3)),
+        suffixText: suffix,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0xFF4B9CD3)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0xFF4B9CD3), width: 2),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: Colors.grey.shade300),
+        ),
+        filled: true,
+        fillColor: Colors.grey.shade50,
+      ),
+    );
+  }
+
+  Widget _buildDropdown({
+    required String value,
+    required String label,
+    required IconData icon,
+    required List<String> items,
+    required void Function(String?) onChanged,
+  }) {
+    return DropdownButtonFormField<String>(
+      value: value,
+      onChanged: onChanged,
+      decoration: InputDecoration(
+        labelText: label,
+        prefixIcon: Icon(icon, color: const Color(0xFF4B9CD3)),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0xFF4B9CD3)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0xFF4B9CD3), width: 2),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: Colors.grey.shade300),
+        ),
+        filled: true,
+        fillColor: Colors.grey.shade50,
+      ),
+      items: items
+          .map((item) => DropdownMenuItem(
+                value: item,
+                child: Text(item),
+              ))
+          .toList(),
+    );
+  }
+
+  Widget _buildNavigationButtons() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        if (_currentStep > 0)
+          TextButton(
+            onPressed: () => setState(() => _currentStep--),
+            child: const Row(
+              children: [
+                Icon(Icons.arrow_back),
+                SizedBox(width: 8),
+                Text('Back'),
+              ],
+            ),
+          )
+        else
+          const SizedBox(width: 100),
+        ElevatedButton(
+          onPressed: _isLoading ? null : _handleNextStep,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF4B9CD3),
+            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          child: _isLoading
+              ? const CircularProgressIndicator(color: Colors.white)
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      _currentStep == 2 ? 'Complete Setup' : 'Next',
+                      style: const TextStyle(fontSize: 16),
+                    ),
+                    if (_currentStep != 2) ...[
+                      const SizedBox(width: 8),
+                      const Icon(Icons.arrow_forward),
+                    ],
+                  ],
+                ),
         ),
       ],
     );
   }
 
-  Widget _buildPersonalInfoSection() {
-    return Card(
-      elevation: 4,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Personal Information',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF13294B),
-              ),
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              decoration: const InputDecoration(
-                labelText: 'Name',
-                border: OutlineInputBorder(),
-              ),
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Please enter your name';
-                }
-                return null;
-              },
-              onSaved: (value) => _name = value ?? '',
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    decoration: const InputDecoration(
-                      labelText: 'Age',
-                      border: OutlineInputBorder(),
-                      suffixText: 'years',
-                    ),
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Required';
-                      }
-                      final age = int.tryParse(value);
-                      if (age == null || age < 13 || age > 120) {
-                        return 'Invalid age';
-                      }
-                      return null;
-                    },
-                    onSaved: (value) => _age = int.tryParse(value ?? '0') ?? 0,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    decoration: const InputDecoration(
-                      labelText: 'Gender',
-                      border: OutlineInputBorder(),
-                    ),
-                    value: _gender,
-                    items: ['Male', 'Female', 'Other']
-                        .map((gender) => DropdownMenuItem(
-                              value: gender,
-                              child: Text(gender),
-                            ))
-                        .toList(),
-                    onChanged: (value) => setState(() => _gender = value!),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    decoration: const InputDecoration(
-                      labelText: 'Weight',
-                      border: OutlineInputBorder(),
-                      suffixText: 'lbs',
-                    ),
-                    keyboardType: TextInputType.number,
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Required';
-                      }
-                      final weight = double.tryParse(value);
-                      if (weight == null || weight < 50 || weight > 500) {
-                        return 'Invalid weight';
-                      }
-                      return null;
-                    },
-                    onSaved: (value) =>
-                        _weight = double.tryParse(value ?? '0') ?? 0,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: TextFormField(
-                    decoration: const InputDecoration(
-                      labelText: 'Height',
-                      border: OutlineInputBorder(),
-                      suffixText: 'inches',
-                    ),
-                    keyboardType: TextInputType.number,
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Required';
-                      }
-                      final height = double.tryParse(value);
-                      if (height == null || height < 36 || height > 96) {
-                        return 'Invalid height';
-                      }
-                      return null;
-                    },
-                    onSaved: (value) =>
-                        _height = double.tryParse(value ?? '0') ?? 0,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildGoalsSection() {
-    return Card(
-      elevation: 4,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Goals & Activity',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF13294B),
-              ),
-            ),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<String>(
-              decoration: const InputDecoration(
-                labelText: 'Activity Level',
-                border: OutlineInputBorder(),
-              ),
-              value: _activityLevel,
-              items: _activityLevels
-                  .map((level) => DropdownMenuItem(
-                        value: level,
-                        child: Text(level),
-                      ))
-                  .toList(),
-              onChanged: (value) => setState(() => _activityLevel = value!),
-            ),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<String>(
-              decoration: const InputDecoration(
-                labelText: 'Goal',
-                border: OutlineInputBorder(),
-              ),
-              value: _goal,
-              items: _goals
-                  .map((goal) => DropdownMenuItem(
-                        value: goal,
-                        child: Text(goal),
-                      ))
-                  .toList(),
-              onChanged: (value) => setState(() => _goal = value!),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSubmitButton() {
-    return ElevatedButton(
-      onPressed: _isLoading ? null : _submitForm,
-      style: ElevatedButton.styleFrom(
-        backgroundColor: const Color(0xFF4B9CD3),
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-        ),
-      ),
-      child: _isLoading
-          ? const CircularProgressIndicator(color: Colors.white)
-          : const Text(
-              'Complete Setup',
-              style: TextStyle(fontSize: 18),
-            ),
-    );
+  void _handleNextStep() {
+    if (_currentStep < 2) {
+      if (_formKey.currentState?.validate() ?? false) {
+        setState(() => _currentStep++);
+      }
+    } else {
+      _submitForm();
+    }
   }
 
   Future<void> _submitForm() async {
@@ -318,6 +455,9 @@ class _ProfileSetupState extends State<ProfileSetup> {
       try {
         // Calculate BMR using Harris-Benedict equation
         double bmr;
+        double _age = double.parse(_ageController.text);
+        double _weight = double.parse(_weightController.text);
+        double _height = double.parse(_heightController.text);
         if (_gender == 'Male') {
           bmr = 66.47 + (6.24 * _weight) + (12.7 * _height) - (6.75 * _age);
         } else {
@@ -376,7 +516,7 @@ class _ProfileSetupState extends State<ProfileSetup> {
 
         // Save to Firestore
         await _firestore.collection('users').doc(_auth.currentUser!.uid).set({
-          'name': _name,
+          'name': _nameController.text,
           'age': _age,
           'weight': _weight,
           'height': _height,
@@ -403,6 +543,9 @@ class _ProfileSetupState extends State<ProfileSetup> {
   }
 
   Map<String, dynamic> _calculateMacroTargets(double targetCalories) {
+    double _weight = double.parse(_weightController.text);
+    double _age = double.parse(_ageController.text);
+
     // Calculate macronutrient targets
     double proteinGoal = _weight * 0.8; // 0.8g per pound of body weight
     double fatGoal = (targetCalories * 0.25) / 9; // 25% of calories from fat
@@ -432,6 +575,7 @@ class _ProfileSetupState extends State<ProfileSetup> {
   }
 
   Map<String, dynamic> _calculateMicroTargets() {
+    double _age = double.parse(_ageController.text);
     // Calculate micronutrient targets based on age and gender
     // These are based on general RDA (Recommended Dietary Allowances)
     double calciumGoal;

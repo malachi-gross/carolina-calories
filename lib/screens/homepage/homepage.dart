@@ -84,6 +84,9 @@ class _HomepageState extends State<Homepage> {
 
     if (result != null && result is FoodEntry) {
       setState(() {
+        if (_weeklyLogs.isEmpty) {
+          _weeklyLogs.add(DailyLog());
+        }
         _weeklyLogs[0].addEntry(result);
       });
 
