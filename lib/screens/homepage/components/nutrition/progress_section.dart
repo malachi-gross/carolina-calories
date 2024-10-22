@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-
 import '../../../../config/app_theme.dart';
 
 class ProgressSection extends StatelessWidget {
@@ -8,6 +7,7 @@ class ProgressSection extends StatelessWidget {
   final double target;
   final String suffix;
   final Color? color;
+  final bool warnOnExcess;
 
   const ProgressSection({
     super.key,
@@ -16,12 +16,18 @@ class ProgressSection extends StatelessWidget {
     required this.target,
     this.suffix = '',
     this.color,
+    this.warnOnExcess = true,
   });
 
   @override
   Widget build(BuildContext context) {
-    final progress = (current / target).clamp(0.0, 1.0);
-    final progressColor = color ?? AppTheme.carolinaBlue;
+    final progress = current / target;
+    final isExceeded = progress > 1.0;
+    final progressColor = isExceeded && warnOnExcess
+        ? Colors.red
+        : (color ?? AppTheme.carolinaBlue);
+    final textColor =
+        isExceeded && warnOnExcess ? Colors.red : AppTheme.navyBlue;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -32,7 +38,7 @@ class ProgressSection extends StatelessWidget {
             Text(
               label,
               style: TextStyle(
-                color: AppTheme.navyBlue.withOpacity(0.8),
+                color: textColor.withOpacity(0.8),
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -54,7 +60,7 @@ class ProgressSection extends StatelessWidget {
                 AnimatedContainer(
                   duration: const Duration(milliseconds: 300),
                   height: 8,
-                  width: constraints.maxWidth * progress,
+                  width: constraints.maxWidth * progress.clamp(0.0, 1.0),
                   decoration: BoxDecoration(
                     color: progressColor,
                     borderRadius: BorderRadius.circular(4),
@@ -76,9 +82,9 @@ class ProgressSection extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
             Text(
-              '${current.toStringAsFixed(1)} / $target $suffix',
-              style: const TextStyle(
-                color: AppTheme.navyBlue,
+              '${current.toStringAsFixed(1)} / $target $suffix (${(progress * 100).toInt()}%)',
+              style: TextStyle(
+                color: textColor,
                 fontSize: 12,
               ),
             ),

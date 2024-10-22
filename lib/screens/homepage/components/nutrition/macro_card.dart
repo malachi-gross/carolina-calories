@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-
 import '../../../../config/app_theme.dart';
 
 class MacroCard extends StatelessWidget {
@@ -9,6 +8,7 @@ class MacroCard extends StatelessWidget {
   final String unit;
   final Color? color;
   final IconData icon;
+  final bool warnOnExcess;
 
   const MacroCard({
     super.key,
@@ -18,12 +18,16 @@ class MacroCard extends StatelessWidget {
     required this.unit,
     this.color,
     required this.icon,
+    this.warnOnExcess = true,
   });
 
   @override
   Widget build(BuildContext context) {
-    final progress = (current / target).clamp(0.0, 1.0);
-    final cardColor = color ?? AppTheme.darkGray;
+    final progress = current / target;
+    final isExceeded = progress > 1.0;
+    final cardColor = (isExceeded && warnOnExcess)
+        ? Colors.red
+        : (color ?? AppTheme.darkGray);
 
     return Container(
       decoration: BoxDecoration(
@@ -42,8 +46,9 @@ class MacroCard extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             label,
-            style: const TextStyle(
-              color: AppTheme.darkGray,
+            style: TextStyle(
+              color:
+                  (isExceeded && warnOnExcess) ? Colors.red : AppTheme.darkGray,
               fontWeight: FontWeight.w600,
               fontSize: 16,
             ),
@@ -56,7 +61,7 @@ class MacroCard extends StatelessWidget {
                 width: 80,
                 height: 80,
                 child: CircularProgressIndicator(
-                  value: progress,
+                  value: progress.clamp(0.0, 1.0),
                   backgroundColor: cardColor.withOpacity(0.1),
                   valueColor: AlwaysStoppedAnimation<Color>(cardColor),
                   strokeWidth: 8,
@@ -81,7 +86,9 @@ class MacroCard extends StatelessWidget {
           Text(
             '${current.toStringAsFixed(1)} / $target$unit',
             style: TextStyle(
-              color: AppTheme.darkGray.withOpacity(0.8),
+              color: (isExceeded && warnOnExcess)
+                  ? Colors.red
+                  : AppTheme.darkGray.withOpacity(0.8),
               fontSize: 12,
             ),
           ),

@@ -4,7 +4,12 @@ import '../../config/app_theme.dart';
 import '../../models/food_entry.dart';
 
 class SelectionPage extends StatefulWidget {
-  const SelectionPage({super.key});
+  final Map<String, dynamic>? nutritionTargets;
+
+  const SelectionPage({
+    super.key,
+    required this.nutritionTargets,
+  });
 
   @override
   State<SelectionPage> createState() => _SelectionPageState();
@@ -19,8 +24,11 @@ class _SelectionPageState extends State<SelectionPage> {
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) =>
-            MenuPage(menuUrl: menuUrl, locationName: location),
+        builder: (context) => MenuPage(
+          menuUrl: menuUrl,
+          locationName: location,
+          nutritionTargets: widget.nutritionTargets,
+        ),
       ),
     );
 

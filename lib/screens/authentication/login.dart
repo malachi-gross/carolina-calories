@@ -24,13 +24,13 @@ class _LoginState extends State<Login> {
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24.0),
+              padding: const EdgeInsets.symmetric(horizontal: 24.0),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Text(
-                    'Welcome Back',
+                    'Connect Carolina',
                     style: TextStyle(
                       fontSize: 32,
                       fontWeight: FontWeight.bold,
@@ -38,105 +38,137 @@ class _LoginState extends State<Login> {
                     ),
                     textAlign: TextAlign.center,
                   ),
+                  const Text(
+                    'Your Dining Hall Companion',
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: Colors.grey,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
                   const SizedBox(height: 40),
-                  TextField(
-                    controller: emailController,
-                    decoration: InputDecoration(
-                      labelText: 'Email',
-                      prefixIcon: const Icon(Icons.email_outlined,
-                          color: Color(0xFF4B9CD3)),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(
-                            color: Color(0xFF4B9CD3), width: 2),
+
+                  // Email Field with new styling
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Colors.grey[100],
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: TextField(
+                      controller: emailController,
+                      decoration: InputDecoration(
+                        labelText: 'UNC Email',
+                        hintText: 'onyen@email.unc.edu',
+                        prefixIcon: const Icon(Icons.email_outlined,
+                            color: Color(0xFF4B9CD3)),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
+                        floatingLabelStyle:
+                            const TextStyle(color: Color(0xFF4B9CD3)),
                       ),
                     ),
                   ),
                   const SizedBox(height: 20),
-                  TextField(
-                    controller: passwordController,
-                    obscureText: _obscureText,
-                    decoration: InputDecoration(
-                      labelText: 'Password',
-                      prefixIcon: const Icon(Icons.lock_outline,
-                          color: Color(0xFF4B9CD3)),
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          _obscureText
-                              ? Icons.visibility
-                              : Icons.visibility_off,
-                          color: Colors.grey,
+
+                  // Password Field with new styling
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Colors.grey[100],
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: TextField(
+                      controller: passwordController,
+                      obscureText: _obscureText,
+                      decoration: InputDecoration(
+                        labelText: 'Password',
+                        prefixIcon: const Icon(Icons.lock_outline,
+                            color: Color(0xFF4B9CD3)),
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _obscureText
+                                ? Icons.visibility
+                                : Icons.visibility_off,
+                            color: Colors.grey,
+                          ),
+                          onPressed: () =>
+                              setState(() => _obscureText = !_obscureText),
                         ),
-                        onPressed: () {
-                          setState(() {
-                            _obscureText = !_obscureText;
-                          });
-                        },
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(
-                            color: Color(0xFF4B9CD3), width: 2),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
+                        floatingLabelStyle:
+                            const TextStyle(color: Color(0xFF4B9CD3)),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
+
+                  // Forgot Password
                   Align(
                     alignment: Alignment.centerRight,
                     child: TextButton(
-                      onPressed: () {
-                        context.push('/forgotPassword');
-                      },
+                      onPressed: () => context.push('/forgotPassword'),
                       child: const Text(
                         'Forgot password?',
                         style: TextStyle(color: Color(0xFF4B9CD3)),
                       ),
                     ),
                   ),
+
                   const SizedBox(height: 24),
-                  ElevatedButton(
-                    onPressed: () => AuthService().emailAuthentication(
-                      context,
-                      emailController.text.trim(),
-                      passwordController.text.trim(),
-                      '',
-                      'login',
+
+                  // Login Button with gradient
+                  Container(
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [
+                          Color(0xFF4B9CD3),
+                          Color(0xFF13294B)
+                        ], // Carolina Blue to Navy
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                      ),
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF4B9CD3),
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                    child: ElevatedButton(
+                      onPressed: () => AuthService().emailAuthentication(
+                        context,
+                        emailController.text.trim(),
+                        passwordController.text.trim(),
+                        '',
+                        'login',
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.transparent,
+                        shadowColor: Colors.transparent,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: const Text(
+                        'Log In',
+                        style: TextStyle(
+                          fontSize: 18,
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
-                    child: const Text(
-                      'Log In',
-                      style: TextStyle(fontSize: 18, color: Colors.white),
-                    ),
                   ),
+
                   const SizedBox(height: 24),
-                  const Row(
-                    children: [
-                      Expanded(child: Divider()),
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 16),
-                        child: Text('OR', style: TextStyle(color: Colors.grey)),
-                      ),
-                      Expanded(child: Divider()),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-                  const SizedBox(height: 24),
+
+                  // Sign Up Section
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Text("Don't have an account?"),
+                      const Text(
+                        "New to Connect Carolina?",
+                        style: TextStyle(color: Colors.grey),
+                      ),
                       TextButton(
                         onPressed: widget.onTap,
                         child: const Text(
@@ -149,12 +181,60 @@ class _LoginState extends State<Login> {
                       ),
                     ],
                   ),
+
+                  // Feature Preview
+                  const SizedBox(height: 32),
+                  const Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      _FeatureIcon(
+                        icon: Icons.restaurant_menu,
+                        label: 'Daily Menus',
+                      ),
+                      _FeatureIcon(
+                        icon: Icons.monitor_heart,
+                        label: 'Nutrition Info',
+                      ),
+                      _FeatureIcon(
+                        icon: Icons.star,
+                        label: 'Favorites',
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _FeatureIcon extends StatelessWidget {
+  final IconData icon;
+  final String label;
+
+  const _FeatureIcon({
+    required this.icon,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: const Color(0xFF4B9CD3), size: 28),
+        const SizedBox(height: 4),
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 12,
+            color: Colors.grey,
+          ),
+        ),
+      ],
     );
   }
 }

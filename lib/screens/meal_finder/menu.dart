@@ -30,11 +30,13 @@ class MealTime {
 class MenuPage extends StatefulWidget {
   final String menuUrl;
   final String locationName;
+  final Map<String, dynamic>? nutritionTargets;
 
   const MenuPage({
     super.key,
     required this.menuUrl,
     required this.locationName,
+    required this.nutritionTargets,
   });
 
   @override
@@ -255,6 +257,7 @@ class _MenuPageState extends State<MenuPage>
         builder: (context) => NutritionInfoPage(
           selectedItem: itemName,
           menuUrl: widget.menuUrl,
+          nutritionTargets: widget.nutritionTargets,
         ),
       ),
     );

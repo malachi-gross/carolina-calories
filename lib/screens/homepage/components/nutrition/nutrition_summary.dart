@@ -8,11 +8,13 @@ import 'progress_section.dart';
 class NutritionSummary extends StatefulWidget {
   final DailyLog dailyLog;
   final Map<String, dynamic>? nutritionTargets;
+  final bool isWeightGain;
 
   const NutritionSummary({
     super.key,
     required this.dailyLog,
     this.nutritionTargets,
+    this.isWeightGain = false,
   });
 
   @override
@@ -73,16 +75,26 @@ class _NutritionSummaryState extends State<NutritionSummary> {
 
   Widget _buildCalorieCard() {
     final calorieTarget = widget.nutritionTargets?['calories'] ?? 2000;
-    final progress =
-        (widget.dailyLog.totalCalories / calorieTarget).clamp(0.0, 1.0);
+    final progress = widget.dailyLog.totalCalories / calorieTarget;
+    final isExceeded = progress > 1.0;
+
+    // Determine color based on goal type and progress
+    Color progressColor = AppTheme.carolinaBlue;
+    if (isExceeded) {
+      progressColor = widget.isWeightGain ? Colors.green : Colors.red;
+    } else if (progress >= 0.99) {
+      // Allow small rounding errors
+      progressColor =
+          widget.isWeightGain ? Colors.green : AppTheme.carolinaBlue;
+    }
 
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            AppTheme.carolinaBlue,
-            AppTheme.carolinaBlue.withOpacity(0.8),
+            progressColor,
+            progressColor.withOpacity(0.8),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -90,7 +102,7 @@ class _NutritionSummaryState extends State<NutritionSummary> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.carolinaBlue.withOpacity(0.3),
+            color: progressColor.withOpacity(0.3),
             blurRadius: 8,
             offset: const Offset(0, 4),
           ),
@@ -129,25 +141,30 @@ class _NutritionSummaryState extends State<NutritionSummary> {
             ],
           ),
           const SizedBox(height: 20),
-          Stack(
-            children: [
-              Container(
-                height: 12,
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.2),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-              ),
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 300),
-                height: 12,
-                width: MediaQuery.of(context).size.width * progress,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-              ),
-            ],
+          LayoutBuilder(
+            builder: (context, constraints) {
+              return Stack(
+                children: [
+                  Container(
+                    height: 12,
+                    width: constraints.maxWidth,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.2),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                  ),
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 300),
+                    height: 12,
+                    width: constraints.maxWidth * progress.clamp(0.0, 1.0),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 12),
           Row(
@@ -184,6 +201,7 @@ class _NutritionSummaryState extends State<NutritionSummary> {
         'unit': 'g',
         'color': AppTheme.protein,
         'icon': Icons.fitness_center,
+        'warnOnExcess': false,
       },
       {
         'label': 'Carbs',

@@ -10,6 +10,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
 
 import '../meal_finder/selection_page.dart';
+import 'components/welcome_header.dart';
 
 class Homepage extends StatefulWidget {
   const Homepage({super.key});
@@ -25,6 +26,7 @@ class _HomepageState extends State<Homepage> {
   Map<String, dynamic>? _nutritionTargets;
   final List<DailyLog> _weeklyLogs = [];
   bool _isLoading = true;
+  bool _isWeightGain = false;
 
   @override
   void initState() {
@@ -38,8 +40,10 @@ class _HomepageState extends State<Homepage> {
           .collection('users')
           .doc(_auth.currentUser!.uid)
           .get();
+      final goal = userDoc.data()?['goal'];
       setState(() {
         _nutritionTargets = userDoc.data()?['nutritionTargets'];
+        _isWeightGain = goal == 'Gain Weight';
       });
 
       final now = DateTime.now();
@@ -70,7 +74,11 @@ class _HomepageState extends State<Homepage> {
   Future<void> _navigateToMenuPage(BuildContext context) async {
     final result = await Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => const SelectionPage()),
+      MaterialPageRoute(
+        builder: (context) => SelectionPage(
+          nutritionTargets: _nutritionTargets,
+        ),
+      ),
     );
 
     if (result != null && result is FoodEntry) {
@@ -125,9 +133,12 @@ class _HomepageState extends State<Homepage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              const WelcomeHeader(),
+              const SizedBox(height: 24),
               NutritionSummary(
                 dailyLog: _weeklyLogs.isNotEmpty ? _weeklyLogs[0] : DailyLog(),
                 nutritionTargets: _nutritionTargets,
+                isWeightGain: _isWeightGain,
               ),
               const SizedBox(height: 24),
               WeeklySummary(weeklyLogs: _weeklyLogs),

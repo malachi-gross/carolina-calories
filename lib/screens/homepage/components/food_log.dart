@@ -108,28 +108,66 @@ class _FoodLogState extends State<FoodLog> {
 
   Widget _buildNutrientIndicator(
       String label, double value, double maxValue, Color color) {
+    final percentage = (value / maxValue * 100).clamp(0.0, double.infinity);
+    final isOverLimit = value > maxValue;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(label,
-                style: const TextStyle(fontSize: 12, color: Colors.grey)),
-            Text('${value.toStringAsFixed(1)}g',
-                style:
-                    const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+            Text(
+              label,
+              style: const TextStyle(fontSize: 12, color: Colors.grey),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  '${value.toStringAsFixed(1)}g',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: isOverLimit ? Colors.red : null,
+                  ),
+                ),
+                Text(
+                  '${percentage.toStringAsFixed(1)}%',
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: isOverLimit ? Colors.red : Colors.grey[600],
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
         const SizedBox(height: 4),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(4),
-          child: LinearProgressIndicator(
-            value: (value / maxValue).clamp(0.0, 1.0),
-            backgroundColor: color.withOpacity(0.2),
-            valueColor: AlwaysStoppedAnimation<Color>(color),
-            minHeight: 8,
-          ),
+        Stack(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: (value / maxValue).clamp(0.0, 1.0),
+                backgroundColor: color.withOpacity(0.2),
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  isOverLimit ? Colors.red : color,
+                ),
+                minHeight: 8,
+              ),
+            ),
+            if (isOverLimit)
+              Positioned(
+                right: 0,
+                top: 0,
+                bottom: 0,
+                child: Container(
+                  width: 2,
+                  color: Colors.red,
+                ),
+              ),
+          ],
         ),
       ],
     );
@@ -137,8 +175,11 @@ class _FoodLogState extends State<FoodLog> {
 
   Widget _buildDailySummaryCard() {
     final totalCals = _dailyLog?.totalCalories ?? 0;
-    double targetCals =
+    final targetCals =
         widget.nutritionTargets?['calories'].toDouble() ?? 2000.0;
+    final caloriePercentage =
+        (totalCals / targetCals * 100).clamp(0.0, double.infinity);
+    final isOverCalories = totalCals > targetCals;
 
     return Card(
       elevation: 4,
@@ -188,7 +229,9 @@ class _FoodLogState extends State<FoodLog> {
                     value: (totalCals / targetCals).clamp(0.0, 1.0),
                     backgroundColor: Colors.grey[200],
                     valueColor: AlwaysStoppedAnimation<Color>(
-                      Theme.of(context).primaryColor,
+                      isOverCalories
+                          ? Colors.red
+                          : Theme.of(context).primaryColor,
                     ),
                     strokeWidth: 12,
                   ),
@@ -197,16 +240,17 @@ class _FoodLogState extends State<FoodLog> {
                   children: [
                     Text(
                       totalCals.toStringAsFixed(0),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
+                        color: isOverCalories ? Colors.red : null,
                       ),
                     ),
-                    const Text(
-                      'cal',
+                    Text(
+                      '${caloriePercentage.toStringAsFixed(1)}%',
                       style: TextStyle(
                         fontSize: 14,
-                        color: Colors.grey,
+                        color: isOverCalories ? Colors.red : Colors.grey,
                       ),
                     ),
                   ],
@@ -220,7 +264,8 @@ class _FoodLogState extends State<FoodLog> {
                   child: _buildNutrientIndicator(
                     'Protein',
                     _dailyLog?.totalProtein ?? 0,
-                    widget.nutritionTargets?['macros']?['protein'].toDouble(),
+                    widget.nutritionTargets?['macros']?['protein'].toDouble() ??
+                        50,
                     AppTheme.protein,
                   ),
                 ),
@@ -229,7 +274,8 @@ class _FoodLogState extends State<FoodLog> {
                   child: _buildNutrientIndicator(
                     'Carbs',
                     _dailyLog?.totalCarbs ?? 0,
-                    widget.nutritionTargets?['macros']?['carbs'].toDouble(),
+                    widget.nutritionTargets?['macros']?['carbs'].toDouble() ??
+                        250,
                     AppTheme.carbs,
                   ),
                 ),
@@ -238,7 +284,7 @@ class _FoodLogState extends State<FoodLog> {
                   child: _buildNutrientIndicator(
                     'Fat',
                     _dailyLog?.totalFat ?? 0,
-                    widget.nutritionTargets?['macros']?['fat'].toDouble(),
+                    widget.nutritionTargets?['macros']?['fat'].toDouble() ?? 70,
                     AppTheme.fats,
                   ),
                 ),
@@ -255,6 +301,7 @@ class _FoodLogState extends State<FoodLog> {
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: ExpansionTile(
+        shape: const Border(),
         tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         childrenPadding: const EdgeInsets.all(16),
         leading: Container(
@@ -283,24 +330,87 @@ class _FoodLogState extends State<FoodLog> {
             fontWeight: FontWeight.w600,
           ),
         ),
-        subtitle: Text(
-          '${entry.protein.toStringAsFixed(1)}g protein • ${entry.carbs.toStringAsFixed(1)}g carbs • ${entry.fat.toStringAsFixed(1)}g fat',
-          style: TextStyle(
-            fontSize: 12,
-            color: Colors.grey[600],
-          ),
-        ),
         children: [
           Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Divider(),
+              const SizedBox(height: 12),
+              // Macronutrients Section
+              Text(
+                'Macronutrients',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.grey[800],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildMacroIndicator(
+                      'Protein',
+                      entry.protein,
+                      widget.nutritionTargets?['macros']?['protein']
+                              .toDouble() ??
+                          50,
+                      AppTheme.protein,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _buildMacroIndicator(
+                      'Carbs',
+                      entry.carbs,
+                      widget.nutritionTargets?['macros']?['carbs'].toDouble() ??
+                          250,
+                      AppTheme.carbs,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _buildMacroIndicator(
+                      'Fat',
+                      entry.fat,
+                      widget.nutritionTargets?['macros']?['fat'].toDouble() ??
+                          70,
+                      AppTheme.fats,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              // Sub-macros Section
+              Text(
+                'Dietary Components',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.grey[800],
+                ),
+              ),
               const SizedBox(height: 8),
               Row(
                 children: [
                   Expanded(
                     child: _buildNutrientDetail(
+                      'Cholesterol',
+                      entry.cholesterol,
+                      widget.nutritionTargets?['macros']['cholesterol']
+                              ?.toDouble() ??
+                          300,
+                      'mg',
+                      Icons.monitor_heart_outlined,
+                      Colors.red[400]!,
+                    ),
+                  ),
+                  Expanded(
+                    child: _buildNutrientDetail(
                       'Fiber',
                       entry.fiber,
+                      widget.nutritionTargets?['macros']['fiber']?.toDouble() ??
+                          25,
                       'g',
                       Icons.grass_outlined,
                       Colors.green,
@@ -310,15 +420,87 @@ class _FoodLogState extends State<FoodLog> {
                     child: _buildNutrientDetail(
                       'Sugar',
                       entry.sugar,
+                      widget.nutritionTargets?['macros']['sugar']?.toDouble() ??
+                          25,
                       'g',
                       Icons.cookie_outlined,
                       Colors.pink,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              // Minerals Section
+              Text(
+                'Minerals & Vitamins',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.grey[800],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildNutrientDetail(
+                      'Calcium',
+                      entry.calcium,
+                      widget.nutritionTargets?['micros']['calcium']
+                              ?.toDouble() ??
+                          1000,
+                      'mg',
+                      Icons.bubble_chart_outlined,
+                      Colors.blue[300]!,
+                    ),
+                  ),
+                  Expanded(
+                    child: _buildNutrientDetail(
+                      'Iron',
+                      entry.iron,
+                      widget.nutritionTargets?['micros']['iron']?.toDouble() ??
+                          18,
+                      'mg',
+                      Icons.fitness_center_outlined,
+                      Colors.brown,
+                    ),
+                  ),
+                  Expanded(
+                    child: _buildNutrientDetail(
+                      'Potassium',
+                      entry.potassium,
+                      widget.nutritionTargets?['micros']['potassium']
+                              ?.toDouble() ??
+                          3500,
+                      'mg',
+                      Icons.bolt_outlined,
+                      Colors.purple,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildNutrientDetail(
+                      'Vitamin D',
+                      entry.vitaminD,
+                      widget.nutritionTargets?['micros']['vitaminD']
+                              ?.toDouble() ??
+                          20,
+                      'mcg',
+                      Icons.wb_sunny_outlined,
+                      Colors.orange,
                     ),
                   ),
                   Expanded(
                     child: _buildNutrientDetail(
                       'Sodium',
                       entry.sodium,
+                      widget.nutritionTargets?['micros']['sodium']
+                              ?.toDouble() ??
+                          2300,
                       'mg',
                       Icons.water_drop_outlined,
                       Colors.blue,
@@ -378,18 +560,93 @@ class _FoodLogState extends State<FoodLog> {
     return cardContent;
   }
 
-  Widget _buildNutrientDetail(
-      String label, double value, String unit, IconData icon, Color color) {
+  Widget _buildMacroIndicator(
+      String label, double value, double maxValue, Color color) {
+    final percentage = (value / maxValue * 100).clamp(0.0, double.infinity);
+    final isOverLimit = value > maxValue;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+        ),
+        const SizedBox(height: 4),
+        Stack(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: (value / maxValue).clamp(0.0, 1.0),
+                backgroundColor: color.withOpacity(0.2),
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  isOverLimit ? Colors.red : color,
+                ),
+                minHeight: 8,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 2),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              '${value.toStringAsFixed(1)}g',
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+                color: isOverLimit ? Colors.red : null,
+              ),
+            ),
+            Text(
+              '${percentage.toStringAsFixed(0)}%',
+              style: TextStyle(
+                fontSize: 10,
+                color: isOverLimit ? Colors.red : Colors.grey[600],
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildNutrientDetail(String label, double value, double target,
+      String unit, IconData icon, Color color) {
+    final percentage = (value / target * 100).clamp(0.0, double.infinity);
+    final isOverLimit = value > target;
+
     return Column(
       children: [
-        Icon(icon, color: color, size: 20),
+        Icon(
+          icon,
+          color: isOverLimit ? Colors.red : color,
+          size: 20,
+        ),
         const SizedBox(height: 4),
         Text(
-          '$label\n${value.toStringAsFixed(1)}$unit',
-          textAlign: TextAlign.center,
+          label,
           style: const TextStyle(
             fontSize: 12,
-            height: 1.3,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          '${value.toStringAsFixed(1)}$unit',
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.bold,
+            color: isOverLimit ? Colors.red : null,
+          ),
+        ),
+        Text(
+          '${percentage.toStringAsFixed(0)}%',
+          style: TextStyle(
+            fontSize: 10,
+            color: isOverLimit ? Colors.red : Colors.grey[600],
           ),
         ),
       ],

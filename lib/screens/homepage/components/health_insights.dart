@@ -45,8 +45,8 @@ class HealthInsights extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            AppTheme.carolinaBlue.withOpacity(0.8),
-            AppTheme.navyBlue.withOpacity(0.8),
+            AppTheme.carolinaBlue.withOpacity(1),
+            AppTheme.carolinaBlue.withOpacity(0.5),
           ],
         ),
         borderRadius: BorderRadius.circular(16),

@@ -8,11 +8,13 @@ import '../../config/app_theme.dart';
 class NutritionInfoPage extends StatefulWidget {
   final String selectedItem;
   final String menuUrl;
+  final Map<String, dynamic>? nutritionTargets;
 
   const NutritionInfoPage({
     super.key,
     required this.selectedItem,
     required this.menuUrl,
+    required this.nutritionTargets,
   });
 
   @override
@@ -70,7 +72,7 @@ class _NutritionInfoPageState extends State<NutritionInfoPage> {
                   slivers: [
                     // Custom App Bar + Header Section
                     SliverAppBar(
-                      expandedHeight: 280, // Adjust this value as needed
+                      expandedHeight: 300, // Adjust this value as needed
                       pinned: true,
                       backgroundColor: AppTheme.carolinaBlue,
                       flexibleSpace: FlexibleSpaceBar(
@@ -169,7 +171,64 @@ class _NutritionInfoPageState extends State<NutritionInfoPage> {
     Navigator.of(context).pop(foodEntry);
   }
 
+  String _calculatePercentage(String nutrient, String value) {
+    double? target;
+
+    // Map nutrient names to their corresponding keys in nutritionTargets
+    switch (nutrient) {
+      case 'Total Fat':
+        target = widget.nutritionTargets?['macros']?['fat']?.toDouble();
+        break;
+      case 'Protein':
+        target = widget.nutritionTargets?['macros']?['protein']?.toDouble();
+        break;
+      case 'Total Carbohydrate':
+        target = widget.nutritionTargets?['macros']?['carbs']?.toDouble();
+        break;
+      case 'Cholesterol':
+        target = widget.nutritionTargets?['macros']?['cholesterol']?.toDouble();
+        break;
+      case 'Sodium':
+        target = widget.nutritionTargets?['micros']?['sodium']?.toDouble();
+        break;
+      case 'Dietary Fiber':
+        target = widget.nutritionTargets?['macros']?['fiber']?.toDouble();
+        break;
+      case 'Sugars':
+        target = widget.nutritionTargets?['macros']?['sugar']?.toDouble();
+        break;
+      case 'Calcium':
+        target = widget.nutritionTargets?['micros']?['calcium']?.toDouble();
+        break;
+      case 'Iron':
+        target = widget.nutritionTargets?['micros']?['iron']?.toDouble();
+        break;
+      case 'Potassium':
+        target = widget.nutritionTargets?['micros']?['potassium']?.toDouble();
+        break;
+      case 'Vitamin D':
+        target = widget.nutritionTargets?['micros']?['vitaminD']?.toDouble();
+        break;
+    }
+
+    if (target == null) return '';
+
+    // Extract numeric value and remove units
+    final numericValue =
+        double.tryParse(value.replaceAll(RegExp(r'[^\d.]'), ''));
+
+    if (numericValue == null) return '';
+
+    final percentage = (numericValue / target * 100).round();
+    return '$percentage%';
+  }
+
   Widget _buildCalorieCard() {
+    final calories = double.tryParse(_findValue('Calories')) ?? 0;
+    final targetCalories =
+        widget.nutritionTargets?['calories']?.toDouble() ?? 2000;
+    final percentage = ((calories / targetCalories) * 100).round();
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -198,6 +257,23 @@ class _NutritionInfoPageState extends State<NutritionInfoPage> {
             style: TextStyle(
               fontSize: 16,
               color: Colors.grey[600],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: AppTheme.carolinaBlue.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppTheme.carolinaBlue),
+            ),
+            child: Text(
+              '$percentage% of daily goal',
+              style: const TextStyle(
+                fontSize: 14,
+                color: AppTheme.carolinaBlue,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
         ],
@@ -240,25 +316,53 @@ class _NutritionInfoPageState extends State<NutritionInfoPage> {
   }
 
   Widget _buildMacroCircle(String label, String nutrientKey) {
+    final value = _findValue(nutrientKey);
+    final percentage = _calculatePercentage(nutrientKey, value);
+
     return Column(
       children: [
-        Container(
-          width: 80,
-          height: 80,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: AppTheme.carolinaBlue, width: 3),
-          ),
-          child: Center(
-            child: Text(
-              _findValue(nutrientKey),
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.navyBlue,
+        Stack(
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: 80,
+              height: 80,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: AppTheme.carolinaBlue, width: 3),
+              ),
+              child: Center(
+                child: Text(
+                  value,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.navyBlue,
+                  ),
+                ),
               ),
             ),
-          ),
+            if (percentage.isNotEmpty)
+              Positioned(
+                bottom: 0,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: AppTheme.carolinaBlue,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    percentage,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
         const SizedBox(height: 8),
         Text(
@@ -338,26 +442,53 @@ class _NutritionInfoPageState extends State<NutritionInfoPage> {
     final value = _findValue(nutrient);
     if (value.isEmpty) return const SizedBox.shrink();
 
+    final percentage = _calculatePercentage(nutrient, value);
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            nutrient,
-            style: TextStyle(
-              fontSize: 16,
-              color: Colors.grey[700],
+          Expanded(
+            flex: 2,
+            child: Text(
+              nutrient,
+              style: TextStyle(
+                fontSize: 16,
+                color: Colors.grey[700],
+              ),
             ),
           ),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              color: AppTheme.navyBlue,
+          Expanded(
+            flex: 1,
+            child: Text(
+              value,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: AppTheme.navyBlue,
+              ),
             ),
           ),
+          if (percentage.isNotEmpty)
+            Container(
+              width: 45,
+              margin: const EdgeInsets.only(left: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: AppTheme.carolinaBlue.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: AppTheme.carolinaBlue),
+              ),
+              child: Text(
+                percentage,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.carolinaBlue,
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -367,7 +498,6 @@ class _NutritionInfoPageState extends State<NutritionInfoPage> {
     return nutritionInfo[nutrient] ?? '';
   }
 
-  // JavaScript channel and fetch methods remain unchanged
   JavascriptChannel _createJavaScriptChannel(BuildContext context) {
     return JavascriptChannel(
       name: 'NutritionInfoChannel',
@@ -388,6 +518,7 @@ class _NutritionInfoPageState extends State<NutritionInfoPage> {
                 nutritionInfo[nutrient] = value;
               }
             }
+            print(nutritionInfo);
           });
         } else {
           setState(() {
@@ -400,7 +531,6 @@ class _NutritionInfoPageState extends State<NutritionInfoPage> {
   }
 
   void _fetchNutritionInfo() async {
-    // JavaScript injection code remains unchanged
     String selectedItem = widget.selectedItem;
     await _controller.runJavascript('''
       const menuItems = document.querySelectorAll("li.menu-item-li a");
