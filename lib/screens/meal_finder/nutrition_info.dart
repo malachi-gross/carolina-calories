@@ -7,7 +7,13 @@ import '../../config/app_theme.dart';
 
 class NutritionInfoPage extends StatefulWidget {
   final String selectedItem;
-  const NutritionInfoPage({super.key, required this.selectedItem});
+  final String menuUrl;
+
+  const NutritionInfoPage({
+    super.key,
+    required this.selectedItem,
+    required this.menuUrl,
+  });
 
   @override
   State<NutritionInfoPage> createState() => _NutritionInfoPageState();
@@ -30,8 +36,7 @@ class _NutritionInfoPageState extends State<NutritionInfoPage> {
               height: 1,
               width: 1,
               child: WebView(
-                initialUrl:
-                    'https://dining.unc.edu/locations/chase/?date=today',
+                initialUrl: widget.menuUrl,
                 javascriptMode: JavascriptMode.unrestricted,
                 onWebViewCreated: (controller) {
                   _controller = controller;
@@ -159,7 +164,9 @@ class _NutritionInfoPageState extends State<NutritionInfoPage> {
       vitaminD: double.tryParse(_findValue('Vitamin D').split(' ').first) ?? 0,
       sodium: double.tryParse(_findValue('Sodium').split(' ').first) ?? 0,
     );
-    Navigator.pop(context, foodEntry);
+
+    Navigator.of(context).pop();
+    Navigator.of(context).pop(foodEntry);
   }
 
   Widget _buildCalorieCard() {

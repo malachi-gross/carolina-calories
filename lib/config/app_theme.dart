@@ -11,10 +11,9 @@ class AppTheme {
   static const Color darkGray = Color(0xFF757575);
 
   // Accent colors for nutrition categories
-  static const Color protein = Color(0xFF66BB6A); // Green
-  static const Color carbs = Color(0xFFFFB74D); // Orange
-  static const Color fats = Color(0xFFFF8A65); // Coral
-  static const Color vitamins = Color(0xFF7986CB); // Blue-purple
+  static const Color protein = Color.fromARGB(255, 102, 187, 106); // Green
+  static const Color carbs = Color.fromARGB(255, 77, 178, 255); // Blue
+  static const Color fats = Color.fromARGB(255, 246, 118, 49); // Orange
 
   static appTheme() {
     return ThemeData(

@@ -2,13 +2,14 @@ import 'package:carolina_calories/screens/homepage/components/food_log.dart';
 import 'package:carolina_calories/screens/homepage/components/health_insights.dart';
 import 'package:carolina_calories/screens/homepage/components/nutrition/nutrition_summary.dart';
 import 'package:carolina_calories/screens/homepage/components/weekly_summary.dart';
-import 'package:carolina_calories/screens/meal_finder/menu.dart';
 import 'package:carolina_calories/models/daily_log.dart';
 import 'package:carolina_calories/models/food_entry.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
+
+import '../meal_finder/selection_page.dart';
 
 class Homepage extends StatefulWidget {
   const Homepage({super.key});
@@ -69,7 +70,7 @@ class _HomepageState extends State<Homepage> {
   Future<void> _navigateToMenuPage(BuildContext context) async {
     final result = await Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => const MenuPage()),
+      MaterialPageRoute(builder: (context) => const SelectionPage()),
     );
 
     if (result != null && result is FoodEntry) {
@@ -103,7 +104,11 @@ class _HomepageState extends State<Homepage> {
           onPressed: () {
             Navigator.push(
               context,
-              MaterialPageRoute(builder: (context) => const FoodLog()),
+              MaterialPageRoute(
+                builder: (context) => FoodLog(
+                  nutritionTargets: _nutritionTargets,
+                ),
+              ),
             );
           },
         ),

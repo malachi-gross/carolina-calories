@@ -1,3 +1,5 @@
+import 'package:carolina_calories/utils/void_methods/error_message.dart';
+import 'package:carolina_calories/utils/void_methods/success_message.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -5,8 +7,12 @@ import 'package:intl/intl.dart';
 import 'package:carolina_calories/models/daily_log.dart';
 import 'package:carolina_calories/models/food_entry.dart';
 
+import '../../../config/app_theme.dart';
+
 class FoodLog extends StatefulWidget {
-  const FoodLog({super.key});
+  final Map<String, dynamic>? nutritionTargets;
+
+  const FoodLog({super.key, required this.nutritionTargets});
 
   @override
   State<FoodLog> createState() => _FoodLogState();
@@ -78,20 +84,11 @@ class _FoodLogState extends State<FoodLog> {
           .doc(dateStr)
           .set(_dailyLog!.toJson());
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Food entry removed'),
-          duration: Duration(seconds: 2),
-        ),
-      );
+      if (!mounted) return;
+      showSuccessMessage('', context);
     } catch (e) {
-      debugPrint('Error removing entry: $e');
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Error removing entry'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      if (!mounted) return;
+      showErrorMessage('', context);
     }
   }
 
@@ -140,7 +137,8 @@ class _FoodLogState extends State<FoodLog> {
 
   Widget _buildDailySummaryCard() {
     final totalCals = _dailyLog?.totalCalories ?? 0;
-    const targetCals = 2000.0; // You might want to make this customizable
+    double targetCals =
+        widget.nutritionTargets?['calories'].toDouble() ?? 2000.0;
 
     return Card(
       elevation: 4,
@@ -222,8 +220,8 @@ class _FoodLogState extends State<FoodLog> {
                   child: _buildNutrientIndicator(
                     'Protein',
                     _dailyLog?.totalProtein ?? 0,
-                    50,
-                    Colors.blue,
+                    widget.nutritionTargets?['macros']?['protein'].toDouble(),
+                    AppTheme.protein,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -231,8 +229,8 @@ class _FoodLogState extends State<FoodLog> {
                   child: _buildNutrientIndicator(
                     'Carbs',
                     _dailyLog?.totalCarbs ?? 0,
-                    250,
-                    Colors.orange,
+                    widget.nutritionTargets?['macros']?['carbs'].toDouble(),
+                    AppTheme.carbs,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -240,8 +238,8 @@ class _FoodLogState extends State<FoodLog> {
                   child: _buildNutrientIndicator(
                     'Fat',
                     _dailyLog?.totalFat ?? 0,
-                    65,
-                    Colors.green,
+                    widget.nutritionTargets?['macros']?['fat'].toDouble(),
+                    AppTheme.fats,
                   ),
                 ),
               ],

@@ -29,6 +29,8 @@ class DailyLog {
       entries.fold(0, (sum, entry) => sum + entry.vitaminD);
   double get totalSodium => entries.fold(0, (sum, entry) => sum + entry.sodium);
 
+  DateTime get date => DateTime.now();
+
   void addEntry(FoodEntry entry) {
     entries.add(entry);
   }
@@ -52,7 +54,7 @@ class DailyLog {
       'totalPotassium': totalPotassium,
       'totalVitaminD': totalVitaminD,
       'totalSodium': totalSodium,
-      'lastUpdated': DateTime.now().toIso8601String(),
+      'date': date,
     };
   }
 

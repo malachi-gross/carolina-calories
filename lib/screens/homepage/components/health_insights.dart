@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:carolina_calories/models/daily_log.dart';
-
 import '../../../config/app_theme.dart';
 
 class HealthInsights extends StatelessWidget {
@@ -15,101 +14,368 @@ class HealthInsights extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Row(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final crossAxisCount = constraints.maxWidth > 800
+            ? 3
+            : constraints.maxWidth > 600
+                ? 2
+                : 1;
+
+        return Container(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.insights, color: AppTheme.carolinaBlue, size: 28),
-              SizedBox(width: 12),
-              Text('Health Insights'),
+              _buildHeader(),
+              const SizedBox(height: 24),
+              _buildQuickStats(),
+              const SizedBox(height: 24),
+              _buildInsightGrid(crossAxisCount, constraints.maxWidth),
             ],
           ),
-          const SizedBox(height: 24),
-          _buildInsightCards(),
-        ],
-      ),
+        );
+      },
     );
   }
 
-  Widget _buildInsightCards() {
-    return GridView.count(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      crossAxisCount: 2,
-      mainAxisSpacing: 16,
-      crossAxisSpacing: 16,
-      childAspectRatio: 1.5,
-      children: [
-        _buildInsightCard(
-          'Calorie Trend',
-          _analyzeCalorieTrend(),
-          Icons.trending_up,
-          AppTheme.carolinaBlue,
-        ),
-        _buildInsightCard(
-          'Protein Goal',
-          _analyzeProteinGoal(),
-          Icons.fitness_center,
-          AppTheme.darkGray,
-        ),
-        _buildInsightCard(
-          'Nutrient Balance',
-          _analyzeNutrientBalance(),
-          Icons.balance,
-          AppTheme.navyBlue,
-        ),
-        _buildInsightCard(
-          'Weekly Progress',
-          _analyzeWeeklyProgress(),
-          Icons.calendar_today,
-          Colors.orange,
-        ),
-      ],
-    );
-  }
-
-  Widget _buildInsightCard(
-      String title, String message, IconData icon, Color color) {
+  Widget _buildHeader() {
     return Container(
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withOpacity(0.2)),
-      ),
       padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            AppTheme.carolinaBlue.withOpacity(0.8),
+            AppTheme.navyBlue.withOpacity(0.8),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
         children: [
-          Row(
-            children: [
-              Icon(icon, color: color, size: 20),
-              const SizedBox(width: 8),
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: color,
-                ),
-              ),
-            ],
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.2),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(Icons.insights, color: Colors.white, size: 28),
           ),
-          const SizedBox(height: 8),
-          Expanded(
-            child: Text(
-              message,
-              style: TextStyle(
-                fontSize: 14,
-                color: AppTheme.navyBlue.withOpacity(0.8),
-              ),
+          const SizedBox(width: 16),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Health Insights',
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+                Text(
+                  'Your wellness overview',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Colors.white70,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
       ),
     );
+  }
+
+  Widget _buildQuickStats() {
+    if (weeklyLogs.isEmpty) return const SizedBox.shrink();
+
+    final avgCalories = _calculateAverageCalories();
+    final avgProtein = _calculateAverageProtein();
+    final consistency = (weeklyLogs.length / 7 * 100).round();
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        children: [
+          _buildQuickStatItem(
+            icon: Icons.local_fire_department,
+            iconColor: Colors.orange,
+            label: 'Avg. Calories',
+            value: avgCalories.toString(),
+            unit: 'kcal',
+          ),
+          _buildQuickStatItem(
+            icon: Icons.fitness_center,
+            iconColor: Colors.blue,
+            label: 'Avg. Protein',
+            value: avgProtein.toString(),
+            unit: 'g',
+          ),
+          _buildQuickStatItem(
+            icon: Icons.calendar_today,
+            iconColor: Colors.green,
+            label: 'Consistency',
+            value: consistency.toString(),
+            unit: '%',
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildQuickStatItem({
+    required IconData icon,
+    required Color iconColor,
+    required String label,
+    required String value,
+    required String unit,
+  }) {
+    return Expanded(
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: iconColor.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: iconColor, size: 24),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              color: Colors.grey[600],
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 4),
+          RichText(
+            text: TextSpan(
+              style: TextStyle(
+                color: Colors.grey[800],
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
+              children: [
+                TextSpan(text: value),
+                TextSpan(
+                  text: ' $unit',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Colors.grey[600],
+                    fontWeight: FontWeight.normal,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInsightGrid(int crossAxisCount, double maxWidth) {
+    // Adjust aspect ratio and spacing for single column
+    final aspectRatio = crossAxisCount == 1 ? 3.0 : 1.5;
+    final horizontalPadding = crossAxisCount == 1 ? 0.0 : 16.0;
+
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+      child: GridView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: crossAxisCount,
+          childAspectRatio: aspectRatio,
+          crossAxisSpacing: 16,
+          mainAxisSpacing: crossAxisCount == 1 ? 12 : 16,
+        ),
+        itemCount: 6,
+        itemBuilder: (context, index) {
+          final insights = [
+            (
+              'Calorie Trend',
+              _analyzeCalorieTrend(),
+              Icons.trending_up,
+              AppTheme.carolinaBlue
+            ),
+            (
+              'Protein Progress',
+              _analyzeProteinGoal(),
+              Icons.fitness_center,
+              Colors.orange
+            ),
+            (
+              'Nutrient Balance',
+              _analyzeNutrientBalance(),
+              Icons.balance,
+              Colors.green
+            ),
+            (
+              'Consistency',
+              _analyzeConsistency(),
+              Icons.calendar_today,
+              Colors.purple
+            ),
+            (
+              'Macro Balance',
+              _analyzeMacroBalance(),
+              Icons.pie_chart,
+              Colors.teal
+            ),
+            (
+              'Goal Progress',
+              _analyzeGoalProgress(),
+              Icons.track_changes,
+              Colors.indigo
+            ),
+          ];
+
+          final (title, message, icon, color) = insights[index];
+          return _buildInsightCard(
+            title,
+            message,
+            icon,
+            color,
+            isSingleColumn: crossAxisCount == 1,
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildInsightCard(
+    String title,
+    String message,
+    IconData icon,
+    Color color, {
+    bool isSingleColumn = false,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      padding: EdgeInsets.all(isSingleColumn ? 20 : 16),
+      child: isSingleColumn
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: color.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(icon, color: color, size: 24),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        title,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: color,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        message,
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Colors.grey[800],
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: color.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Icon(icon, color: color, size: 20),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: color,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Expanded(
+                  child: Text(
+                    message,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Colors.grey[800],
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+
+  int _calculateAverageCalories() {
+    if (weeklyLogs.isEmpty) return 0;
+    final total =
+        weeklyLogs.map((log) => log.totalCalories).reduce((a, b) => a + b);
+    return (total / weeklyLogs.length).round();
+  }
+
+  int _calculateAverageProtein() {
+    if (weeklyLogs.isEmpty) return 0;
+    final total =
+        weeklyLogs.map((log) => log.totalProtein).reduce((a, b) => a + b);
+    return (total / weeklyLogs.length).round();
   }
 
   String _analyzeCalorieTrend() {
@@ -121,28 +387,30 @@ class HealthInsights extends StatelessWidget {
         : recentLogs.map((log) => log.totalCalories).reduce((a, b) => a + b) /
             recentLogs.length;
     final target = nutritionTargets?['calories'] ?? 2000;
+    final percentDiff = ((recentAvg - target) / target * 100).round();
 
-    if ((recentAvg - target).abs() < 100) {
-      return "🎯 Right on track with your calorie goal!";
-    } else if (recentAvg > target) {
-      return "📈 Slightly above target - consider lighter meals";
+    if (percentDiff.abs() < 5) {
+      return "🎯 On target! Average: ${recentAvg.round()} kcal";
+    } else if (percentDiff > 0) {
+      return "📈 $percentDiff% above target (${recentAvg.round()} kcal)";
     } else {
-      return "📉 Below target - try increasing portion sizes";
+      return "📉 ${percentDiff.abs()}% below target (${recentAvg.round()} kcal)";
     }
   }
 
   String _analyzeProteinGoal() {
     if (weeklyLogs.isEmpty) return "No recent protein data";
 
-    final recentProtein = weeklyLogs[0].totalProtein;
+    final avgProtein = _calculateAverageProtein();
     final target = nutritionTargets?['macros']?['protein'] ?? 50;
+    final percentOfGoal = (avgProtein / target * 100).round();
 
-    if (recentProtein >= target) {
-      return "💪 Crushing your protein goals!";
-    } else if (recentProtein >= target * 0.8) {
-      return "🎯 Almost there - just a bit more protein needed";
+    if (percentOfGoal >= 100) {
+      return "💪 Averaging ${avgProtein}g ($percentOfGoal% of goal)";
+    } else if (percentOfGoal >= 80) {
+      return "🎯 ${avgProtein}g/day ($percentOfGoal% of ${target}g goal)";
     } else {
-      return "🥩 Try adding more protein-rich foods";
+      return "🥩 ${avgProtein}g/day (need ${target - avgProtein}g more)";
     }
   }
 
@@ -153,31 +421,71 @@ class HealthInsights extends StatelessWidget {
     final targets = nutritionTargets?['micros'];
     if (targets == null) return "Nutrient targets not set";
 
-    List<String> deficientNutrients = [];
-    List<String> goodNutrients = [];
+    Map<String, double> nutrientProgress = {
+      'calcium': today.totalCalcium / targets['calcium'],
+      'iron': today.totalIron / targets['iron'],
+    };
 
-    if (today.totalCalcium < (targets['calcium'] * 0.7)) {
-      deficientNutrients.add("calcium");
-    } else {
-      goodNutrients.add("calcium");
-    }
-    if (today.totalIron < (targets['iron'] * 0.7)) {
-      deficientNutrients.add("iron");
-    } else {
-      goodNutrients.add("iron");
-    }
+    List<String> insights = [];
+    nutrientProgress.forEach((nutrient, progress) {
+      if (progress < 0.7) {
+        insights.add("$nutrient (${(progress * 100).round()}%)");
+      }
+    });
 
-    if (deficientNutrients.isEmpty) {
-      return "🌟 Great nutrient balance! Strong in ${goodNutrients.join(' and ')}";
+    if (insights.isEmpty) {
+      return "🌟 Great balance! All nutrients above 70% of targets";
     } else {
-      return "💪 Consider foods rich in ${deficientNutrients.join(' and ')}";
+      return "💪 Need more: ${insights.join(', ')}";
     }
   }
 
-  String _analyzeWeeklyProgress() {
-    if (weeklyLogs.isEmpty) return "Start logging to see weekly progress";
+  String _analyzeConsistency() {
+    final daysLogged = weeklyLogs.length;
+    final consistency = (daysLogged / 7 * 100).round();
 
-    int daysLogged = weeklyLogs.length;
-    return "📅 Logged $daysLogged/${daysLogged >= 7 ? '7' : '7'} days this week";
+    if (daysLogged == 7) {
+      return "🏆 Perfect week! All 7 days logged";
+    } else if (daysLogged >= 5) {
+      return "📅 Good consistency! $daysLogged/7 days ($consistency%)";
+    } else {
+      return "📝 Logged $daysLogged/7 days this week ($consistency%)";
+    }
+  }
+
+  String _analyzeMacroBalance() {
+    if (weeklyLogs.isEmpty) return "No macro data available";
+
+    final today = weeklyLogs[0];
+    final totalCals = today.totalCalories;
+    if (totalCals == 0) return "No meals logged today";
+
+    final proteinCals = today.totalProtein * 4;
+    final carbsCals = today.totalCarbs * 4;
+    final fatCals = today.totalFat * 9;
+
+    final proteinPct = (proteinCals / totalCals * 100).round();
+    final carbsPct = (carbsCals / totalCals * 100).round();
+    final fatPct = (fatCals / totalCals * 100).round();
+
+    return "📊 Protein: $proteinPct% • Carbs: $carbsPct% • Fat: $fatPct%";
+  }
+
+  String _analyzeGoalProgress() {
+    if (weeklyLogs.isEmpty || nutritionTargets == null) {
+      return "Set goals to track progress";
+    }
+
+    final calorieGoal = nutritionTargets!['calories'] ?? 2000;
+    final avgCalories = _calculateAverageCalories();
+    final weekProgress = (avgCalories / calorieGoal * 100).round();
+
+    if (weekProgress > 90 && weekProgress < 110) {
+      return "🎯 On track! $weekProgress% of calorie goal";
+    } else if (weekProgress >= 110) {
+      return "⚠️ ${weekProgress - 100}% over calorie goal";
+    } else {
+      return "📉 ${100 - weekProgress}% under calorie goal";
+    }
   }
 }

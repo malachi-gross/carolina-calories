@@ -387,6 +387,7 @@ class _ProfileSetupState extends State<ProfileSetup> {
         });
 
         // Navigate to home page
+        if (!mounted) return;
         context.go('/homepage');
       } catch (e) {
         showErrorMessage('', context);

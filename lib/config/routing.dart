@@ -1,5 +1,4 @@
 import 'package:carolina_calories/screens/homepage/homepage.dart';
-import 'package:carolina_calories/screens/meal_finder/menu.dart';
 import 'package:carolina_calories/screens/profile/profile_setup.dart';
 import 'package:go_router/go_router.dart';
 
@@ -39,12 +38,6 @@ GoRouter createRouter() {
         path: '/profileSetup',
         builder: (context, state) {
           return const ProfileSetup();
-        },
-      ),
-      GoRoute(
-        path: '/menu',
-        builder: (context, state) {
-          return const MenuPage();
         },
       ),
       GoRoute(

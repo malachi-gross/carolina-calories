@@ -198,7 +198,7 @@ class _NutritionSummaryState extends State<NutritionSummary> {
         'current': widget.dailyLog.totalFat,
         'target': widget.nutritionTargets?['macros']?['fat'] ?? 70,
         'unit': 'g',
-        'color': Colors.orange,
+        'color': AppTheme.fats,
         'icon': Icons.water_drop,
       },
     ];

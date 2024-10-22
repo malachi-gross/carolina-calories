@@ -27,7 +27,7 @@ class MacroCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: cardColor.withOpacity(0.1),
+        color: cardColor.withOpacity(0.3),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: cardColor.withOpacity(0.2),
@@ -43,7 +43,7 @@ class MacroCard extends StatelessWidget {
           Text(
             label,
             style: const TextStyle(
-              color: AppTheme.mediumGray,
+              color: AppTheme.darkGray,
               fontWeight: FontWeight.w600,
               fontSize: 16,
             ),
@@ -81,7 +81,7 @@ class MacroCard extends StatelessWidget {
           Text(
             '${current.toStringAsFixed(1)} / $target$unit',
             style: TextStyle(
-              color: AppTheme.darkGray.withOpacity(0.6),
+              color: AppTheme.darkGray.withOpacity(0.8),
               fontSize: 12,
             ),
           ),
