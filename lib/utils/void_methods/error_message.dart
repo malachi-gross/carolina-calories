@@ -45,6 +45,9 @@ void showErrorMessage(String errorCode, BuildContext context) {
     case 'invalid-address':
       errorMessage = 'Invalid address';
       break;
+    case 'requires-recent-login':
+      errorMessage = 'Requires recent login\nLog out and log back in';
+      break;
     default:
       errorMessage = 'An error occurred';
   }
