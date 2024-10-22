@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:carolina_calories/services/auth_services.dart';
 
+import '../../config/app_theme.dart';
+
 class Register extends StatefulWidget {
   final Function()? onTap;
   const Register({super.key, required this.onTap});
@@ -64,7 +66,6 @@ class _RegisterState extends State<Register> {
                       controller: emailController,
                       decoration: InputDecoration(
                         labelText: 'UNC Email',
-                        hintText: 'onyen@email.unc.edu',
                         prefixIcon: const Icon(Icons.email_outlined,
                             color: Color(0xFF4B9CD3)),
                         border: OutlineInputBorder(
@@ -150,8 +151,11 @@ class _RegisterState extends State<Register> {
                   // Sign Up Button with gradient
                   Container(
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF4B9CD3), Color(0xFF13294B)],
+                      gradient: LinearGradient(
+                        colors: [
+                          AppTheme.carolinaBlue,
+                          AppTheme.carolinaBlue.withOpacity(0.6),
+                        ],
                         begin: Alignment.centerLeft,
                         end: Alignment.centerRight,
                       ),
@@ -206,12 +210,80 @@ class _RegisterState extends State<Register> {
                       ),
                     ],
                   ),
+
+                  // Feature Preview
+                  const SizedBox(height: 48),
+                  const Column(
+                    children: [
+                      Text(
+                        'Why Join Carolina Calories?',
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: AppTheme.carolinaBlue,
+                        ),
+                      ),
+                      SizedBox(height: 24),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: [
+                          _FeatureIcon(
+                            icon: Icons.restaurant_menu,
+                            label: 'Daily Menus',
+                          ),
+                          _FeatureIcon(
+                            icon: Icons.track_changes,
+                            label: 'Nutrition Tracker',
+                          ),
+                          _FeatureIcon(
+                            icon: Icons.calendar_month,
+                            label: 'Meal Planner',
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 24),
+                      Text(
+                        'All in one place!',
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: AppTheme.carolinaBlue,
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _FeatureIcon extends StatelessWidget {
+  final IconData icon;
+  final String label;
+
+  const _FeatureIcon({
+    required this.icon,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: const Color(0xFF4B9CD3), size: 28),
+        const SizedBox(height: 4),
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 12,
+            color: Colors.grey,
+          ),
+        ),
+      ],
     );
   }
 }

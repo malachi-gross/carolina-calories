@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:carolina_calories/services/auth_services.dart';
 
+import '../../config/app_theme.dart';
+
 class Login extends StatefulWidget {
   final Function()? onTap;
   const Login({super.key, required this.onTap});
@@ -30,7 +32,7 @@ class _LoginState extends State<Login> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Text(
-                    'Connect Carolina',
+                    'Carolina Calories',
                     style: TextStyle(
                       fontSize: 32,
                       fontWeight: FontWeight.bold,
@@ -57,8 +59,7 @@ class _LoginState extends State<Login> {
                     child: TextField(
                       controller: emailController,
                       decoration: InputDecoration(
-                        labelText: 'UNC Email',
-                        hintText: 'onyen@email.unc.edu',
+                        labelText: 'Email',
                         prefixIcon: const Icon(Icons.email_outlined,
                             color: Color(0xFF4B9CD3)),
                         border: OutlineInputBorder(
@@ -122,10 +123,10 @@ class _LoginState extends State<Login> {
                   // Login Button with gradient
                   Container(
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
+                      gradient: LinearGradient(
                         colors: [
-                          Color(0xFF4B9CD3),
-                          Color(0xFF13294B)
+                          AppTheme.carolinaBlue,
+                          AppTheme.carolinaBlue.withOpacity(0.6),
                         ], // Carolina Blue to Navy
                         begin: Alignment.centerLeft,
                         end: Alignment.centerRight,
@@ -181,60 +182,12 @@ class _LoginState extends State<Login> {
                       ),
                     ],
                   ),
-
-                  // Feature Preview
-                  const SizedBox(height: 32),
-                  const Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      _FeatureIcon(
-                        icon: Icons.restaurant_menu,
-                        label: 'Daily Menus',
-                      ),
-                      _FeatureIcon(
-                        icon: Icons.monitor_heart,
-                        label: 'Nutrition Info',
-                      ),
-                      _FeatureIcon(
-                        icon: Icons.star,
-                        label: 'Favorites',
-                      ),
-                    ],
-                  ),
                 ],
               ),
             ),
           ),
         ),
       ),
-    );
-  }
-}
-
-class _FeatureIcon extends StatelessWidget {
-  final IconData icon;
-  final String label;
-
-  const _FeatureIcon({
-    required this.icon,
-    required this.label,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, color: const Color(0xFF4B9CD3), size: 28),
-        const SizedBox(height: 4),
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 12,
-            color: Colors.grey,
-          ),
-        ),
-      ],
     );
   }
 }
