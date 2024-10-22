@@ -66,29 +66,26 @@ class _FoodLogState extends State<FoodLog> {
     if (!_isToday || _dailyLog == null) return;
 
     try {
-      // Create a new list without the removed entry
-      final updatedEntries =
-          _dailyLog!.entries.where((e) => e != entry).toList();
+      // Find the last instance of this entry and remove it
+      final entryIndex = _dailyLog!.entries
+          .lastIndexWhere((e) => e.foodItem == entry.foodItem);
+      if (entryIndex != -1) {
+        setState(() {
+          _dailyLog!.entries.removeAt(entryIndex);
+        });
 
-      // Update the daily log
-      setState(() {
-        _dailyLog!.entries = updatedEntries;
-      });
-
-      // Update Firestore
-      final dateStr = DateFormat('yyyy-MM-dd').format(_selectedDate);
-      await _firestore
-          .collection('users')
-          .doc(_auth.currentUser!.uid)
-          .collection('logs')
-          .doc(dateStr)
-          .set(_dailyLog!.toJson());
-
-      if (!mounted) return;
-      showSuccessMessage('', context);
+        // Update Firestore
+        final dateStr = DateFormat('yyyy-MM-dd').format(_selectedDate);
+        await _firestore
+            .collection('users')
+            .doc(_auth.currentUser!.uid)
+            .collection('logs')
+            .doc(dateStr)
+            .set(_dailyLog!.toJson());
+      }
     } catch (e) {
       if (!mounted) return;
-      showErrorMessage('', context);
+      showErrorMessage('Failed to remove item', context);
     }
   }
 
@@ -103,6 +100,52 @@ class _FoodLogState extends State<FoodLog> {
     if (picked != null && picked != _selectedDate) {
       setState(() => _selectedDate = picked);
       _loadDailyLog();
+    }
+  }
+
+  List<Map<String, dynamic>> _getGroupedEntries() {
+    if (_dailyLog?.entries.isEmpty ?? true) return [];
+
+    final groupedEntries = <String, Map<String, dynamic>>{};
+
+    for (var entry in _dailyLog!.entries) {
+      final key = entry.foodItem;
+      if (!groupedEntries.containsKey(key)) {
+        groupedEntries[key] = {
+          'entry': entry,
+          'count': 1,
+        };
+      } else {
+        groupedEntries[key]!['count'] = groupedEntries[key]!['count']! + 1;
+      }
+    }
+
+    return groupedEntries.values.toList();
+  }
+
+  Future<void> _quickAddDuplicate(FoodEntry entry) async {
+    if (!_isToday || _dailyLog == null) return;
+
+    try {
+      // Add the duplicate entry to the list
+      setState(() {
+        _dailyLog!.entries.add(entry);
+      });
+
+      // Update Firestore
+      final dateStr = DateFormat('yyyy-MM-dd').format(_selectedDate);
+      await _firestore
+          .collection('users')
+          .doc(_auth.currentUser!.uid)
+          .collection('logs')
+          .doc(dateStr)
+          .set(_dailyLog!.toJson());
+
+      if (!mounted) return;
+      showSuccessMessage('Item added', context);
+    } catch (e) {
+      if (!mounted) return;
+      showErrorMessage('Failed to add item', context);
     }
   }
 
@@ -296,8 +339,11 @@ class _FoodLogState extends State<FoodLog> {
     );
   }
 
-  Widget _buildFoodEntryCard(FoodEntry entry) {
-    final cardContent = Card(
+  Widget _buildFoodEntryCard(Map<String, dynamic> groupedEntry) {
+    final entry = groupedEntry['entry'] as FoodEntry;
+    final count = groupedEntry['count'] as int;
+
+    return Card(
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: ExpansionTile(
@@ -313,7 +359,7 @@ class _FoodLogState extends State<FoodLog> {
           ),
           child: Center(
             child: Text(
-              '${entry.calories.toStringAsFixed(0)}\ncal',
+              '${(entry.calories * count).toStringAsFixed(0)}\ncal',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 10,
@@ -323,12 +369,48 @@ class _FoodLogState extends State<FoodLog> {
             ),
           ),
         ),
-        title: Text(
-          entry.foodItem,
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-          ),
+        title: Row(
+          children: [
+            Expanded(
+              child: Text(
+                entry.foodItem,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            if (count > 1)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).primaryColor.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  'x$count',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: Theme.of(context).primaryColor,
+                  ),
+                ),
+              ),
+            if (_isToday) ...[
+              IconButton(
+                icon: const Icon(Icons.remove_circle_outline),
+                color: Colors.red[400],
+                onPressed: () => _removeEntry(entry),
+                tooltip: 'Remove one',
+              ),
+              IconButton(
+                icon: const Icon(Icons.add_circle_outline),
+                color: Theme.of(context).primaryColor,
+                onPressed: () => _quickAddDuplicate(entry),
+                tooltip: 'Add one more',
+              ),
+            ],
+          ],
         ),
         children: [
           Column(
@@ -336,9 +418,8 @@ class _FoodLogState extends State<FoodLog> {
             children: [
               const Divider(),
               const SizedBox(height: 12),
-              // Macronutrients Section
               Text(
-                'Macronutrients',
+                'Total Values (x$count)',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
@@ -351,7 +432,7 @@ class _FoodLogState extends State<FoodLog> {
                   Expanded(
                     child: _buildMacroIndicator(
                       'Protein',
-                      entry.protein,
+                      entry.protein * count,
                       widget.nutritionTargets?['macros']?['protein']
                               .toDouble() ??
                           50,
@@ -362,7 +443,7 @@ class _FoodLogState extends State<FoodLog> {
                   Expanded(
                     child: _buildMacroIndicator(
                       'Carbs',
-                      entry.carbs,
+                      entry.carbs * count,
                       widget.nutritionTargets?['macros']?['carbs'].toDouble() ??
                           250,
                       AppTheme.carbs,
@@ -372,7 +453,7 @@ class _FoodLogState extends State<FoodLog> {
                   Expanded(
                     child: _buildMacroIndicator(
                       'Fat',
-                      entry.fat,
+                      entry.fat * count,
                       widget.nutritionTargets?['macros']?['fat'].toDouble() ??
                           70,
                       AppTheme.fats,
@@ -381,7 +462,6 @@ class _FoodLogState extends State<FoodLog> {
                 ],
               ),
               const SizedBox(height: 16),
-              // Sub-macros Section
               Text(
                 'Dietary Components',
                 style: TextStyle(
@@ -396,7 +476,7 @@ class _FoodLogState extends State<FoodLog> {
                   Expanded(
                     child: _buildNutrientDetail(
                       'Cholesterol',
-                      entry.cholesterol,
+                      entry.cholesterol * count,
                       widget.nutritionTargets?['macros']['cholesterol']
                               ?.toDouble() ??
                           300,
@@ -408,7 +488,7 @@ class _FoodLogState extends State<FoodLog> {
                   Expanded(
                     child: _buildNutrientDetail(
                       'Fiber',
-                      entry.fiber,
+                      entry.fiber * count,
                       widget.nutritionTargets?['macros']['fiber']?.toDouble() ??
                           25,
                       'g',
@@ -419,7 +499,7 @@ class _FoodLogState extends State<FoodLog> {
                   Expanded(
                     child: _buildNutrientDetail(
                       'Sugar',
-                      entry.sugar,
+                      entry.sugar * count,
                       widget.nutritionTargets?['macros']['sugar']?.toDouble() ??
                           25,
                       'g',
@@ -430,7 +510,6 @@ class _FoodLogState extends State<FoodLog> {
                 ],
               ),
               const SizedBox(height: 16),
-              // Minerals Section
               Text(
                 'Minerals & Vitamins',
                 style: TextStyle(
@@ -445,7 +524,7 @@ class _FoodLogState extends State<FoodLog> {
                   Expanded(
                     child: _buildNutrientDetail(
                       'Calcium',
-                      entry.calcium,
+                      entry.calcium * count,
                       widget.nutritionTargets?['micros']['calcium']
                               ?.toDouble() ??
                           1000,
@@ -457,7 +536,7 @@ class _FoodLogState extends State<FoodLog> {
                   Expanded(
                     child: _buildNutrientDetail(
                       'Iron',
-                      entry.iron,
+                      entry.iron * count,
                       widget.nutritionTargets?['micros']['iron']?.toDouble() ??
                           18,
                       'mg',
@@ -468,7 +547,7 @@ class _FoodLogState extends State<FoodLog> {
                   Expanded(
                     child: _buildNutrientDetail(
                       'Potassium',
-                      entry.potassium,
+                      entry.potassium * count,
                       widget.nutritionTargets?['micros']['potassium']
                               ?.toDouble() ??
                           3500,
@@ -485,7 +564,7 @@ class _FoodLogState extends State<FoodLog> {
                   Expanded(
                     child: _buildNutrientDetail(
                       'Vitamin D',
-                      entry.vitaminD,
+                      entry.vitaminD * count,
                       widget.nutritionTargets?['micros']['vitaminD']
                               ?.toDouble() ??
                           20,
@@ -497,7 +576,7 @@ class _FoodLogState extends State<FoodLog> {
                   Expanded(
                     child: _buildNutrientDetail(
                       'Sodium',
-                      entry.sodium,
+                      entry.sodium * count,
                       widget.nutritionTargets?['micros']['sodium']
                               ?.toDouble() ??
                           2300,
@@ -506,6 +585,8 @@ class _FoodLogState extends State<FoodLog> {
                       Colors.blue,
                     ),
                   ),
+                  const Expanded(
+                      child: SizedBox()), // Empty space for alignment
                 ],
               ),
             ],
@@ -513,51 +594,6 @@ class _FoodLogState extends State<FoodLog> {
         ],
       ),
     );
-
-    if (_isToday) {
-      return Dismissible(
-        key: Key(entry.hashCode.toString()),
-        background: Container(
-          decoration: BoxDecoration(
-            color: Colors.red[400],
-            borderRadius: BorderRadius.circular(12),
-          ),
-          alignment: Alignment.centerRight,
-          padding: const EdgeInsets.only(right: 16.0),
-          child: const Icon(
-            Icons.delete_outline,
-            color: Colors.white,
-          ),
-        ),
-        direction: DismissDirection.endToStart,
-        confirmDismiss: (direction) async {
-          return await showDialog(
-            context: context,
-            builder: (BuildContext context) {
-              return AlertDialog(
-                title: const Text('Confirm Delete'),
-                content:
-                    const Text('Are you sure you want to remove this entry?'),
-                actions: <Widget>[
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pop(false),
-                    child: const Text('CANCEL'),
-                  ),
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pop(true),
-                    child: const Text('DELETE'),
-                  ),
-                ],
-              );
-            },
-          );
-        },
-        onDismissed: (direction) => _removeEntry(entry),
-        child: cardContent,
-      );
-    }
-
-    return cardContent;
   }
 
   Widget _buildMacroIndicator(
@@ -728,11 +764,11 @@ class _FoodLogState extends State<FoodLog> {
                         ListView.builder(
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
-                          itemCount: _dailyLog?.entries.length ?? 0,
+                          itemCount: _getGroupedEntries().length,
                           padding: const EdgeInsets.all(16),
                           itemBuilder: (context, index) {
                             return _buildFoodEntryCard(
-                                _dailyLog!.entries[index]);
+                                _getGroupedEntries()[index]);
                           },
                         ),
                     ],
