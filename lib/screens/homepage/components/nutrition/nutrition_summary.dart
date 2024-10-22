@@ -225,7 +225,7 @@ class _NutritionSummaryState extends State<NutritionSummary> {
       children: macros.map((macro) {
         return Expanded(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 4),
             child: MacroCard(
               label: macro['label'] as String,
               current: macro['current'] as num,

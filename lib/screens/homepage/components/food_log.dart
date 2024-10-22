@@ -1,5 +1,4 @@
 import 'package:carolina_calories/utils/void_methods/error_message.dart';
-import 'package:carolina_calories/utils/void_methods/success_message.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -123,7 +122,7 @@ class _FoodLogState extends State<FoodLog> {
     return groupedEntries.values.toList();
   }
 
-  Future<void> _quickAddDuplicate(FoodEntry entry) async {
+  Future<void> _quickAdd(FoodEntry entry) async {
     if (!_isToday || _dailyLog == null) return;
 
     try {
@@ -140,9 +139,6 @@ class _FoodLogState extends State<FoodLog> {
           .collection('logs')
           .doc(dateStr)
           .set(_dailyLog!.toJson());
-
-      if (!mounted) return;
-      showSuccessMessage('Item added', context);
     } catch (e) {
       if (!mounted) return;
       showErrorMessage('Failed to add item', context);
@@ -406,7 +402,7 @@ class _FoodLogState extends State<FoodLog> {
               IconButton(
                 icon: const Icon(Icons.add_circle_outline),
                 color: Theme.of(context).primaryColor,
-                onPressed: () => _quickAddDuplicate(entry),
+                onPressed: () => _quickAdd(entry),
                 tooltip: 'Add one more',
               ),
             ],
