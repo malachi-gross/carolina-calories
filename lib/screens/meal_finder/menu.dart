@@ -1,4 +1,4 @@
-import 'package:carolina_calories/nutrition_info.dart';
+import 'package:carolina_calories/screens/meal_finder/nutrition_info.dart';
 import 'package:carolina_calories/models/food_entry.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -32,19 +32,24 @@ class _MenuPageState extends State<MenuPage>
 
       // Parse meal categories
       var mealDivs = document.querySelectorAll('div.c-tabs-nav button div');
-      for (var mealDiv in mealDivs) {
-        setState(() {
-          meals.add(mealDiv.text.trim());
-        });
-      }
+      setState(() {
+        meals = mealDivs.map((div) => div.text.trim()).toList();
+      });
 
       // Initialize TabController after meals are fetched
       _tabController = TabController(length: meals.length, vsync: this);
 
-      // Parse stations and meal items
-      for (var meal in meals) {
-        var stations = document.querySelectorAll('div.menu-station');
-        mealItems[meal] = {};
+      // Parse meal content sections
+      var mealSections = document.querySelectorAll('div.c-tab');
+
+      // Process each meal section
+      for (var i = 0; i < meals.length; i++) {
+        var mealName = meals[i];
+        var mealSection = mealSections[i];
+        mealItems[mealName] = {};
+
+        // Get stations for this specific meal
+        var stations = mealSection.querySelectorAll('div.menu-station');
 
         for (var station in stations) {
           var stationName = station
@@ -58,7 +63,9 @@ class _MenuPageState extends State<MenuPage>
               mealItemsList.map((item) => item.text.trim()).toList();
 
           setState(() {
-            mealItems[meal]![stationName] = items;
+            if (items.isNotEmpty) {
+              mealItems[mealName]![stationName] = items;
+            }
           });
         }
       }
@@ -66,10 +73,16 @@ class _MenuPageState extends State<MenuPage>
   }
 
   @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Carolina Calories',
+        title: const Text('Chase Menu',
             style: TextStyle(fontWeight: FontWeight.bold)),
         elevation: 0,
         bottom: meals.isEmpty
@@ -78,6 +91,8 @@ class _MenuPageState extends State<MenuPage>
                 controller: _tabController,
                 isScrollable: true,
                 tabs: meals.map((meal) => Tab(text: meal)).toList(),
+                labelColor: Colors.white,
+                unselectedLabelColor: Colors.white70,
               ),
       ),
       body: meals.isEmpty
@@ -87,7 +102,7 @@ class _MenuPageState extends State<MenuPage>
               children: meals
                   .map((meal) => MealView(
                       meal: meal,
-                      mealItems: mealItems[meal]!,
+                      mealItems: mealItems[meal] ?? {},
                       onItemSelected: _onItemSelected))
                   .toList(),
             ),
@@ -121,26 +136,31 @@ class MealView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView.builder(
-      itemCount: mealItems.keys.length,
-      itemBuilder: (context, index) {
-        String stationName = mealItems.keys.elementAt(index);
-        return Card(
-          margin: const EdgeInsets.all(8.0),
-          elevation: 2,
-          child: ExpansionTile(
-            title: Text(stationName,
-                style: const TextStyle(fontWeight: FontWeight.bold)),
-            children: mealItems[stationName]!.map((itemName) {
-              return ListTile(
-                title: Text(itemName),
-                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                onTap: () => onItemSelected(itemName),
+    return mealItems.isEmpty
+        ? const Center(child: Text('No items available for this meal'))
+        : ListView.builder(
+            itemCount: mealItems.keys.length,
+            itemBuilder: (context, index) {
+              String stationName = mealItems.keys.elementAt(index);
+              return Card(
+                margin: const EdgeInsets.all(8.0),
+                elevation: 2,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10.0),
+                ),
+                child: ExpansionTile(
+                  title: Text(stationName,
+                      style: const TextStyle(fontWeight: FontWeight.bold)),
+                  children: mealItems[stationName]!.map((itemName) {
+                    return ListTile(
+                      title: Text(itemName),
+                      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                      onTap: () => onItemSelected(itemName),
+                    );
+                  }).toList(),
+                ),
               );
-            }).toList(),
-          ),
-        );
-      },
-    );
+            },
+          );
   }
 }

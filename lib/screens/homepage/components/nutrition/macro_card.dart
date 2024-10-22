@@ -1,0 +1,92 @@
+import 'package:flutter/material.dart';
+
+import '../../../../config/app_theme.dart';
+
+class MacroCard extends StatelessWidget {
+  final String label;
+  final num current;
+  final num target;
+  final String unit;
+  final Color? color;
+  final IconData icon;
+
+  const MacroCard({
+    super.key,
+    required this.label,
+    required this.current,
+    required this.target,
+    required this.unit,
+    this.color,
+    required this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = (current / target).clamp(0.0, 1.0);
+    final cardColor = color ?? AppTheme.darkGray;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: cardColor.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: cardColor.withOpacity(0.2),
+          width: 1,
+        ),
+      ),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, color: cardColor, size: 24),
+          const SizedBox(height: 12),
+          Text(
+            label,
+            style: const TextStyle(
+              color: AppTheme.mediumGray,
+              fontWeight: FontWeight.w600,
+              fontSize: 16,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              SizedBox(
+                width: 80,
+                height: 80,
+                child: CircularProgressIndicator(
+                  value: progress,
+                  backgroundColor: cardColor.withOpacity(0.1),
+                  valueColor: AlwaysStoppedAnimation<Color>(cardColor),
+                  strokeWidth: 8,
+                ),
+              ),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '${(progress * 100).toInt()}%',
+                    style: TextStyle(
+                      color: cardColor,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 18,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(
+            '${current.toStringAsFixed(1)} / $target$unit',
+            style: TextStyle(
+              color: AppTheme.darkGray.withOpacity(0.6),
+              fontSize: 12,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

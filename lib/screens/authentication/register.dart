@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:carolina_calories/utils/auth_services.dart';
+import 'package:carolina_calories/services/auth_services.dart';
 
 class Register extends StatefulWidget {
   final Function()? onTap;

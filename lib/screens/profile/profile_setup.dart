@@ -1,3 +1,4 @@
+import 'package:carolina_calories/utils/void_methods/error_message.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -320,7 +321,7 @@ class _ProfileSetupState extends State<ProfileSetup> {
           bmr = 655.1 + (4.35 * _weight) + (4.7 * _height) - (4.7 * _age);
         }
 
-        // Calculate daily calorie needs based on activity level
+        // Calculate activity multiplier
         double activityMultiplier;
         switch (_activityLevel) {
           case 'Sedentary':
@@ -348,22 +349,29 @@ class _ProfileSetupState extends State<ProfileSetup> {
         double targetCalories;
         switch (_goal) {
           case 'Lose Weight':
-            targetCalories = maintenanceCalories - 500; // 500 calorie deficit
+            targetCalories = maintenanceCalories - 500;
             break;
           case 'Gain Weight':
-            targetCalories = maintenanceCalories + 500; // 500 calorie surplus
+            targetCalories = maintenanceCalories + 500;
             break;
           default:
             targetCalories = maintenanceCalories;
         }
 
-        // Calculate macronutrient goals (using standard proportions)
-        double proteinGoal = (_weight * 0.8); // 0.8g per pound of body weight
-        double fatGoal =
-            (targetCalories * 0.25) / 9; // 25% of calories from fat
-        double carbGoal =
-            (targetCalories - (proteinGoal * 4) - (fatGoal * 9)) / 4;
+        // Calculate macronutrient goals
+        Map<String, dynamic> macros = _calculateMacroTargets(targetCalories);
 
+        // Calculate micronutrient goals
+        Map<String, dynamic> micros = _calculateMicroTargets();
+
+        // Prepare the complete nutrition targets
+        Map<String, dynamic> nutritionTargets = {
+          'calories': targetCalories.round(),
+          'macros': macros,
+          'micros': micros,
+        };
+
+        // Save to Firestore
         await _firestore.collection('users').doc(_auth.currentUser!.uid).set({
           'name': _name,
           'age': _age,
@@ -372,12 +380,7 @@ class _ProfileSetupState extends State<ProfileSetup> {
           'gender': _gender,
           'activityLevel': _activityLevel,
           'goal': _goal,
-          'targetCalories': targetCalories.round(),
-          'macros': {
-            'protein': proteinGoal.round(),
-            'carbs': carbGoal.round(),
-            'fat': fatGoal.round(),
-          },
+          'nutritionTargets': nutritionTargets,
           'setupComplete': true,
           'createdAt': FieldValue.serverTimestamp(),
           'accountSetup': true,
@@ -386,17 +389,78 @@ class _ProfileSetupState extends State<ProfileSetup> {
         // Navigate to home page
         context.go('/homepage');
       } catch (e) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error saving profile: ${e.toString()}'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        showErrorMessage('', context);
       } finally {
         if (mounted) {
           setState(() => _isLoading = false);
         }
       }
     }
+  }
+
+  Map<String, dynamic> _calculateMacroTargets(double targetCalories) {
+    // Calculate macronutrient targets
+    double proteinGoal = _weight * 0.8; // 0.8g per pound of body weight
+    double fatGoal = (targetCalories * 0.25) / 9; // 25% of calories from fat
+    double carbGoal = (targetCalories - (proteinGoal * 4) - (fatGoal * 9)) / 4;
+
+    // Calculate additional macro components
+    double fiberGoal = 25.0; // Base recommendation
+    if (_gender == 'Male' && _age <= 50) {
+      fiberGoal = 38.0;
+    } else if (_gender == 'Male') {
+      fiberGoal = 30.0;
+    } else if (_gender == 'Female' && _age <= 50) {
+      fiberGoal = 25.0;
+    } else {
+      fiberGoal = 21.0;
+    }
+
+    return {
+      'protein': proteinGoal.round(),
+      'carbs': carbGoal.round(),
+      'fat': fatGoal.round(),
+      'cholesterol': 300, // mg per day
+      'fiber': fiberGoal.round(),
+      'sugar': (carbGoal * 0.1)
+          .round(), // Limiting added sugars to 10% of carb intake
+    };
+  }
+
+  Map<String, dynamic> _calculateMicroTargets() {
+    // Calculate micronutrient targets based on age and gender
+    // These are based on general RDA (Recommended Dietary Allowances)
+    double calciumGoal;
+    double ironGoal;
+    double vitaminDGoal;
+
+    // Calcium requirements (mg)
+    if (_age <= 50) {
+      calciumGoal = 1000;
+    } else {
+      calciumGoal = 1200;
+    }
+
+    // Iron requirements (mg)
+    if (_gender == 'Female' && _age <= 50) {
+      ironGoal = 18;
+    } else {
+      ironGoal = 8;
+    }
+
+    // Vitamin D requirements (IU)
+    if (_age <= 70) {
+      vitaminDGoal = 600;
+    } else {
+      vitaminDGoal = 800;
+    }
+
+    return {
+      'calcium': calciumGoal.round(), // mg
+      'iron': ironGoal.round(), // mg
+      'potassium': 3500, // mg
+      'vitaminD': vitaminDGoal.round(), // IU
+      'sodium': 2300, // mg (upper limit)
+    };
   }
 }

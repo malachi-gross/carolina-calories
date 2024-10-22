@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
-import 'package:carolina_calories/utils/error_message.dart';
+import 'package:carolina_calories/utils/void_methods/error_message.dart';
 
 class ForgotPassword extends StatefulWidget {
   const ForgotPassword({super.key});

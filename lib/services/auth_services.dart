@@ -2,10 +2,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:carolina_calories/utils/error_message.dart';
+import 'package:carolina_calories/utils/void_methods/error_message.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'is_account_setup.dart';
+import '../utils/functions/is_account_setup.dart';
 
 class AuthService {
   // Email/password authentication

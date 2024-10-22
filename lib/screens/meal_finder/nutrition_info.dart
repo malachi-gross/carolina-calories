@@ -3,6 +3,8 @@ import 'package:carolina_calories/models/food_entry.dart';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import '../../config/app_theme.dart';
+
 class NutritionInfoPage extends StatefulWidget {
   final String selectedItem;
   const NutritionInfoPage({super.key, required this.selectedItem});
@@ -16,35 +18,12 @@ class _NutritionInfoPageState extends State<NutritionInfoPage> {
   Map<String, String> nutritionInfo = {};
   bool isLoading = true;
 
-  // UNC brand colors
-  static const Color uncNavyBlue = Color(0xFF4B9CD3);
-  static const Color uncWhite = Color(0xFFFFFFFF);
-  static const Color uncSecondaryBlue = Color(0xFF13294B);
-  static const Color backgroundColor = Color(0xFFF5F5F5);
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: backgroundColor,
-      appBar: AppBar(
-        elevation: 0,
-        title: const Text(
-          "Nutrition Details",
-          style: TextStyle(
-            color: uncWhite,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        backgroundColor: uncNavyBlue,
-        centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, color: uncWhite),
-          onPressed: () => Navigator.pop(context),
-        ),
-      ),
       body: Stack(
         children: [
-          // Hidden WebView (unchanged)
+          // Hidden WebView
           Opacity(
             opacity: 0,
             child: SizedBox(
@@ -70,12 +49,12 @@ class _NutritionInfoPageState extends State<NutritionInfoPage> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      CircularProgressIndicator(color: uncNavyBlue),
+                      CircularProgressIndicator(color: AppTheme.carolinaBlue),
                       SizedBox(height: 16),
                       Text(
                         "Loading nutrition information...",
                         style: TextStyle(
-                          color: uncSecondaryBlue,
+                          color: AppTheme.navyBlue,
                           fontSize: 16,
                         ),
                       ),
@@ -84,33 +63,55 @@ class _NutritionInfoPageState extends State<NutritionInfoPage> {
                 )
               : CustomScrollView(
                   slivers: [
-                    // Header Section
-                    SliverToBoxAdapter(
-                      child: Container(
-                        decoration: const BoxDecoration(
-                          color: uncNavyBlue,
-                          borderRadius: BorderRadius.only(
-                            bottomLeft: Radius.circular(30),
-                            bottomRight: Radius.circular(30),
+                    // Custom App Bar + Header Section
+                    SliverAppBar(
+                      expandedHeight: 280, // Adjust this value as needed
+                      pinned: true,
+                      backgroundColor: AppTheme.carolinaBlue,
+                      flexibleSpace: FlexibleSpaceBar(
+                        background: Container(
+                          decoration: const BoxDecoration(
+                            color: AppTheme.carolinaBlue,
+                            borderRadius: BorderRadius.only(
+                              bottomLeft: Radius.circular(30),
+                              bottomRight: Radius.circular(30),
+                            ),
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              const SizedBox(height: 100), // Space for app bar
+                              Text(
+                                widget.selectedItem,
+                                style: const TextStyle(
+                                  color: AppTheme.white,
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 16),
+                              Padding(
+                                padding: const EdgeInsets.all(20),
+                                child: _buildCalorieCard(),
+                              ),
+                            ],
                           ),
                         ),
-                        padding: const EdgeInsets.all(20),
-                        child: Column(
-                          children: [
-                            Text(
-                              widget.selectedItem,
-                              style: const TextStyle(
-                                color: uncWhite,
-                                fontSize: 24,
-                                fontWeight: FontWeight.bold,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 16),
-                            _buildCalorieCard(),
-                          ],
+                      ),
+                      leading: IconButton(
+                        icon: const Icon(Icons.arrow_back_ios,
+                            color: AppTheme.white),
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                      title: const Text(
+                        "Nutrition Details",
+                        style: TextStyle(
+                          color: AppTheme.white,
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
+                      centerTitle: true,
                     ),
                     // Nutrition Sections
                     SliverPadding(
@@ -122,6 +123,7 @@ class _NutritionInfoPageState extends State<NutritionInfoPage> {
                           _buildDetailedNutrients(),
                           const SizedBox(height: 16),
                           _buildVitaminsMinerals(),
+                          const SizedBox(height: 96),
                         ]),
                       ),
                     ),
@@ -133,7 +135,7 @@ class _NutritionInfoPageState extends State<NutritionInfoPage> {
         onPressed: _addToDaily,
         label: const Text('Add to Daily Log'),
         icon: const Icon(Icons.add),
-        backgroundColor: uncNavyBlue,
+        backgroundColor: AppTheme.carolinaBlue,
       ),
     );
   }
@@ -147,6 +149,15 @@ class _NutritionInfoPageState extends State<NutritionInfoPage> {
           double.tryParse(_findValue('Total Carbohydrate').split(' ').first) ??
               0,
       fat: double.tryParse(_findValue('Total Fat').split(' ').first) ?? 0,
+      cholesterol:
+          double.tryParse(_findValue('Cholesterol').split(' ').first) ?? 0,
+      fiber: double.tryParse(_findValue('Dietary Fiber').split(' ').first) ?? 0,
+      sugar: double.tryParse(_findValue('Sugars').split(' ').first) ?? 0,
+      calcium: double.tryParse(_findValue('Calcium').split(' ').first) ?? 0,
+      iron: double.tryParse(_findValue('Iron').split(' ').first) ?? 0,
+      potassium: double.tryParse(_findValue('Potassium').split(' ').first) ?? 0,
+      vitaminD: double.tryParse(_findValue('Vitamin D').split(' ').first) ?? 0,
+      sodium: double.tryParse(_findValue('Sodium').split(' ').first) ?? 0,
     );
     Navigator.pop(context, foodEntry);
   }
@@ -155,7 +166,7 @@ class _NutritionInfoPageState extends State<NutritionInfoPage> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: uncWhite,
+        color: AppTheme.white,
         borderRadius: BorderRadius.circular(15),
         boxShadow: const [
           BoxShadow(
@@ -172,7 +183,7 @@ class _NutritionInfoPageState extends State<NutritionInfoPage> {
             style: const TextStyle(
               fontSize: 36,
               fontWeight: FontWeight.bold,
-              color: uncSecondaryBlue,
+              color: AppTheme.navyBlue,
             ),
           ),
           Text(
@@ -203,7 +214,7 @@ class _NutritionInfoPageState extends State<NutritionInfoPage> {
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                color: uncSecondaryBlue,
+                color: AppTheme.navyBlue,
               ),
             ),
             const SizedBox(height: 16),
@@ -229,7 +240,7 @@ class _NutritionInfoPageState extends State<NutritionInfoPage> {
           height: 80,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            border: Border.all(color: uncNavyBlue, width: 3),
+            border: Border.all(color: AppTheme.carolinaBlue, width: 3),
           ),
           child: Center(
             child: Text(
@@ -237,7 +248,7 @@ class _NutritionInfoPageState extends State<NutritionInfoPage> {
               style: const TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: uncSecondaryBlue,
+                color: AppTheme.navyBlue,
               ),
             ),
           ),
@@ -270,7 +281,7 @@ class _NutritionInfoPageState extends State<NutritionInfoPage> {
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                color: uncSecondaryBlue,
+                color: AppTheme.navyBlue,
               ),
             ),
             const Divider(height: 24),
@@ -302,7 +313,7 @@ class _NutritionInfoPageState extends State<NutritionInfoPage> {
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                color: uncSecondaryBlue,
+                color: AppTheme.navyBlue,
               ),
             ),
             const Divider(height: 24),
@@ -337,7 +348,7 @@ class _NutritionInfoPageState extends State<NutritionInfoPage> {
             style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w600,
-              color: uncSecondaryBlue,
+              color: AppTheme.navyBlue,
             ),
           ),
         ],

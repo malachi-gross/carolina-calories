@@ -1,10 +1,10 @@
-import 'package:carolina_calories/homepage.dart';
-import 'package:carolina_calories/menu.dart';
-import 'package:carolina_calories/profile_setup.dart';
+import 'package:carolina_calories/screens/homepage/homepage.dart';
+import 'package:carolina_calories/screens/meal_finder/menu.dart';
+import 'package:carolina_calories/screens/profile/profile_setup.dart';
 import 'package:go_router/go_router.dart';
 
-import '../authentication/authentication_routing.dart';
-import '../authentication/forgot_password.dart';
+import '../screens/authentication/authentication_routing.dart';
+import '../screens/authentication/forgot_password.dart';
 import '../splash_screen.dart';
 
 GoRouter createRouter() {
@@ -45,6 +45,12 @@ GoRouter createRouter() {
         path: '/menu',
         builder: (context, state) {
           return const MenuPage();
+        },
+      ),
+      GoRoute(
+        path: '/profile',
+        builder: (context, state) {
+          return const ProfileSetup();
         },
       ),
     ],
