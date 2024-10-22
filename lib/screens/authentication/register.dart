@@ -65,7 +65,7 @@ class _RegisterState extends State<Register> {
                     child: TextField(
                       controller: emailController,
                       decoration: InputDecoration(
-                        labelText: 'UNC Email',
+                        labelText: 'Email',
                         prefixIcon: const Icon(Icons.email_outlined,
                             color: Color(0xFF4B9CD3)),
                         border: OutlineInputBorder(

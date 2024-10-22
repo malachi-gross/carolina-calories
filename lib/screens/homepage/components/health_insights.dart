@@ -94,7 +94,8 @@ class HealthInsights extends StatelessWidget {
 
     final avgCalories = _calculateAverageCalories();
     final avgProtein = _calculateAverageProtein();
-    final consistency = (weeklyLogs.length / 7 * 100).round();
+    final daysLogged = weeklyLogs.where((log) => log.totalCalories > 0).length;
+    final consistency = (daysLogged / 7 * 100).round();
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -365,23 +366,25 @@ class HealthInsights extends StatelessWidget {
   }
 
   int _calculateAverageCalories() {
-    if (weeklyLogs.isEmpty) return 0;
+    final values = weeklyLogs.where((log) => log.totalCalories > 0);
+    if (values.isEmpty) return 0;
     final total =
-        weeklyLogs.map((log) => log.totalCalories).reduce((a, b) => a + b);
-    return (total / weeklyLogs.length).round();
+        values.map((log) => log.totalCalories).reduce((a, b) => a + b);
+    return (total / values.length).round();
   }
 
   int _calculateAverageProtein() {
-    if (weeklyLogs.isEmpty) return 0;
-    final total =
-        weeklyLogs.map((log) => log.totalProtein).reduce((a, b) => a + b);
-    return (total / weeklyLogs.length).round();
+    final values = weeklyLogs.where((log) => log.totalCalories > 0);
+    if (values.isEmpty) return 0;
+    final total = values.map((log) => log.totalProtein).reduce((a, b) => a + b);
+    return (total / values.length).round();
   }
 
   String _analyzeCalorieTrend() {
-    if (weeklyLogs.length < 2) return "Not enough data for trend analysis";
+    final values = weeklyLogs.where((log) => log.totalCalories > 0);
+    if (values.length < 2) return "Not enough data for trend analysis";
 
-    final recentLogs = weeklyLogs.take(3).toList();
+    final recentLogs = values.take(3).toList();
     final recentAvg = recentLogs.isEmpty
         ? 0
         : recentLogs.map((log) => log.totalCalories).reduce((a, b) => a + b) /
@@ -399,7 +402,8 @@ class HealthInsights extends StatelessWidget {
   }
 
   String _analyzeProteinGoal() {
-    if (weeklyLogs.isEmpty) return "No recent protein data";
+    final values = weeklyLogs.where((log) => log.totalCalories > 0);
+    if (values.isEmpty) return "No recent protein data";
 
     final avgProtein = _calculateAverageProtein();
     final target = nutritionTargets?['macros']?['protein'] ?? 50;
@@ -441,7 +445,7 @@ class HealthInsights extends StatelessWidget {
   }
 
   String _analyzeConsistency() {
-    final daysLogged = weeklyLogs.length;
+    final daysLogged = weeklyLogs.where((log) => log.totalCalories > 0).length;
     final consistency = (daysLogged / 7 * 100).round();
 
     if (daysLogged == 7) {

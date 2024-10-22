@@ -9,6 +9,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
+import 'dart:async';
 
 import '../meal_finder/selection_page.dart';
 import 'components/welcome_header.dart';
@@ -28,6 +29,7 @@ class _HomepageState extends State<Homepage> {
   final List<DailyLog> _weeklyLogs = [];
   bool _isLoading = true;
   bool _isWeightGain = false;
+  StreamSubscription<DocumentSnapshot>? _todayLogSubscription;
 
   @override
   void initState() {
@@ -35,20 +37,28 @@ class _HomepageState extends State<Homepage> {
     _loadUserData();
   }
 
+  @override
+  void dispose() {
+    _todayLogSubscription?.cancel();
+    super.dispose();
+  }
+
   Future<void> _loadUserData() async {
     try {
+      // Load user data
       final userDoc = await _firestore
           .collection('users')
           .doc(_auth.currentUser!.uid)
           .get();
-      final goal = userDoc.data()?['goal'];
+
       setState(() {
         _nutritionTargets = userDoc.data()?['nutritionTargets'];
-        _isWeightGain = goal == 'Gain Weight';
+        _isWeightGain = userDoc.data()?['goal'] == 'Gain Weight';
       });
 
+      // Load historical logs (last 6 days)
       final now = DateTime.now();
-      for (int i = 0; i < 7; i++) {
+      for (int i = 1; i < 7; i++) {
         final date = now.subtract(Duration(days: i));
         final dateStr = DateFormat('yyyy-MM-dd').format(date);
 
@@ -61,14 +71,43 @@ class _HomepageState extends State<Homepage> {
 
         if (logDoc.exists) {
           _weeklyLogs.add(DailyLog.fromJson(logDoc.data()!));
+        } else {
+          _weeklyLogs.add(DailyLog());
         }
       }
 
-      setState(() {
-        _isLoading = false;
+      // Set up real-time listener for today's log
+      final today = DateFormat('yyyy-MM-dd').format(now);
+      _todayLogSubscription = _firestore
+          .collection('users')
+          .doc(_auth.currentUser!.uid)
+          .collection('logs')
+          .doc(today)
+          .snapshots()
+          .listen((snapshot) {
+        setState(() {
+          // Update today's log in the weekly logs list
+          if (_weeklyLogs.length == 6) {
+            _weeklyLogs.insert(
+                0,
+                snapshot.exists
+                    ? DailyLog.fromJson(snapshot.data()!)
+                    : DailyLog());
+          } else if (_weeklyLogs.isNotEmpty) {
+            _weeklyLogs[0] = snapshot.exists
+                ? DailyLog.fromJson(snapshot.data()!)
+                : DailyLog();
+          } else {
+            _weeklyLogs.add(snapshot.exists
+                ? DailyLog.fromJson(snapshot.data()!)
+                : DailyLog());
+          }
+          _isLoading = false;
+        });
       });
     } catch (e) {
       debugPrint('Error loading user data: $e');
+      setState(() => _isLoading = false);
     }
   }
 
@@ -83,20 +122,27 @@ class _HomepageState extends State<Homepage> {
     );
 
     if (result != null && result is FoodEntry) {
-      setState(() {
-        if (_weeklyLogs.isEmpty) {
-          _weeklyLogs.add(DailyLog());
-        }
-        _weeklyLogs[0].addEntry(result);
-      });
-
       final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
+
+      // Get the current log or create a new one
+      DailyLog todayLog;
+      if (_weeklyLogs.isNotEmpty) {
+        todayLog = _weeklyLogs[0];
+      } else {
+        todayLog = DailyLog();
+        _weeklyLogs.insert(0, todayLog);
+      }
+
+      // Add the entry
+      todayLog.addEntry(result);
+
+      // Update Firestore - the snapshot listener will automatically update the UI
       await _firestore
           .collection('users')
           .doc(_auth.currentUser!.uid)
           .collection('logs')
           .doc(today)
-          .set(_weeklyLogs[0].toJson());
+          .set(todayLog.toJson());
     }
   }
 

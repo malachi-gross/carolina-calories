@@ -243,8 +243,10 @@ class _WeeklySummaryState extends State<WeeklySummary> {
   Widget _buildWeeklyStats() {
     if (widget.weeklyLogs.isEmpty) return const SizedBox.shrink();
 
-    final values = widget.weeklyLogs.map((log) => getMetricValue(log));
-    final avgValue = values.reduce((a, b) => a + b) / widget.weeklyLogs.length;
+    final values = widget.weeklyLogs
+        .where((log) => log.totalCalories > 0)
+        .map((log) => getMetricValue(log));
+    final avgValue = values.reduce((a, b) => a + b) / values.length;
     final maxValue = values.reduce((a, b) => a > b ? a : b);
 
     final unit =
@@ -255,7 +257,7 @@ class _WeeklySummaryState extends State<WeeklySummary> {
       children: [
         _buildStatCard('Avg. Daily', '${avgValue.round()} $unit'),
         _buildStatCard('Peak Day', '${maxValue.round()} $unit'),
-        _buildStatCard('Days Logged', '${widget.weeklyLogs.length}'),
+        _buildStatCard('Days Logged', '${values.length}'),
       ],
     );
   }
