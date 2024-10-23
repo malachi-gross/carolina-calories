@@ -255,7 +255,6 @@ class _NutritionInfoPageState extends State<NutritionInfoPage> {
       sodium: double.tryParse(_findValue('Sodium').split(' ').first) ?? 0,
     );
 
-    Navigator.of(context).pop();
     Navigator.of(context).pop(foodEntry);
   }
 

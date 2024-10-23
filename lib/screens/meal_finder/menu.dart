@@ -23,6 +23,14 @@ class MealTime {
     final startMinutes = startTime.hour * 60 + startTime.minute;
     final endMinutes = endTime.hour * 60 + endTime.minute;
 
+    print('Checking meal time status:');
+    print(
+        '  Current time: ${now.hour}:${now.minute} ($currentMinutes minutes)');
+    print(
+        '  Start time: ${startTime.hour}:${startTime.minute} ($startMinutes minutes)');
+    print(
+        '  End time: ${endTime.hour}:${endTime.minute} ($endMinutes minutes)');
+
     return currentMinutes >= startMinutes && currentMinutes <= endMinutes;
   }
 }
@@ -52,11 +60,12 @@ class _MenuPageState extends State<MenuPage>
   @override
   void initState() {
     super.initState();
+    print('MenuPage initialized with URL: ${widget.menuUrl}');
     fetchMenu();
   }
 
   TimeOfDay? _parseTimeString(String timeStr) {
-    // Convert 12-hour format to 24-hour
+    print('Parsing time string: $timeStr');
     timeStr = timeStr.toLowerCase().trim();
     final isPM = timeStr.contains('pm');
     timeStr = timeStr.replaceAll('am', '').replaceAll('pm', '').trim();
@@ -73,6 +82,7 @@ class _MenuPageState extends State<MenuPage>
           hour = 0;
         }
 
+        print('Parsed time: $hour:$minute');
         return TimeOfDay(hour: hour, minute: minute);
       } else {
         var hour = int.parse(timeStr);
@@ -81,15 +91,17 @@ class _MenuPageState extends State<MenuPage>
         } else if (!isPM && hour == 12) {
           hour = 0;
         }
+        print('Parsed time: $hour:00');
         return TimeOfDay(hour: hour, minute: 0);
       }
     } catch (e) {
+      print('Error parsing time string: $e');
       return null;
     }
   }
 
   MealTime? _parseMealTimeString(String text) {
-    // Match pattern like "Breakfast (7am-10:45am)" or "Dinner (5pm-8pm)"
+    print('\nParsing meal time string: $text');
     final timeRegex = RegExp(r'(.*?)\s*\((.*?)-(.*?)\)');
     final match = timeRegex.firstMatch(text);
 
@@ -98,11 +110,17 @@ class _MenuPageState extends State<MenuPage>
       final startTimeStr = match.group(2)?.trim();
       final endTimeStr = match.group(3)?.trim();
 
+      print('  Meal name: $mealName');
+      print('  Start time string: $startTimeStr');
+      print('  End time string: $endTimeStr');
+
       if (mealName != null && startTimeStr != null && endTimeStr != null) {
         final startTime = _parseTimeString(startTimeStr);
         final endTime = _parseTimeString(endTimeStr);
 
         if (startTime != null && endTime != null) {
+          print(
+              'Successfully parsed meal time: $mealName (${startTime.hour}:${startTime.minute}-${endTime.hour}:${endTime.minute})');
           return MealTime(
             name: mealName,
             startTime: startTime,
@@ -112,31 +130,37 @@ class _MenuPageState extends State<MenuPage>
         }
       }
     }
+    print('Failed to parse meal time string');
     return null;
   }
 
   int _findCurrentMealIndex() {
+    print('\nFinding current meal index...');
     for (int i = 0; i < mealTimes.length; i++) {
+      print('Checking meal: ${mealTimes[i].name}');
       if (mealTimes[i].isCurrentlyActive()) {
+        print('Found active meal at index $i: ${mealTimes[i].name}');
         return i;
       }
     }
-    // If no meal is currently active, find the next upcoming meal
+
     final now = TimeOfDay.now();
     final currentMinutes = now.hour * 60 + now.minute;
+    print('No active meal found. Current time: ${now.hour}:${now.minute}');
 
     int nextMealIndex = 0;
-    int minDifference = 24 * 60; // Initialize with maximum minutes in a day
+    int minDifference = 24 * 60;
 
     for (int i = 0; i < mealTimes.length; i++) {
       final startMinutes =
           mealTimes[i].startTime.hour * 60 + mealTimes[i].startTime.minute;
       var difference = startMinutes - currentMinutes;
 
-      // Handle wraparound case (e.g., current time is 11pm and next meal is at 7am)
       if (difference < 0) {
         difference += 24 * 60;
       }
+
+      print('Meal ${mealTimes[i].name} starts in $difference minutes');
 
       if (difference < minDifference) {
         minDifference = difference;
@@ -144,17 +168,22 @@ class _MenuPageState extends State<MenuPage>
       }
     }
 
+    print(
+        'Next upcoming meal at index $nextMealIndex: ${mealTimes[nextMealIndex].name}');
     return nextMealIndex;
   }
 
   Future<void> fetchMenu() async {
+    print('\nFetching menu from: ${widget.menuUrl}');
     final response = await http.get(Uri.parse(widget.menuUrl));
 
     if (response.statusCode == 200) {
+      print('Successfully fetched menu data');
       var document = html.parse(response.body);
 
-      // Parse meal categories with times
       var mealDivs = document.querySelectorAll('div.c-tabs-nav button div');
+      print('Found ${mealDivs.length} meal divisions');
+
       List<MealTime> parsedMealTimes = [];
 
       for (var div in mealDivs) {
@@ -165,28 +194,29 @@ class _MenuPageState extends State<MenuPage>
         }
       }
 
+      print('Successfully parsed ${parsedMealTimes.length} meal times');
+
       setState(() {
         mealTimes = parsedMealTimes;
       });
 
-      // Initialize TabController after meals are fetched
       _tabController = TabController(
         length: mealTimes.length,
         vsync: this,
         initialIndex: _findCurrentMealIndex(),
       );
 
-      // Parse meal content sections
       var mealSections = document.querySelectorAll('div.c-tab');
+      print('Found ${mealSections.length} meal sections');
 
-      // Process each meal section
       for (var i = 0; i < mealTimes.length; i++) {
         var mealName = mealTimes[i].originalText;
         var mealSection = mealSections[i];
         mealItems[mealName] = {};
 
-        // Get stations for this specific meal
         var stations = mealSection.querySelectorAll('div.menu-station');
+        print('\nProcessing meal: $mealName');
+        print('Found ${stations.length} stations');
 
         for (var station in stations) {
           var stationName = station
@@ -199,6 +229,8 @@ class _MenuPageState extends State<MenuPage>
           List<String> items =
               mealItemsList.map((item) => item.text.trim()).toList();
 
+          print('Station: $stationName - ${items.length} items');
+
           setState(() {
             if (items.isNotEmpty) {
               mealItems[mealName]![stationName] = items;
@@ -206,6 +238,8 @@ class _MenuPageState extends State<MenuPage>
           });
         }
       }
+    } else {
+      print('Failed to fetch menu. Status code: ${response.statusCode}');
     }
   }
 
@@ -217,10 +251,11 @@ class _MenuPageState extends State<MenuPage>
 
   @override
   Widget build(BuildContext context) {
+    print('\nBuilding MenuPage with ${mealTimes.length} meal times');
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          '${widget.locationName == 'chase' ? 'Chase' : 'Lenoir'} Menu',
+          '${widget.locationName} Menu',
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         elevation: 0,
@@ -251,6 +286,7 @@ class _MenuPageState extends State<MenuPage>
   }
 
   void _onItemSelected(String itemName) async {
+    print('\nSelected item: $itemName');
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
@@ -263,8 +299,8 @@ class _MenuPageState extends State<MenuPage>
     );
 
     if (result != null && result is FoodEntry) {
+      print('Received food entry result: ${result.toString()}');
       if (!mounted) return;
-      // Pass the result back to the homepage
       Navigator.of(context).pop(result);
     }
   }
@@ -283,6 +319,7 @@ class MealView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    print('\nBuilding MealView for $meal with ${mealItems.length} stations');
     return mealItems.isEmpty
         ? const Center(child: Text('No items available for this meal'))
         : ListView.builder(

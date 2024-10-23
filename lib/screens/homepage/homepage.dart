@@ -5,13 +5,13 @@ import 'package:carolina_calories/screens/homepage/components/nutrition/nutritio
 import 'package:carolina_calories/screens/homepage/components/weekly_summary.dart';
 import 'package:carolina_calories/models/daily_log.dart';
 import 'package:carolina_calories/models/food_entry.dart';
+import 'package:carolina_calories/screens/meal_finder/select_area.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
 import 'dart:async';
 
-import '../meal_finder/selection_page.dart';
 import 'components/welcome_header.dart';
 
 class Homepage extends StatefulWidget {
@@ -118,7 +118,7 @@ class _HomepageState extends State<Homepage> {
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => SelectionPage(
+        builder: (context) => SelectArea(
           nutritionTargets: _nutritionTargets,
         ),
       ),

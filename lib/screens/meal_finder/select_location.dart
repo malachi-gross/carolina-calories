@@ -2,31 +2,38 @@ import 'package:flutter/material.dart';
 import 'package:carolina_calories/screens/meal_finder/menu.dart';
 import '../../config/app_theme.dart';
 import '../../models/food_entry.dart';
+import 'select_area.dart';
 
-class SelectionPage extends StatefulWidget {
+class SelectLocation extends StatefulWidget {
   final Map<String, dynamic>? nutritionTargets;
+  final String selectedArea;
+  final List<LocationData> locations;
 
-  const SelectionPage({
+  const SelectLocation({
     super.key,
     required this.nutritionTargets,
+    required this.selectedArea,
+    required this.locations,
   });
 
   @override
-  State<SelectionPage> createState() => _SelectionPageState();
+  State<SelectLocation> createState() => _SelectLocationState();
 }
 
-class _SelectionPageState extends State<SelectionPage> {
-  void _navigateToMenu(BuildContext context, String location) async {
-    String menuUrl = (location == 'chase')
-        ? 'https://dining.unc.edu/locations/chase/?date=today'
-        : 'https://dining.unc.edu/locations/top-of-lenoir/?date=today';
-
+class _SelectLocationState extends State<SelectLocation> {
+  void _navigateToMenu(
+    BuildContext context,
+    String urlIdentifier,
+    String title,
+  ) async {
+    final menuUrl =
+        'https://dining.unc.edu/locations/$urlIdentifier/?date=today';
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => MenuPage(
           menuUrl: menuUrl,
-          locationName: location,
+          locationName: title,
           nutritionTargets: widget.nutritionTargets,
         ),
       ),
@@ -45,9 +52,9 @@ class _SelectionPageState extends State<SelectionPage> {
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.transparent,
-        title: const Text(
-          'Select Dining Hall',
-          style: TextStyle(
+        title: Text(
+          widget.selectedArea,
+          style: const TextStyle(
             fontWeight: FontWeight.bold,
             fontSize: 24,
           ),
@@ -68,35 +75,33 @@ class _SelectionPageState extends State<SelectionPage> {
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(24.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Text(
-                  'Where would you like to eat?',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w500,
-                    color: Colors.white,
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Select a dining location:',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.white,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 24),
-                _buildDiningHallCard(
-                  context,
-                  'Chase Dining Hall',
-                  'South Campus',
-                  'chase',
-                  Icons.restaurant_menu,
-                ),
-                const SizedBox(height: 16),
-                _buildDiningHallCard(
-                  context,
-                  'Top of Lenoir',
-                  'North Campus',
-                  'lenoir',
-                  Icons.restaurant_sharp,
-                ),
-              ],
+                  const SizedBox(height: 24),
+                  ...widget.locations.map((location) => Column(
+                        children: [
+                          _buildLocationCard(
+                            context,
+                            location.title,
+                            location.location,
+                            location.urlIdentifier,
+                            location.icon,
+                          ),
+                          const SizedBox(height: 16),
+                        ],
+                      )),
+                ],
+              ),
             ),
           ),
         ),
@@ -104,15 +109,20 @@ class _SelectionPageState extends State<SelectionPage> {
     );
   }
 
-  Widget _buildDiningHallCard(BuildContext context, String title,
-      String location, String navigationKey, IconData icon) {
+  Widget _buildLocationCard(
+    BuildContext context,
+    String title,
+    String location,
+    String urlIdentifier,
+    IconData icon,
+  ) {
     return Card(
       elevation: 8,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
       ),
       child: InkWell(
-        onTap: () => _navigateToMenu(context, navigationKey),
+        onTap: () => _navigateToMenu(context, urlIdentifier, title),
         borderRadius: BorderRadius.circular(16),
         child: Container(
           padding: const EdgeInsets.all(20),
