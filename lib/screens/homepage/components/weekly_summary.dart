@@ -220,6 +220,7 @@ class _WeeklySummaryState extends State<WeeklySummary> {
           isCurved: true,
           color: AppTheme.carolinaBlue,
           barWidth: 3,
+          //preventCurveOverShooting: true,
           dotData: FlDotData(
             show: true,
             getDotPainter: (spot, percent, barData, index) {
@@ -241,11 +242,11 @@ class _WeeklySummaryState extends State<WeeklySummary> {
   }
 
   Widget _buildWeeklyStats() {
-    if (widget.weeklyLogs.isEmpty) return const SizedBox.shrink();
-
     final values = widget.weeklyLogs
         .where((log) => log.totalCalories > 0)
         .map((log) => getMetricValue(log));
+
+    if (values.isEmpty) return const SizedBox.shrink();
     final avgValue = values.reduce((a, b) => a + b) / values.length;
     final maxValue = values.reduce((a, b) => a > b ? a : b);
 
