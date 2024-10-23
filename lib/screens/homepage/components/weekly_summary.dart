@@ -432,8 +432,8 @@ class _WeeklySummaryState extends State<WeeklySummary> {
             show: true,
             gradient: LinearGradient(
               colors: [
-                AppTheme.carolinaBlue.withOpacity(0.2),
-                AppTheme.carolinaBlue.withOpacity(0.05),
+                AppTheme.carolinaBlue.withOpacity(0.5),
+                AppTheme.carolinaBlue.withOpacity(0.1),
               ],
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
