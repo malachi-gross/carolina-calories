@@ -30,6 +30,7 @@ class _HomepageState extends State<Homepage> {
   bool _isLoading = true;
   bool _isWeightGain = false;
   StreamSubscription<DocumentSnapshot>? _todayLogSubscription;
+  StreamSubscription<DocumentSnapshot>? _userSubscription;
 
   @override
   void initState() {
@@ -40,22 +41,12 @@ class _HomepageState extends State<Homepage> {
   @override
   void dispose() {
     _todayLogSubscription?.cancel();
+    _userSubscription?.cancel();
     super.dispose();
   }
 
   Future<void> _loadUserData() async {
     try {
-      // Load user data
-      final userDoc = await _firestore
-          .collection('users')
-          .doc(_auth.currentUser!.uid)
-          .get();
-
-      setState(() {
-        _nutritionTargets = userDoc.data()?['nutritionTargets'];
-        _isWeightGain = userDoc.data()?['goal'] == 'Gain Weight';
-      });
-
       // Load historical logs (last 6 days)
       final now = DateTime.now();
       for (int i = 1; i < 7; i++) {
@@ -103,6 +94,18 @@ class _HomepageState extends State<Homepage> {
                 : DailyLog());
           }
           _isLoading = false;
+        });
+      });
+
+      // Set up real-time listener for user data
+      _userSubscription = _firestore
+          .collection('users')
+          .doc(_auth.currentUser!.uid)
+          .snapshots()
+          .listen((snapshot) {
+        setState(() {
+          _nutritionTargets = snapshot.data()?['nutritionTargets'];
+          _isWeightGain = snapshot.data()?['goal'] == 'Gain Weight';
         });
       });
     } catch (e) {
