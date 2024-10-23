@@ -12,6 +12,7 @@ import 'package:intl/intl.dart';
 import 'dart:async';
 
 import '../meal_finder/selection_page.dart';
+import 'components/meal_planner.dart';
 import 'components/welcome_header.dart';
 
 class Homepage extends StatefulWidget {
@@ -170,6 +171,17 @@ class _HomepageState extends State<Homepage> {
           },
         ),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.calendar_month),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const MealPlanner(),
+                ),
+              );
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.favorite),
             onPressed: () {
