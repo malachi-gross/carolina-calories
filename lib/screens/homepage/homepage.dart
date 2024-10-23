@@ -206,7 +206,10 @@ class _HomepageState extends State<Homepage> {
                       isWeightGain: _isWeightGain,
                     ),
                     const SizedBox(height: 24),
-                    WeeklySummary(weeklyLogs: _weeklyLogs),
+                    WeeklySummary(
+                      weeklyLogs: _weeklyLogs,
+                      nutritionTargets: _nutritionTargets,
+                    ),
                     const SizedBox(height: 24),
                     HealthInsights(
                       weeklyLogs: _weeklyLogs,

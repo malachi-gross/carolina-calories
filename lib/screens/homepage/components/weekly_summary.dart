@@ -7,10 +7,12 @@ import '../../../config/app_theme.dart';
 
 class WeeklySummary extends StatefulWidget {
   final List<DailyLog> weeklyLogs;
+  final Map<String, dynamic>? nutritionTargets;
 
   const WeeklySummary({
     super.key,
     required this.weeklyLogs,
+    required this.nutritionTargets,
   });
 
   @override
@@ -34,6 +36,36 @@ class _WeeklySummaryState extends State<WeeklySummary> {
     'totalVitaminD': 'Vitamin D (IU)',
     'totalSodium': 'Sodium (mg)',
   };
+
+  Map<String, double> recommendedValues = {};
+
+  @override
+  void initState() {
+    super.initState();
+    recommendedValues = {
+      'totalCalories': widget.nutritionTargets?['calories'].toDouble() ?? 2000,
+      'totalProtein':
+          widget.nutritionTargets?['macros']['protein'].toDouble() ?? 50,
+      'totalCarbs':
+          widget.nutritionTargets?['macros']['carbs'].toDouble() ?? 275,
+      'totalFat': widget.nutritionTargets?['macros']['fat'].toDouble() ?? 60,
+      'totalCholesterol':
+          widget.nutritionTargets?['macros']['cholesterol'].toDouble() ?? 60,
+      'totalFiber':
+          widget.nutritionTargets?['macros']['fiber'].toDouble() ?? 28,
+      'totalSugar':
+          widget.nutritionTargets?['macros']['sugar'].toDouble() ?? 50,
+      'totalCalcium':
+          widget.nutritionTargets?['micros']['calcium'].toDouble() ?? 1000,
+      'totalIron': widget.nutritionTargets?['micros']['iron'].toDouble() ?? 18,
+      'totalPotassium':
+          widget.nutritionTargets?['micros']['potassium'].toDouble() ?? 3500,
+      'totalVitaminD':
+          widget.nutritionTargets?['micros']['vitaminD'].toDouble() ?? 600,
+      'totalSodium':
+          widget.nutritionTargets?['micros']['sodium'].toDouble() ?? 2300,
+    };
+  }
 
   double getMetricValue(DailyLog log) {
     switch (selectedMetric) {
@@ -67,23 +99,23 @@ class _WeeklySummaryState extends State<WeeklySummary> {
   }
 
   double getInterval() {
-    // Define appropriate intervals for different metrics
     switch (selectedMetric) {
       case 'totalCalories':
+      case 'totalPotassium':
         return 500;
       case 'totalProtein':
-      case 'totalCarbs':
       case 'totalFat':
-      case 'totalFiber':
-      case 'totalSugar':
         return 20;
+      case 'totalCarbs':
       case 'totalCholesterol':
         return 50;
       case 'totalCalcium':
-      case 'totalPotassium':
       case 'totalSodium':
         return 200;
       case 'totalIron':
+        return 2;
+      case 'totalFiber':
+      case 'totalSugar':
         return 5;
       case 'totalVitaminD':
         return 100;
@@ -92,69 +124,203 @@ class _WeeklySummaryState extends State<WeeklySummary> {
     }
   }
 
+  (double, double) getAxisRange() {
+    final values = widget.weeklyLogs
+        .map((log) => getMetricValue(log))
+        .where((value) => value > 0)
+        .toList();
+
+    final recommendedValue = recommendedValues[selectedMetric] ?? 0.0;
+    double minY = 0;
+    double maxValue = values.isEmpty
+        ? recommendedValue
+        : values.reduce((a, b) => a > b ? a : b);
+    double maxY = maxValue > recommendedValue ? maxValue : recommendedValue;
+    maxY = maxY * 1.2;
+    final interval = getInterval();
+    maxY = (maxY / interval).ceil() * interval;
+
+    return (minY, maxY);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
+    return Padding(
+      padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Row(
-                children: [
-                  Icon(Icons.timeline, color: AppTheme.carolinaBlue, size: 28),
-                  SizedBox(width: 12),
-                  Text('Weekly Summary'),
-                ],
-              ),
-              _buildMetricSelector(),
-            ],
-          ),
+          _buildHeader(),
           const SizedBox(height: 24),
-          SizedBox(
-            height: 250,
-            child: LineChart(_createChartData()),
-          ),
-          const SizedBox(height: 16),
+          _buildMetricSelector(),
+          const SizedBox(height: 32),
+          _buildChartCard(),
+          const SizedBox(height: 24),
           _buildWeeklyStats(),
         ],
       ),
     );
   }
 
+  Widget _buildHeader() {
+    return Row(
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Weekly Summary',
+              style: TextStyle(
+                fontSize: 28,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.carolinaBlue,
+                letterSpacing: -0.5,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '${DateFormat('MMM d').format(DateTime.now().subtract(const Duration(days: 6)))} - ${DateFormat('MMM d').format(DateTime.now())}',
+              style: TextStyle(
+                fontSize: 16,
+                color: AppTheme.navyBlue.withOpacity(0.6),
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
   Widget _buildMetricSelector() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
-        color: AppTheme.carolinaBlue.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(8),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.carolinaBlue.withOpacity(0.1),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
-      child: DropdownButton<String>(
-        value: selectedMetric,
-        icon: const Icon(Icons.arrow_drop_down, color: AppTheme.carolinaBlue),
-        underline: const SizedBox(),
-        style: const TextStyle(color: AppTheme.navyBlue),
-        onChanged: (String? newValue) {
-          if (newValue != null) {
-            setState(() {
-              selectedMetric = newValue;
-            });
-          }
-        },
-        items: metricLabels.entries
-            .map<DropdownMenuItem<String>>((MapEntry<String, String> entry) {
-          return DropdownMenuItem<String>(
-            value: entry.key,
-            child: Text(entry.value),
-          );
-        }).toList(),
+      child: DropdownButtonHideUnderline(
+        child: ButtonTheme(
+          alignedDropdown: true,
+          child: DropdownButton<String>(
+            value: selectedMetric,
+            icon: Container(
+              margin: const EdgeInsets.only(left: 8),
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: AppTheme.carolinaBlue,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Icon(
+                Icons.keyboard_arrow_down_rounded,
+                color: Colors.white,
+                size: 20,
+              ),
+            ),
+            elevation: 16,
+            style: const TextStyle(
+              color: AppTheme.navyBlue,
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+            ),
+            dropdownColor: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            menuMaxHeight: 300,
+            items: metricLabels.entries.map<DropdownMenuItem<String>>(
+              (MapEntry<String, String> entry) {
+                final isSelected = selectedMetric == entry.key;
+                return DropdownMenuItem<String>(
+                  value: entry.key,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          entry.value,
+                          style: TextStyle(
+                            color: isSelected
+                                ? AppTheme.carolinaBlue
+                                : AppTheme.navyBlue.withOpacity(0.8),
+                            fontWeight:
+                                isSelected ? FontWeight.w600 : FontWeight.w500,
+                            fontSize: 16,
+                          ),
+                        ),
+                        if (isSelected)
+                          Container(
+                            padding: const EdgeInsets.only(left: 16),
+                            child: const Icon(
+                              Icons.check_circle,
+                              color: AppTheme.carolinaBlue,
+                              size: 20,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ).toList(),
+            onChanged: (String? newValue) {
+              if (newValue != null) {
+                setState(() {
+                  selectedMetric = newValue;
+                });
+              }
+            },
+          ),
+        ),
       ),
     );
   }
 
+  Widget _buildChartCard() {
+    return Column(
+      children: [
+        Row(
+          children: [
+            Text(
+              metricLabels[selectedMetric] ?? '',
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.navyBlue,
+              ),
+            ),
+            const Spacer(),
+            Text(
+              'Target: ${recommendedValues[selectedMetric]?.round() ?? 0.0}',
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.navyBlue,
+              ),
+            )
+          ],
+        ),
+        const SizedBox(height: 24),
+        SizedBox(
+          height: 300,
+          child: LineChart(_createChartData()),
+        ),
+      ],
+    );
+  }
+
   LineChartData _createChartData() {
+    final recommendedValue = recommendedValues[selectedMetric] ?? 0.0;
+    final (minY, maxY) = getAxisRange();
+
     return LineChartData(
       gridData: FlGridData(
         show: true,
@@ -162,22 +328,48 @@ class _WeeklySummaryState extends State<WeeklySummary> {
         horizontalInterval: getInterval(),
         getDrawingHorizontalLine: (value) {
           return FlLine(
-            color: Colors.grey.withOpacity(0.1),
+            color: AppTheme.navyBlue.withOpacity(0.05),
             strokeWidth: 1,
           );
         },
+      ),
+      extraLinesData: ExtraLinesData(
+        horizontalLines: [
+          HorizontalLine(
+            y: recommendedValue,
+            color: AppTheme.navyBlue.withOpacity(0.3),
+            strokeWidth: 2,
+            dashArray: [8, 4],
+            label: HorizontalLineLabel(
+              show: true,
+              alignment: Alignment.topRight,
+              padding: const EdgeInsets.only(right: 8, bottom: 4),
+              style: TextStyle(
+                color: AppTheme.navyBlue.withOpacity(0.6),
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+              ),
+              labelResolver: (line) => '',
+            ),
+          ),
+        ],
       ),
       titlesData: FlTitlesData(
         leftTitles: AxisTitles(
           sideTitles: SideTitles(
             showTitles: true,
             interval: getInterval(),
+            reservedSize: 40,
             getTitlesWidget: (value, meta) {
-              return Text(
-                value.toInt().toString(),
-                style: TextStyle(
-                  color: AppTheme.navyBlue.withOpacity(0.6),
-                  fontSize: 12,
+              return Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: Text(
+                  value.toInt().toString(),
+                  style: TextStyle(
+                    color: AppTheme.navyBlue.withOpacity(0.6),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               );
             },
@@ -187,16 +379,18 @@ class _WeeklySummaryState extends State<WeeklySummary> {
           sideTitles: SideTitles(
             showTitles: true,
             interval: 1,
+            reservedSize: 32, // Add reserved space for bottom titles
             getTitlesWidget: (value, meta) {
               final date =
                   DateTime.now().subtract(Duration(days: (6 - value).toInt()));
-              return Padding(
-                padding: const EdgeInsets.only(top: 8),
+              return SideTitleWidget(
+                axisSide: meta.axisSide,
+                space: 16, // Add space between the axis and the labels
                 child: Text(
                   DateFormat('E').format(date),
                   style: TextStyle(
                     color: AppTheme.navyBlue.withOpacity(0.8),
-                    fontSize: 12,
+                    fontSize: 14,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -204,9 +398,12 @@ class _WeeklySummaryState extends State<WeeklySummary> {
             },
           ),
         ),
-        rightTitles:
-            const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-        topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+        rightTitles: const AxisTitles(
+          sideTitles: SideTitles(showTitles: false),
+        ),
+        topTitles: const AxisTitles(
+          sideTitles: SideTitles(showTitles: false),
+        ),
       ),
       borderData: FlBorderData(show: false),
       lineBarsData: [
@@ -220,72 +417,309 @@ class _WeeklySummaryState extends State<WeeklySummary> {
           isCurved: true,
           color: AppTheme.carolinaBlue,
           barWidth: 3,
-          //preventCurveOverShooting: true,
           dotData: FlDotData(
             show: true,
             getDotPainter: (spot, percent, barData, index) {
               return FlDotCirclePainter(
-                radius: 4,
+                radius: 5,
                 color: Colors.white,
-                strokeWidth: 2,
+                strokeWidth: 2.5,
                 strokeColor: AppTheme.carolinaBlue,
               );
             },
           ),
           belowBarData: BarAreaData(
             show: true,
-            color: AppTheme.carolinaBlue.withOpacity(0.1),
+            gradient: LinearGradient(
+              colors: [
+                AppTheme.carolinaBlue.withOpacity(0.2),
+                AppTheme.carolinaBlue.withOpacity(0.05),
+              ],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ),
           ),
         ),
       ],
+      minX: 0,
+      maxX: 6,
+      minY: minY,
+      maxY: maxY,
+      lineTouchData: LineTouchData(
+        enabled: true,
+        touchTooltipData: LineTouchTooltipData(
+          tooltipRoundedRadius: 8,
+          tooltipPadding: const EdgeInsets.all(12),
+          getTooltipItems: (List<LineBarSpot> touchedBarSpots) {
+            return touchedBarSpots.map((barSpot) {
+              final date = DateTime.now()
+                  .subtract(Duration(days: (6 - barSpot.x).toInt()));
+              return LineTooltipItem(
+                '${DateFormat('MMM d').format(date)}\n',
+                const TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
+                children: [
+                  TextSpan(
+                    text:
+                        '${barSpot.y.toStringAsFixed(1)} ${metricLabels[selectedMetric]?.replaceAll(RegExp(r'.*\(|\)'), '')}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              );
+            }).toList();
+          },
+        ),
+        touchCallback:
+            (FlTouchEvent event, LineTouchResponse? touchResponse) {},
+        handleBuiltInTouches: true,
+      ),
     );
   }
 
   Widget _buildWeeklyStats() {
     final values = widget.weeklyLogs
-        .where((log) => log.totalCalories > 0)
+        .where((log) => getMetricValue(log) > 0)
         .map((log) => getMetricValue(log));
 
     if (values.isEmpty) return const SizedBox.shrink();
+
     final avgValue = values.reduce((a, b) => a + b) / values.length;
     final maxValue = values.reduce((a, b) => a > b ? a : b);
-
+    final recommendedValue = recommendedValues[selectedMetric] ?? 0.0;
     final unit =
         metricLabels[selectedMetric]?.replaceAll(RegExp(r'.*\(|\)'), '') ?? '';
+    final progressPercentage = ((avgValue / recommendedValue) * 100).round();
 
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceAround,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildStatCard('Avg. Daily', '${avgValue.round()} $unit'),
-        _buildStatCard('Peak Day', '${maxValue.round()} $unit'),
-        _buildStatCard('Days Logged', '${values.length}'),
+        const Text(
+          'Weekly Overview',
+          style: TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+            color: AppTheme.navyBlue,
+          ),
+        ),
+        const SizedBox(height: 16),
+        Column(
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: _buildStatCard(
+                    icon: Icons.analytics_outlined,
+                    label: 'Average Daily',
+                    value: avgValue.round().toString(),
+                    unit: unit,
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: _buildStatCard(
+                    icon: Icons.arrow_upward_rounded,
+                    label: 'Peak Day',
+                    value: maxValue.round().toString(),
+                    unit: unit,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: _buildStatCard(
+                    icon: Icons.calendar_today_outlined,
+                    label: 'Days Logged',
+                    value: values.length.toString(),
+                    unit: 'days',
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: _buildProgressCard(
+                    progressPercentage: progressPercentage,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ],
     );
   }
 
-  Widget _buildStatCard(String label, String value) {
+  Widget _buildStatCard({
+    required IconData icon,
+    required String label,
+    required String value,
+    required String unit,
+  }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppTheme.carolinaBlue.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(8),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.navyBlue.withOpacity(0.05),
+            blurRadius: 20,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: AppTheme.carolinaBlue.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(
+              icon,
+              size: 20,
+              color: AppTheme.carolinaBlue,
+            ),
+          ),
+          const SizedBox(height: 12),
           Text(
             label,
             style: TextStyle(
               color: AppTheme.navyBlue.withOpacity(0.6),
-              fontSize: 12,
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
             ),
           ),
           const SizedBox(height: 4),
+          RichText(
+            text: TextSpan(
+              children: [
+                TextSpan(
+                  text: value,
+                  style: const TextStyle(
+                    color: AppTheme.navyBlue,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                TextSpan(
+                  text: ' $unit',
+                  style: TextStyle(
+                    color: AppTheme.navyBlue.withOpacity(0.6),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProgressCard({
+    required int progressPercentage,
+  }) {
+    final Color progressColor = progressPercentage >= 100
+        ? Colors.green
+        : progressPercentage >= 80
+            ? AppTheme.carolinaBlue
+            : progressPercentage >= 50
+                ? Colors.orange
+                : Colors.red;
+
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.navyBlue.withOpacity(0.05),
+            blurRadius: 20,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: progressColor.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(
+              Icons.track_changes_outlined,
+              size: 20,
+              color: progressColor,
+            ),
+          ),
+          const SizedBox(height: 12),
           Text(
-            value,
-            style: const TextStyle(
-              color: AppTheme.navyBlue,
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
+            'Target Progress',
+            style: TextStyle(
+              color: AppTheme.navyBlue.withOpacity(0.6),
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Stack(
+            children: [
+              Container(
+                height: 8,
+                decoration: BoxDecoration(
+                  color: progressColor.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+              Container(
+                height: 8,
+                width: (progressPercentage > 100 ? 100 : progressPercentage) *
+                    0.01 *
+                    MediaQuery.of(context).size.width *
+                    0.35,
+                decoration: BoxDecoration(
+                  color: progressColor,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          RichText(
+            text: TextSpan(
+              children: [
+                TextSpan(
+                  text: '$progressPercentage',
+                  style: TextStyle(
+                    color: progressColor,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                TextSpan(
+                  text: '%',
+                  style: TextStyle(
+                    color: progressColor.withOpacity(0.6),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
