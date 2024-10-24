@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:carolina_calories/screens/meal_finder/menu.dart';
+import 'package:carolina_calories/screens/meal_finder/carolina_menu.dart';
 import '../../config/app_theme.dart';
 import '../../models/food_entry.dart';
 import 'select_area.dart';
+import 'external_menu.dart';
 
 class SelectLocation extends StatefulWidget {
   final Map<String, dynamic>? nutritionTargets;
@@ -96,6 +97,8 @@ class _SelectLocationState extends State<SelectLocation> {
                             location.location,
                             location.urlIdentifier,
                             location.icon,
+                            location.isExternal,
+                            location.menuModel,
                           ),
                           const SizedBox(height: 16),
                         ],
@@ -115,6 +118,8 @@ class _SelectLocationState extends State<SelectLocation> {
     String location,
     String urlIdentifier,
     IconData icon,
+    bool isExternal,
+    Map<String, Map<String, List<FoodEntry>>> menuModel,
   ) {
     return Card(
       elevation: 8,
@@ -122,7 +127,27 @@ class _SelectLocationState extends State<SelectLocation> {
         borderRadius: BorderRadius.circular(16),
       ),
       child: InkWell(
-        onTap: () => _navigateToMenu(context, urlIdentifier, title),
+        onTap: () async {
+          if (isExternal) {
+            final result = await Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => ExternalMenu(
+                  menuModel: menuModel,
+                  nutritionTargets: widget.nutritionTargets,
+                  label: title,
+                ),
+              ),
+            );
+
+            if (result != null && result is FoodEntry) {
+              if (!context.mounted) return;
+              Navigator.of(context).pop(result);
+            }
+          } else {
+            _navigateToMenu(context, urlIdentifier, title);
+          }
+        },
         borderRadius: BorderRadius.circular(16),
         child: Container(
           padding: const EdgeInsets.all(20),

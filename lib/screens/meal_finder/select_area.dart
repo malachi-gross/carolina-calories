@@ -1,4 +1,7 @@
 // dining_areas_page.dart
+import 'package:carolina_calories/models/bojangles_model.dart';
+import 'package:carolina_calories/models/chic_fil_a_model.dart';
+import 'package:carolina_calories/models/subway_model.dart';
 import 'package:carolina_calories/screens/meal_finder/select_location.dart';
 import 'package:flutter/material.dart';
 import '../../config/app_theme.dart';
@@ -89,6 +92,14 @@ class SelectArea extends StatelessWidget {
                         Icons.restaurant_sharp,
                       ),
                       LocationData(
+                        'Chic-fil-A',
+                        'Lenoir Hall',
+                        'chic-fil-a',
+                        Icons.fastfood,
+                        isExternal: true,
+                        menuModel: chickFilAMenu,
+                      ),
+                      LocationData(
                         'Mediterannean Deli',
                         'Lenoir Hall',
                         'mediterranean-deli',
@@ -132,6 +143,14 @@ class SelectArea extends StatelessWidget {
                         'chase',
                         Icons.restaurant_menu,
                       ),
+                      LocationData(
+                        'Subway',
+                        'Rams Market',
+                        'subway',
+                        Icons.subway,
+                        isExternal: true,
+                        menuModel: subwayMenu,
+                      )
                     ],
                   ),
                   const SizedBox(height: 16),
@@ -140,6 +159,14 @@ class SelectArea extends StatelessWidget {
                     'Carolina Union',
                     Icons.store,
                     [
+                      LocationData(
+                        'Bojangles',
+                        'Carolina Union',
+                        'bojangles',
+                        Icons.takeout_dining,
+                        isExternal: true,
+                        menuModel: bojanglesMenu,
+                      ),
                       LocationData(
                         'Alpine Bagel',
                         'Carolina Union',
@@ -301,11 +328,15 @@ class LocationData {
   final String location;
   final String urlIdentifier;
   final IconData icon;
+  final bool isExternal;
+  final Map<String, Map<String, List<FoodEntry>>> menuModel;
 
   LocationData(
     this.title,
     this.location,
     this.urlIdentifier,
-    this.icon,
-  );
+    this.icon, {
+    this.isExternal = false,
+    this.menuModel = const {},
+  });
 }
