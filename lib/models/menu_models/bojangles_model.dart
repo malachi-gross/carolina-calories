@@ -1,5 +1,5 @@
 // Menu data structure
-import 'food_entry.dart';
+import '../food_entry.dart';
 
 final Map<String, Map<String, List<FoodEntry>>> bojanglesMenu = {
   'Biscuits': {

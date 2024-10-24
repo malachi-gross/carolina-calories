@@ -1,7 +1,7 @@
 // dining_areas_page.dart
-import 'package:carolina_calories/models/bojangles_model.dart';
-import 'package:carolina_calories/models/chic_fil_a_model.dart';
-import 'package:carolina_calories/models/subway_model.dart';
+import 'package:carolina_calories/models/menu_models/bojangles_model.dart';
+import 'package:carolina_calories/models/menu_models/chic_fil_a_model.dart';
+import 'package:carolina_calories/models/menu_models/subway_model.dart';
 import 'package:carolina_calories/screens/meal_finder/select_location.dart';
 import 'package:flutter/material.dart';
 import '../../config/app_theme.dart';
