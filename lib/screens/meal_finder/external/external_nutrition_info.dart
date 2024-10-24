@@ -3,8 +3,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
-import '../../config/app_theme.dart';
-import '../../models/food_entry.dart';
+import '../../../config/app_theme.dart';
+import '../../../models/food_entry.dart';
 
 class ExternalNutritionInfo extends StatefulWidget {
   final FoodEntry foodEntry;

@@ -1,4 +1,4 @@
-import 'package:carolina_calories/screens/meal_finder/nutrition_info.dart';
+import 'package:carolina_calories/screens/meal_finder/internal/carolina_nutrition_info.dart';
 import 'package:carolina_calories/models/food_entry.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -35,12 +35,12 @@ class MealTime {
   }
 }
 
-class MenuPage extends StatefulWidget {
+class CarolinaMenu extends StatefulWidget {
   final String menuUrl;
   final String locationName;
   final Map<String, dynamic>? nutritionTargets;
 
-  const MenuPage({
+  const CarolinaMenu({
     super.key,
     required this.menuUrl,
     required this.locationName,
@@ -48,10 +48,10 @@ class MenuPage extends StatefulWidget {
   });
 
   @override
-  State<MenuPage> createState() => _MenuPageState();
+  State<CarolinaMenu> createState() => _CarolinaMenuState();
 }
 
-class _MenuPageState extends State<MenuPage>
+class _CarolinaMenuState extends State<CarolinaMenu>
     with SingleTickerProviderStateMixin {
   List<MealTime> mealTimes = [];
   Map<String, Map<String, List<String>>> mealItems = {};
@@ -290,7 +290,7 @@ class _MenuPageState extends State<MenuPage>
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => NutritionInfoPage(
+        builder: (context) => CarolinaNutritionInfo(
           selectedItem: itemName,
           menuUrl: widget.menuUrl,
           nutritionTargets: widget.nutritionTargets,

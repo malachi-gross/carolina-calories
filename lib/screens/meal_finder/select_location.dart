@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:carolina_calories/screens/meal_finder/carolina_menu.dart';
+import 'package:carolina_calories/screens/meal_finder/internal/carolina_menu.dart';
 import '../../config/app_theme.dart';
 import '../../models/food_entry.dart';
 import 'select_area.dart';
-import 'external_menu.dart';
+import 'external/external_menu.dart';
 
 class SelectLocation extends StatefulWidget {
   final Map<String, dynamic>? nutritionTargets;
@@ -32,7 +32,7 @@ class _SelectLocationState extends State<SelectLocation> {
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => MenuPage(
+        builder: (context) => CarolinaMenu(
           menuUrl: menuUrl,
           locationName: title,
           nutritionTargets: widget.nutritionTargets,

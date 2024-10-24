@@ -5,14 +5,14 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
-import '../../config/app_theme.dart';
+import '../../../config/app_theme.dart';
 
-class NutritionInfoPage extends StatefulWidget {
+class CarolinaNutritionInfo extends StatefulWidget {
   final String selectedItem;
   final String menuUrl;
   final Map<String, dynamic>? nutritionTargets;
 
-  const NutritionInfoPage({
+  const CarolinaNutritionInfo({
     super.key,
     required this.selectedItem,
     required this.menuUrl,
@@ -20,10 +20,10 @@ class NutritionInfoPage extends StatefulWidget {
   });
 
   @override
-  State<NutritionInfoPage> createState() => _NutritionInfoPageState();
+  State<CarolinaNutritionInfo> createState() => _CarolinaNutritionInfoState();
 }
 
-class _NutritionInfoPageState extends State<NutritionInfoPage> {
+class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
   late WebViewController _controller;
   Map<String, String> nutritionInfo = {};
   bool isLoading = true;
