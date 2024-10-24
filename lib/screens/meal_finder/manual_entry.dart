@@ -80,12 +80,13 @@ class _ManualEntryState extends State<ManualEntry> {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: AppTheme.carolinaBlue, width: 2),
+            borderSide:
+                const BorderSide(color: AppTheme.carolinaBlue, width: 2),
           ),
           filled: true,
           fillColor: Colors.white,
           labelStyle: TextStyle(color: Colors.grey.shade600),
-          floatingLabelStyle: TextStyle(color: AppTheme.carolinaBlue),
+          floatingLabelStyle: const TextStyle(color: AppTheme.carolinaBlue),
         ),
         validator: (value) {
           if (required && (value == null || value.isEmpty)) {

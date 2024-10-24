@@ -455,13 +455,13 @@ class _ProfileSetupState extends State<ProfileSetup> {
       try {
         // Calculate BMR using Harris-Benedict equation
         double bmr;
-        double _age = double.parse(_ageController.text);
-        double _weight = double.parse(_weightController.text);
-        double _height = double.parse(_heightController.text);
+        double age = double.parse(_ageController.text);
+        double weight = double.parse(_weightController.text);
+        double height = double.parse(_heightController.text);
         if (_gender == 'Male') {
-          bmr = 66.47 + (6.24 * _weight) + (12.7 * _height) - (6.75 * _age);
+          bmr = 66.47 + (6.24 * weight) + (12.7 * height) - (6.75 * age);
         } else {
-          bmr = 655.1 + (4.35 * _weight) + (4.7 * _height) - (4.7 * _age);
+          bmr = 655.1 + (4.35 * weight) + (4.7 * height) - (4.7 * age);
         }
 
         // Calculate activity multiplier
@@ -517,9 +517,9 @@ class _ProfileSetupState extends State<ProfileSetup> {
         // Save to Firestore
         await _firestore.collection('users').doc(_auth.currentUser!.uid).set({
           'name': _nameController.text,
-          'age': _age,
-          'weight': _weight,
-          'height': _height,
+          'age': age,
+          'weight': weight,
+          'height': height,
           'gender': _gender,
           'activityLevel': _activityLevel,
           'goal': _goal,
@@ -543,21 +543,21 @@ class _ProfileSetupState extends State<ProfileSetup> {
   }
 
   Map<String, dynamic> _calculateMacroTargets(double targetCalories) {
-    double _weight = double.parse(_weightController.text);
-    double _age = double.parse(_ageController.text);
+    double weight = double.parse(_weightController.text);
+    double age = double.parse(_ageController.text);
 
     // Calculate macronutrient targets
-    double proteinGoal = _weight * 0.8; // 0.8g per pound of body weight
+    double proteinGoal = weight * 0.8; // 0.8g per pound of body weight
     double fatGoal = (targetCalories * 0.25) / 9; // 25% of calories from fat
     double carbGoal = (targetCalories - (proteinGoal * 4) - (fatGoal * 9)) / 4;
 
     // Calculate additional macro components
     double fiberGoal = 25.0; // Base recommendation
-    if (_gender == 'Male' && _age <= 50) {
+    if (_gender == 'Male' && age <= 50) {
       fiberGoal = 38.0;
     } else if (_gender == 'Male') {
       fiberGoal = 30.0;
-    } else if (_gender == 'Female' && _age <= 50) {
+    } else if (_gender == 'Female' && age <= 50) {
       fiberGoal = 25.0;
     } else {
       fiberGoal = 21.0;
@@ -575,7 +575,7 @@ class _ProfileSetupState extends State<ProfileSetup> {
   }
 
   Map<String, dynamic> _calculateMicroTargets() {
-    double _age = double.parse(_ageController.text);
+    double age = double.parse(_ageController.text);
     // Calculate micronutrient targets based on age and gender
     // These are based on general RDA (Recommended Dietary Allowances)
     double calciumGoal;
@@ -583,21 +583,21 @@ class _ProfileSetupState extends State<ProfileSetup> {
     double vitaminDGoal;
 
     // Calcium requirements (mg)
-    if (_age <= 50) {
+    if (age <= 50) {
       calciumGoal = 1000;
     } else {
       calciumGoal = 1200;
     }
 
     // Iron requirements (mg)
-    if (_gender == 'Female' && _age <= 50) {
+    if (_gender == 'Female' && age <= 50) {
       ironGoal = 18;
     } else {
       ironGoal = 8;
     }
 
     // Vitamin D requirements (IU)
-    if (_age <= 70) {
+    if (age <= 70) {
       vitaminDGoal = 600;
     } else {
       vitaminDGoal = 800;
