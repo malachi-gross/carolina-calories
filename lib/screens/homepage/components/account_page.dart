@@ -1,4 +1,3 @@
-// lib/screens/account/account_page.dart
 import 'package:carolina_calories/utils/void_methods/delete_user.dart';
 import 'package:carolina_calories/utils/void_methods/error_message.dart';
 import 'package:carolina_calories/utils/void_methods/logout_user.dart';
@@ -41,9 +40,21 @@ class _AccountPageState extends State<AccountPage> {
   late TextEditingController _ageController;
   late TextEditingController _weightController;
   late TextEditingController _heightController;
+  late TextEditingController _caloriesController;
+  late TextEditingController _proteinController;
+  late TextEditingController _carbsController;
+  late TextEditingController _fatController;
+  late TextEditingController _fiberController;
+  late TextEditingController _calciumController;
+  late TextEditingController _ironController;
+  late TextEditingController _potassiumController;
+  late TextEditingController _vitaminDController;
+  late TextEditingController _sodiumController;
+
   String _gender = 'Male';
   String _activityLevel = 'Sedentary';
   String _goal = 'Maintain Weight';
+  bool _manualGoals = false;
 
   bool _isLoading = true;
 
@@ -54,6 +65,16 @@ class _AccountPageState extends State<AccountPage> {
     _ageController = TextEditingController();
     _weightController = TextEditingController();
     _heightController = TextEditingController();
+    _caloriesController = TextEditingController();
+    _proteinController = TextEditingController();
+    _carbsController = TextEditingController();
+    _fatController = TextEditingController();
+    _fiberController = TextEditingController();
+    _calciumController = TextEditingController();
+    _ironController = TextEditingController();
+    _potassiumController = TextEditingController();
+    _vitaminDController = TextEditingController();
+    _sodiumController = TextEditingController();
     _loadUserData();
   }
 
@@ -63,6 +84,16 @@ class _AccountPageState extends State<AccountPage> {
     _ageController.dispose();
     _weightController.dispose();
     _heightController.dispose();
+    _caloriesController.dispose();
+    _proteinController.dispose();
+    _carbsController.dispose();
+    _fatController.dispose();
+    _fiberController.dispose();
+    _calciumController.dispose();
+    _ironController.dispose();
+    _potassiumController.dispose();
+    _vitaminDController.dispose();
+    _sodiumController.dispose();
     super.dispose();
   }
 
@@ -75,6 +106,10 @@ class _AccountPageState extends State<AccountPage> {
 
       final userData = userDoc.data();
       if (userData != null) {
+        final nutritionTargets = userData['nutritionTargets'] ?? {};
+        final macros = nutritionTargets['macros'] ?? {};
+        final micros = nutritionTargets['micros'] ?? {};
+
         setState(() {
           _nameController.text = userData['name'] ?? '';
           _ageController.text = userData['age']?.toString() ?? '';
@@ -83,6 +118,21 @@ class _AccountPageState extends State<AccountPage> {
           _gender = userData['gender'] ?? 'Male';
           _activityLevel = userData['activityLevel'] ?? 'Sedentary';
           _goal = userData['goal'] ?? 'Maintain Weight';
+          _manualGoals = userData['manualGoals'] ?? false;
+
+          // Load nutrition targets
+          _caloriesController.text =
+              nutritionTargets['calories']?.toString() ?? '';
+          _proteinController.text = macros['protein']?.toString() ?? '';
+          _carbsController.text = macros['carbs']?.toString() ?? '';
+          _fatController.text = macros['fat']?.toString() ?? '';
+          _fiberController.text = macros['fiber']?.toString() ?? '';
+          _calciumController.text = micros['calcium']?.toString() ?? '';
+          _ironController.text = micros['iron']?.toString() ?? '';
+          _potassiumController.text = micros['potassium']?.toString() ?? '';
+          _vitaminDController.text = micros['vitaminD']?.toString() ?? '';
+          _sodiumController.text = micros['sodium']?.toString() ?? '';
+
           _isLoading = false;
         });
       }
@@ -96,66 +146,86 @@ class _AccountPageState extends State<AccountPage> {
       setState(() => _isLoading = true);
 
       try {
-        // Calculate BMR using Harris-Benedict equation
-        double bmr;
-        double weight = double.parse(_weightController.text);
-        double height = double.parse(_heightController.text);
-        int age = int.parse(_ageController.text);
+        Map<String, dynamic> nutritionTargets;
 
-        if (_gender == 'Male') {
-          bmr = 66.47 + (6.24 * weight) + (12.7 * height) - (6.75 * age);
+        if (_manualGoals) {
+          // Use manually entered values
+          nutritionTargets = {
+            'calories': int.parse(_caloriesController.text),
+            'macros': {
+              'protein': int.parse(_proteinController.text),
+              'carbs': int.parse(_carbsController.text),
+              'fat': int.parse(_fatController.text),
+              'fiber': int.parse(_fiberController.text),
+              'sugar': (int.parse(_carbsController.text) * 0.1).round(),
+              'cholesterol': 300,
+            },
+            'micros': {
+              'calcium': int.parse(_calciumController.text),
+              'iron': int.parse(_ironController.text),
+              'potassium': int.parse(_potassiumController.text),
+              'vitaminD': int.parse(_vitaminDController.text),
+              'sodium': int.parse(_sodiumController.text),
+            },
+          };
         } else {
-          bmr = 655.1 + (4.35 * weight) + (4.7 * height) - (4.7 * age);
+          // Calculate targets automatically
+          double bmr;
+          double weight = double.parse(_weightController.text);
+          double height = double.parse(_heightController.text);
+          int age = int.parse(_ageController.text);
+
+          if (_gender == 'Male') {
+            bmr = 66.47 + (6.24 * weight) + (12.7 * height) - (6.75 * age);
+          } else {
+            bmr = 655.1 + (4.35 * weight) + (4.7 * height) - (4.7 * age);
+          }
+
+          double activityMultiplier;
+          switch (_activityLevel) {
+            case 'Sedentary':
+              activityMultiplier = 1.2;
+              break;
+            case 'Lightly Active':
+              activityMultiplier = 1.375;
+              break;
+            case 'Moderately Active':
+              activityMultiplier = 1.55;
+              break;
+            case 'Very Active':
+              activityMultiplier = 1.725;
+              break;
+            case 'Extremely Active':
+              activityMultiplier = 1.9;
+              break;
+            default:
+              activityMultiplier = 1.2;
+          }
+
+          double maintenanceCalories = bmr * activityMultiplier;
+          double targetCalories;
+
+          switch (_goal) {
+            case 'Lose Weight':
+              targetCalories = maintenanceCalories - 500;
+              break;
+            case 'Gain Weight':
+              targetCalories = maintenanceCalories + 500;
+              break;
+            default:
+              targetCalories = maintenanceCalories;
+          }
+
+          Map<String, dynamic> macros =
+              _calculateMacroTargets(targetCalories, weight);
+          Map<String, dynamic> micros = _calculateMicroTargets(age);
+
+          nutritionTargets = {
+            'calories': targetCalories.round(),
+            'macros': macros,
+            'micros': micros,
+          };
         }
-
-        // Calculate activity multiplier
-        double activityMultiplier;
-        switch (_activityLevel) {
-          case 'Sedentary':
-            activityMultiplier = 1.2;
-            break;
-          case 'Lightly Active':
-            activityMultiplier = 1.375;
-            break;
-          case 'Moderately Active':
-            activityMultiplier = 1.55;
-            break;
-          case 'Very Active':
-            activityMultiplier = 1.725;
-            break;
-          case 'Extremely Active':
-            activityMultiplier = 1.9;
-            break;
-          default:
-            activityMultiplier = 1.2;
-        }
-
-        double maintenanceCalories = bmr * activityMultiplier;
-
-        // Adjust calories based on goal
-        double targetCalories;
-        switch (_goal) {
-          case 'Lose Weight':
-            targetCalories = maintenanceCalories - 500;
-            break;
-          case 'Gain Weight':
-            targetCalories = maintenanceCalories + 500;
-            break;
-          default:
-            targetCalories = maintenanceCalories;
-        }
-
-        // Calculate macros and micros
-        Map<String, dynamic> macros =
-            _calculateMacroTargets(targetCalories, weight);
-        Map<String, dynamic> micros = _calculateMicroTargets(age);
-
-        // Prepare nutrition targets
-        Map<String, dynamic> nutritionTargets = {
-          'calories': targetCalories.round(),
-          'macros': macros,
-          'micros': micros,
-        };
 
         // Save to Firestore
         await _firestore
@@ -163,21 +233,22 @@ class _AccountPageState extends State<AccountPage> {
             .doc(_auth.currentUser!.uid)
             .update({
           'name': _nameController.text,
-          'age': age,
-          'weight': weight,
-          'height': height,
+          'age': int.parse(_ageController.text),
+          'weight': double.parse(_weightController.text),
+          'height': double.parse(_heightController.text),
           'gender': _gender,
           'activityLevel': _activityLevel,
           'goal': _goal,
+          'manualGoals': _manualGoals,
           'nutritionTargets': nutritionTargets,
           'updatedAt': FieldValue.serverTimestamp(),
         });
 
         if (!mounted) return;
-        showSuccessMessage('', context);
+        showSuccessMessage('Profile updated successfully', context);
       } catch (e) {
         if (!mounted) return;
-        showErrorMessage('', context);
+        showErrorMessage('Failed to update profile', context);
       } finally {
         if (mounted) {
           setState(() => _isLoading = false);
@@ -227,6 +298,78 @@ class _AccountPageState extends State<AccountPage> {
     };
   }
 
+  void _updateCalculatedGoals() {
+    if (!_manualGoals &&
+        _weightController.text.isNotEmpty &&
+        _heightController.text.isNotEmpty &&
+        _ageController.text.isNotEmpty) {
+      double weight = double.parse(_weightController.text);
+      double height = double.parse(_heightController.text);
+      int age = int.parse(_ageController.text);
+
+      // Calculate BMR
+      double bmr;
+      if (_gender == 'Male') {
+        bmr = 66.47 + (6.24 * weight) + (12.7 * height) - (6.75 * age);
+      } else {
+        bmr = 655.1 + (4.35 * weight) + (4.7 * height) - (4.7 * age);
+      }
+
+      // Calculate activity multiplier
+      double activityMultiplier;
+      switch (_activityLevel) {
+        case 'Sedentary':
+          activityMultiplier = 1.2;
+          break;
+        case 'Lightly Active':
+          activityMultiplier = 1.375;
+          break;
+        case 'Moderately Active':
+          activityMultiplier = 1.55;
+          break;
+        case 'Very Active':
+          activityMultiplier = 1.725;
+          break;
+        case 'Extremely Active':
+          activityMultiplier = 1.9;
+          break;
+        default:
+          activityMultiplier = 1.2;
+      }
+
+      double maintenanceCalories = bmr * activityMultiplier;
+      double targetCalories;
+
+      switch (_goal) {
+        case 'Lose Weight':
+          targetCalories = maintenanceCalories - 500;
+          break;
+        case 'Gain Weight':
+          targetCalories = maintenanceCalories + 500;
+          break;
+        default:
+          targetCalories = maintenanceCalories;
+      }
+
+      Map<String, dynamic> macros =
+          _calculateMacroTargets(targetCalories, weight);
+      Map<String, dynamic> micros = _calculateMicroTargets(age);
+
+      setState(() {
+        _caloriesController.text = targetCalories.round().toString();
+        _proteinController.text = macros['protein'].toString();
+        _carbsController.text = macros['carbs'].toString();
+        _fatController.text = macros['fat'].toString();
+        _fiberController.text = macros['fiber'].toString();
+        _calciumController.text = micros['calcium'].toString();
+        _ironController.text = micros['iron'].toString();
+        _potassiumController.text = micros['potassium'].toString();
+        _vitaminDController.text = micros['vitaminD'].toString();
+        _sodiumController.text = micros['sodium'].toString();
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
@@ -257,13 +400,7 @@ class _AccountPageState extends State<AccountPage> {
               pinned: true,
               flexibleSpace: FlexibleSpaceBar(
                 background: Container(
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [AppTheme.carolinaBlue, AppTheme.mediumGray],
-                    ),
-                  ),
+                  color: AppTheme.carolinaBlue,
                 ),
                 title: const Text(
                   'Profile Settings',
@@ -287,6 +424,8 @@ class _AccountPageState extends State<AccountPage> {
                       _buildPersonalInfoSection(),
                       const SizedBox(height: 24),
                       _buildGoalsSection(),
+                      const SizedBox(height: 24),
+                      _buildNutritionTargetsSection(),
                       const SizedBox(height: 32),
                       _buildSaveButton(),
                       const SizedBox(height: 32),
@@ -464,6 +603,193 @@ class _AccountPageState extends State<AccountPage> {
     );
   }
 
+  Widget _buildNutritionTargetsSection() {
+    if (!_manualGoals) {
+      return const SizedBox.shrink();
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            spreadRadius: 2,
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.restaurant_menu_outlined, color: Color(0xFF4B9CD3)),
+              SizedBox(width: 12),
+              Text(
+                'Nutrition Targets',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF13294B),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+          _buildNutritionTextField(
+            controller: _caloriesController,
+            label: 'Daily Calories',
+            suffix: 'kcal',
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'Macronutrients',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF13294B),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: _buildNutritionTextField(
+                  controller: _proteinController,
+                  label: 'Protein',
+                  suffix: 'g',
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: _buildNutritionTextField(
+                  controller: _carbsController,
+                  label: 'Carbs',
+                  suffix: 'g',
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: _buildNutritionTextField(
+                  controller: _fatController,
+                  label: 'Fat',
+                  suffix: 'g',
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: _buildNutritionTextField(
+                  controller: _fiberController,
+                  label: 'Fiber',
+                  suffix: 'g',
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+          const Text(
+            'Micronutrients',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF13294B),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: _buildNutritionTextField(
+                  controller: _calciumController,
+                  label: 'Calcium',
+                  suffix: 'mg',
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: _buildNutritionTextField(
+                  controller: _ironController,
+                  label: 'Iron',
+                  suffix: 'mg',
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: _buildNutritionTextField(
+                  controller: _potassiumController,
+                  label: 'Potassium',
+                  suffix: 'mg',
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: _buildNutritionTextField(
+                  controller: _vitaminDController,
+                  label: 'Vitamin D',
+                  suffix: 'IU',
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          _buildNutritionTextField(
+            controller: _sodiumController,
+            label: 'Sodium',
+            suffix: 'mg',
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNutritionTextField({
+    required TextEditingController controller,
+    required String label,
+    required String suffix,
+  }) {
+    return TextFormField(
+      controller: controller,
+      keyboardType: TextInputType.number,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      validator: (value) {
+        if (value?.isEmpty ?? true) return 'Required';
+        final number = int.tryParse(value!);
+        if (number == null || number < 0) return 'Invalid value';
+        return null;
+      },
+      decoration: InputDecoration(
+        labelText: label,
+        suffixText: suffix,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0xFF4B9CD3)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0xFF4B9CD3), width: 2),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: Colors.grey.shade300),
+        ),
+        filled: true,
+        fillColor: Colors.grey.shade50,
+      ),
+    );
+  }
+
+  // Modify the _buildGoalsSection to include the manual goals toggle:
   Widget _buildGoalsSection() {
     return Container(
       decoration: BoxDecoration(
@@ -501,7 +827,12 @@ class _AccountPageState extends State<AccountPage> {
             label: 'Activity Level',
             icon: Icons.directions_run_outlined,
             items: _activityLevels,
-            onChanged: (value) => setState(() => _activityLevel = value!),
+            onChanged: (value) {
+              setState(() {
+                _activityLevel = value!;
+                _updateCalculatedGoals();
+              });
+            },
           ),
           const SizedBox(height: 16),
           _buildDropdown(
@@ -509,7 +840,40 @@ class _AccountPageState extends State<AccountPage> {
             label: 'Goal',
             icon: Icons.track_changes_outlined,
             items: _goals,
-            onChanged: (value) => setState(() => _goal = value!),
+            onChanged: (value) {
+              setState(() {
+                _goal = value!;
+                _updateCalculatedGoals();
+              });
+            },
+          ),
+          const SizedBox(height: 16),
+          SwitchListTile(
+            title: const Text(
+              'Set Custom Nutrition Targets',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+                color: Color(0xFF13294B),
+              ),
+            ),
+            subtitle: const Text(
+              'Manually manage your daily nutrition goals',
+              style: TextStyle(
+                fontSize: 14,
+                color: Colors.grey,
+              ),
+            ),
+            value: _manualGoals,
+            onChanged: (bool value) {
+              setState(() {
+                _manualGoals = value;
+                if (!value) {
+                  _updateCalculatedGoals();
+                }
+              });
+            },
+            activeColor: AppTheme.carolinaBlue,
           ),
         ],
       ),
