@@ -1,0 +1,369 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../../models/food_entry.dart';
+import '../../config/app_theme.dart';
+
+class ManualEntry extends StatefulWidget {
+  final Map<String, dynamic>? nutritionTargets;
+
+  const ManualEntry({
+    super.key,
+    this.nutritionTargets,
+  });
+
+  @override
+  State<ManualEntry> createState() => _ManualEntryState();
+}
+
+class _ManualEntryState extends State<ManualEntry> {
+  final _formKey = GlobalKey<FormState>();
+  final TextEditingController _foodItemController = TextEditingController();
+  final Map<String, TextEditingController> _controllers = {};
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    for (var field in [
+      'calories',
+      'protein',
+      'carbs',
+      'fat',
+      'cholesterol',
+      'fiber',
+      'sugar',
+      'calcium',
+      'iron',
+      'potassium',
+      'vitaminD',
+      'sodium'
+    ]) {
+      _controllers[field] = TextEditingController();
+    }
+  }
+
+  @override
+  void dispose() {
+    _foodItemController.dispose();
+    _scrollController.dispose();
+    for (var controller in _controllers.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  Widget _buildTextField(String label, TextEditingController controller,
+      {bool required = true, String? suffix, IconData? icon}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8.0),
+      child: TextFormField(
+        controller: controller,
+        keyboardType:
+            label == 'Food Item' ? TextInputType.text : TextInputType.number,
+        inputFormatters: label == 'Food Item'
+            ? null
+            : [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*'))],
+        style: const TextStyle(fontSize: 16),
+        decoration: InputDecoration(
+          labelText: label,
+          suffixText: suffix,
+          prefixIcon: icon != null
+              ? Icon(icon, color: AppTheme.carolinaBlue.withOpacity(0.7))
+              : null,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: Colors.grey.shade300),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: Colors.grey.shade300),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: AppTheme.carolinaBlue, width: 2),
+          ),
+          filled: true,
+          fillColor: Colors.white,
+          labelStyle: TextStyle(color: Colors.grey.shade600),
+          floatingLabelStyle: TextStyle(color: AppTheme.carolinaBlue),
+        ),
+        validator: (value) {
+          if (required && (value == null || value.isEmpty)) {
+            return '$label is required';
+          }
+          if (label != 'Food Item' && value != null && value.isNotEmpty) {
+            if (double.tryParse(value) == null) {
+              return 'Please enter a valid number';
+            }
+          }
+          return null;
+        },
+      ),
+    );
+  }
+
+  Widget _buildSectionTitle(String title) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 16.0),
+      child: Row(
+        children: [
+          Container(
+            width: 4,
+            height: 24,
+            decoration: BoxDecoration(
+              color: AppTheme.carolinaBlue,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: Colors.black87,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _submitForm() {
+    if (_formKey.currentState!.validate()) {
+      final foodEntry = FoodEntry(
+        foodItem: _foodItemController.text,
+        calories: double.parse(_controllers['calories']!.text),
+        protein: double.parse(_controllers['protein']!.text),
+        carbs: double.parse(_controllers['carbs']!.text),
+        fat: double.parse(_controllers['fat']!.text),
+        cholesterol: double.tryParse(_controllers['cholesterol']!.text) ?? 0,
+        fiber: double.tryParse(_controllers['fiber']!.text) ?? 0,
+        sugar: double.tryParse(_controllers['sugar']!.text) ?? 0,
+        calcium: double.tryParse(_controllers['calcium']!.text) ?? 0,
+        iron: double.tryParse(_controllers['iron']!.text) ?? 0,
+        potassium: double.tryParse(_controllers['potassium']!.text) ?? 0,
+        vitaminD: double.tryParse(_controllers['vitaminD']!.text) ?? 0,
+        sodium: double.tryParse(_controllers['sodium']!.text) ?? 0,
+      );
+      Navigator.of(context).pop(foodEntry);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        elevation: 0,
+        backgroundColor: Colors.transparent,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: const Text(
+          'Add Food Entry',
+          style: TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+            fontSize: 24,
+          ),
+        ),
+      ),
+      body: GestureDetector(
+        onTap: () => FocusScope.of(context).unfocus(),
+        child: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                AppTheme.carolinaBlue,
+                AppTheme.carolinaBlue.withOpacity(0.8),
+                Colors.white,
+              ],
+              stops: const [0.0, 0.2, 0.4],
+            ),
+          ),
+          child: SafeArea(
+            child: SingleChildScrollView(
+              controller: _scrollController,
+              physics: const BouncingScrollPhysics(),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Card(
+                        elevation: 8,
+                        shadowColor: Colors.black26,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Container(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _buildTextField(
+                                'Food Item',
+                                _foodItemController,
+                                icon: Icons.restaurant_menu,
+                              ),
+                              _buildTextField(
+                                'Calories',
+                                _controllers['calories']!,
+                                suffix: 'kcal',
+                                icon: Icons.local_fire_department,
+                              ),
+                              _buildSectionTitle('Macronutrients'),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _buildTextField(
+                                      'Protein',
+                                      _controllers['protein']!,
+                                      suffix: 'g',
+                                      icon: Icons.egg,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 16),
+                                  Expanded(
+                                    child: _buildTextField(
+                                      'Carbs',
+                                      _controllers['carbs']!,
+                                      suffix: 'g',
+                                      icon: Icons.breakfast_dining,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              _buildTextField(
+                                'Fat',
+                                _controllers['fat']!,
+                                suffix: 'g',
+                                icon: Icons.opacity,
+                              ),
+                              _buildSectionTitle('Additional Nutrients'),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _buildTextField(
+                                      'Fiber',
+                                      _controllers['fiber']!,
+                                      required: false,
+                                      suffix: 'g',
+                                    ),
+                                  ),
+                                  const SizedBox(width: 16),
+                                  Expanded(
+                                    child: _buildTextField(
+                                      'Sugar',
+                                      _controllers['sugar']!,
+                                      required: false,
+                                      suffix: 'g',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _buildTextField(
+                                      'Sodium',
+                                      _controllers['sodium']!,
+                                      required: false,
+                                      suffix: 'mg',
+                                    ),
+                                  ),
+                                  const SizedBox(width: 16),
+                                  Expanded(
+                                    child: _buildTextField(
+                                      'Cholesterol',
+                                      _controllers['cholesterol']!,
+                                      required: false,
+                                      suffix: 'mg',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              _buildSectionTitle('Micronutrients'),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _buildTextField(
+                                      'Calcium',
+                                      _controllers['calcium']!,
+                                      required: false,
+                                      suffix: 'mg',
+                                    ),
+                                  ),
+                                  const SizedBox(width: 16),
+                                  Expanded(
+                                    child: _buildTextField(
+                                      'Iron',
+                                      _controllers['iron']!,
+                                      required: false,
+                                      suffix: 'mg',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _buildTextField(
+                                      'Vitamin D',
+                                      _controllers['vitaminD']!,
+                                      required: false,
+                                      suffix: 'mcg',
+                                    ),
+                                  ),
+                                  const SizedBox(width: 16),
+                                  Expanded(
+                                    child: _buildTextField(
+                                      'Potassium',
+                                      _controllers['potassium']!,
+                                      required: false,
+                                      suffix: 'mg',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      ElevatedButton(
+                        onPressed: _submitForm,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.carolinaBlue,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          elevation: 4,
+                        ),
+                        child: const Text(
+                          'Save Food Entry',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

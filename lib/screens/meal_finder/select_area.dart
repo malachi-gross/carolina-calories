@@ -6,6 +6,7 @@ import 'package:carolina_calories/screens/meal_finder/select_location.dart';
 import 'package:flutter/material.dart';
 import '../../config/app_theme.dart';
 import '../../models/food_entry.dart';
+import 'manual_entry.dart';
 
 class SelectArea extends StatelessWidget {
   final Map<String, dynamic>? nutritionTargets;
@@ -20,6 +21,23 @@ class SelectArea extends StatelessWidget {
     String area,
     List<LocationData> locations,
   ) async {
+    if (area == 'Manual Entry') {
+      final result = await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => ManualEntry(
+            nutritionTargets: nutritionTargets,
+          ),
+        ),
+      );
+
+      if (result != null && result is FoodEntry) {
+        if (!context.mounted) return;
+        Navigator.of(context).pop(result);
+      }
+      return;
+    }
+
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
@@ -247,6 +265,14 @@ class SelectArea extends StatelessWidget {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 16),
+                  _buildAreaCard(
+                    context,
+                    'Manual Entry',
+                    Icons.edit_note,
+                    [],
+                  ),
+                  const SizedBox(height: 16),
                 ],
               ),
             ),
@@ -299,13 +325,14 @@ class SelectArea extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      '${locations.length} locations',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.grey[600],
+                    if (locations.isNotEmpty)
+                      Text(
+                        '${locations.length} locations',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Colors.grey[600],
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
