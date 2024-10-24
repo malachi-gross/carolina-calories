@@ -233,6 +233,7 @@ class _NutritionSummaryState extends State<NutritionSummary> {
               unit: macro['unit'] as String,
               color: macro['color'] as Color,
               icon: macro['icon'] as IconData,
+              warnOnExcess: macro['warnOnExcess'] as bool? ?? true,
             ),
           ),
         );

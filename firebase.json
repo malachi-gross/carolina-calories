@@ -1,1 +1,46 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"carolina-calories","appId":"1:287772689380:android:91a8fa9768e98b8ec3bdf1","fileOutput":"android/app/google-services.json"}},"ios":{"default":{"projectId":"carolina-calories","appId":"1:287772689380:ios:a11fc68bf1640c85c3bdf1","uploadDebugSymbols":false,"fileOutput":"ios/Runner/GoogleService-Info.plist"}},"dart":{"lib/firebase_options.dart":{"projectId":"carolina-calories","configurations":{"android":"1:287772689380:android:91a8fa9768e98b8ec3bdf1","ios":"1:287772689380:ios:a11fc68bf1640c85c3bdf1"}}}}}}
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "carolina-calories",
+          "appId": "1:287772689380:android:91a8fa9768e98b8ec3bdf1",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "ios": {
+        "default": {
+          "projectId": "carolina-calories",
+          "appId": "1:287772689380:ios:a11fc68bf1640c85c3bdf1",
+          "uploadDebugSymbols": false,
+          "fileOutput": "ios/Runner/GoogleService-Info.plist"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "carolina-calories",
+          "configurations": {
+            "android": "1:287772689380:android:91a8fa9768e98b8ec3bdf1",
+            "ios": "1:287772689380:ios:a11fc68bf1640c85c3bdf1"
+          }
+        }
+      }
+    }
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "ignore": [
+        "node_modules",
+        ".git",
+        "firebase-debug.log",
+        "firebase-debug.*.log",
+        "*.local"
+      ],
+      "predeploy": [
+        "npm --prefix \"$RESOURCE_DIR\" run lint"
+      ]
+    }
+  ]
+}
