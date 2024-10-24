@@ -67,8 +67,14 @@ class _FavoritesPageState extends State<FavoritesPage> {
               .map((food) => FavoriteWithAvailability(foodEntry: food))
               .toList();
           isLoading = false;
-          isLoadingAvailability = true; // Start loading availability
+          if (favoriteFoods.isNotEmpty) {
+            isLoadingAvailability = true;
+          }
         });
+      }
+
+      if (favorites.isEmpty) {
+        return;
       }
 
       // Get dates for the period we want to load
