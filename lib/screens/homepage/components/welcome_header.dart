@@ -2,7 +2,7 @@ import 'package:carolina_calories/config/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'account_page.dart';
+import '../pages/account_page.dart';
 
 class WelcomeHeader extends StatefulWidget {
   const WelcomeHeader({super.key});

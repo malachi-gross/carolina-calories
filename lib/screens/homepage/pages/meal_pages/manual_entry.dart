@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../models/food_entry.dart';
-import '../../config/app_theme.dart';
+import '../../../../models/food_entry.dart';
+import '../../../../config/app_theme.dart';
 
 class ManualEntry extends StatefulWidget {
   final Map<String, dynamic>? nutritionTargets;

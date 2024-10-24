@@ -1,4 +1,4 @@
-import 'package:carolina_calories/screens/meal_finder/internal/carolina_nutrition_info.dart';
+import 'package:carolina_calories/screens/homepage/pages/meal_pages/internal/carolina_nutrition_info.dart';
 import 'package:carolina_calories/models/food_entry.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;

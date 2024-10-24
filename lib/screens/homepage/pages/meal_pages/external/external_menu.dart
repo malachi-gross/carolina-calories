@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../models/food_entry.dart';
+import '../../../../../models/food_entry.dart';
 import 'external_nutrition_info.dart';
 
 class ExternalMenu extends StatefulWidget {

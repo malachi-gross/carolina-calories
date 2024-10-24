@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../screens/authentication/authentication_routing.dart';
 import '../screens/authentication/forgot_password.dart';
-import '../splash_screen.dart';
+import '../screens/splash_screen.dart';
 
 GoRouter createRouter() {
   return GoRouter(

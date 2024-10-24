@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:carolina_calories/screens/meal_finder/internal/carolina_menu.dart';
-import '../../config/app_theme.dart';
-import '../../models/food_entry.dart';
+import 'package:carolina_calories/screens/homepage/pages/meal_pages/internal/carolina_menu.dart';
+import '../../../../config/app_theme.dart';
+import '../../../../models/food_entry.dart';
 import 'select_area.dart';
 import 'external/external_menu.dart';
 

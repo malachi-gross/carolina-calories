@@ -5,7 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
-import '../../../config/app_theme.dart';
+import '../../../../../config/app_theme.dart';
 
 class CarolinaNutritionInfo extends StatefulWidget {
   final String selectedItem;
