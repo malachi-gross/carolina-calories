@@ -94,16 +94,29 @@ class _ExternalMenuState extends State<ExternalMenu>
   }
 
   Future<void> _onItemSelected(BuildContext context, FoodEntry item) async {
-    context.push<FoodEntry>(
+    final result = await context.push<FoodEntry>(
       '/external-nutrition-info',
       extra: {
         'foodEntry': item,
         'nutritionTargets': widget.nutritionTargets,
       },
-    ).then((result) {
-      if (result != null) {
-        context.pop(result);
-      }
-    });
+    );
+
+    if (result != null && mounted) {
+      // Store the current menu parameters
+      final lastMenuParams = {
+        'menuModel': widget.menuModel,
+        'label': widget.label,
+        'nutritionTargets': widget.nutritionTargets,
+      };
+
+      // Navigate to homepage with both the food entry and menu return data
+      if (!context.mounted) return;
+      context.pushReplacement('/homepage', extra: {
+        'foodEntry': result,
+        'showMenuReturn': true,
+        'lastMenuParams': lastMenuParams,
+      });
+    }
   }
 }
