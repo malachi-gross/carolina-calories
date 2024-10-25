@@ -15,7 +15,7 @@ Future<void> logoutUser(BuildContext context) async {
       FirebaseAuth.instance.signOut();
 
       if (!context.mounted) return;
-      context.go('/authRouting');
+      context.go('/login');
     }
   } catch (e) {
     if (!context.mounted) return;

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../models/food_entry.dart';
 import '../../../../config/app_theme.dart';
 
@@ -147,7 +148,7 @@ class _ManualEntryState extends State<ManualEntry> {
         vitaminD: double.tryParse(_controllers['vitaminD']!.text) ?? 0,
         sodium: double.tryParse(_controllers['sodium']!.text) ?? 0,
       );
-      Navigator.of(context).pop(foodEntry);
+      context.pop(foodEntry);
     }
   }
 
@@ -160,7 +161,7 @@ class _ManualEntryState extends State<ManualEntry> {
         backgroundColor: Colors.transparent,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white),
-          onPressed: () => Navigator.pop(context),
+          onPressed: () => context.pop(),
         ),
         title: const Text(
           'Add Food Entry',

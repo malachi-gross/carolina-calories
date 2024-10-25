@@ -2,11 +2,10 @@
 import 'package:carolina_calories/models/menu_models/bojangles_model.dart';
 import 'package:carolina_calories/models/menu_models/chic_fil_a_model.dart';
 import 'package:carolina_calories/models/menu_models/subway_model.dart';
-import 'package:carolina_calories/screens/homepage/pages/meal_pages/select_location.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../config/app_theme.dart';
 import '../../../../models/food_entry.dart';
-import 'manual_entry.dart';
 
 class SelectArea extends StatelessWidget {
   final Map<String, dynamic>? nutritionTargets;
@@ -22,36 +21,25 @@ class SelectArea extends StatelessWidget {
     List<LocationData> locations,
   ) async {
     if (area == 'Manual Entry') {
-      final result = await Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => ManualEntry(
-            nutritionTargets: nutritionTargets,
-          ),
-        ),
-      );
+      final result =
+          await context.push('/manual-entry', extra: nutritionTargets);
 
       if (result != null && result is FoodEntry) {
         if (!context.mounted) return;
-        Navigator.of(context).pop(result);
+        context.pop(result);
       }
       return;
     }
 
-    final result = await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => SelectLocation(
-          nutritionTargets: nutritionTargets,
-          selectedArea: area,
-          locations: locations,
-        ),
-      ),
-    );
+    final result = await context.push('/select-location', extra: {
+      'nutritionTargets': nutritionTargets,
+      'selectedArea': area,
+      'locations': locations,
+    });
 
     if (result != null && result is FoodEntry) {
       if (!context.mounted) return;
-      Navigator.of(context).pop(result);
+      context.pop(result);
     }
   }
 

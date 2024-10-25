@@ -2,6 +2,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../../config/app_theme.dart';
 import '../../../../../models/food_entry.dart';
@@ -216,7 +217,7 @@ class _ExternalNutritionInfoState extends State<ExternalNutritionInfo> {
             ),
             leading: IconButton(
               icon: const Icon(Icons.arrow_back_ios, color: AppTheme.white),
-              onPressed: () => Navigator.pop(context),
+              onPressed: () => context.pop(),
             ),
             actions: [
               IconButton(
@@ -264,7 +265,7 @@ class _ExternalNutritionInfoState extends State<ExternalNutritionInfo> {
   }
 
   void _addToDaily() {
-    Navigator.of(context).pop(widget.foodEntry);
+    context.pop(widget.foodEntry);
   }
 
   Widget _buildMacronutrients() {

@@ -2,7 +2,7 @@ import 'package:carolina_calories/config/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import '../pages/account_page.dart';
+import 'package:go_router/go_router.dart';
 
 class WelcomeHeader extends StatefulWidget {
   const WelcomeHeader({super.key});
@@ -64,14 +64,7 @@ class _WelcomeHeaderState extends State<WelcomeHeader> {
           ),
           IconButton(
             icon: const Icon(Icons.account_circle),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const AccountPage(),
-                ),
-              );
-            },
+            onPressed: () => context.push('/account-page'),
             iconSize: 48,
             color: AppTheme.carolinaBlue,
           ),

@@ -30,7 +30,7 @@ Future<void> deleteUser(BuildContext context) async {
       prefs.setBool('isLoggedIn', false);
 
       if (!context.mounted) return;
-      context.go('/authRouting');
+      context.go('/register');
     }
   } catch (e) {
     if (!context.mounted) return;
@@ -73,14 +73,14 @@ Future<bool> showDeleteConfirmationDialog(BuildContext context) async {
             ),
             actions: [
               TextButton(
-                onPressed: () => Navigator.of(context).pop(false),
+                onPressed: () => context.pop(false),
                 child: const Text(
                   'Cancel',
                   style: TextStyle(color: Color(0xFF4B9CD3)),
                 ),
               ),
               ElevatedButton(
-                onPressed: () => Navigator.of(context).pop(true),
+                onPressed: () => context.pop(true),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.red,
                   shape: RoundedRectangleBorder(

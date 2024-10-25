@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../../models/food_entry.dart';
-import 'external_nutrition_info.dart';
 
 class ExternalMenu extends StatefulWidget {
   final Map<String, Map<String, List<FoodEntry>>>? menuModel;
@@ -94,20 +94,16 @@ class _ExternalMenuState extends State<ExternalMenu>
   }
 
   Future<void> _onItemSelected(BuildContext context, FoodEntry item) async {
-    final result = await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => ExternalNutritionInfo(
-          foodEntry: item,
-          nutritionTargets: widget.nutritionTargets,
-        ),
-      ),
-    );
-
-    if (result != null && result is FoodEntry) {
-      print('Received food entry result: ${result.toString()}');
-      if (!context.mounted) return;
-      Navigator.of(context).pop(result);
-    }
+    context.push<FoodEntry>(
+      '/external-nutrition-info',
+      extra: {
+        'foodEntry': item,
+        'nutritionTargets': widget.nutritionTargets,
+      },
+    ).then((result) {
+      if (result != null) {
+        context.pop(result);
+      }
+    });
   }
 }

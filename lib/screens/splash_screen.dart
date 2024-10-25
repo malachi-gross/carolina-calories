@@ -29,7 +29,7 @@ class _SplashScreenState extends State<SplashScreen> {
     bool accountSetup = await isAccountSetup();
 
     // prefs.setBool('isLoggedIn', false);
-    // context.go('/authRouting');
+    // context.go('/login');
     // return;
 
     if (isLoggedIn) {
@@ -41,7 +41,7 @@ class _SplashScreenState extends State<SplashScreen> {
       }
     } else {
       if (!context.mounted) return;
-      context.go('/authRouting');
+      context.go('/login');
     }
   }
 }

@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:carolina_calories/screens/homepage/pages/meal_pages/internal/carolina_menu.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../config/app_theme.dart';
 import '../../../../models/food_entry.dart';
 import 'select_area.dart';
-import 'external/external_menu.dart';
 
 class SelectLocation extends StatefulWidget {
   final Map<String, dynamic>? nutritionTargets;
@@ -29,20 +28,15 @@ class _SelectLocationState extends State<SelectLocation> {
   ) async {
     final menuUrl =
         'https://dining.unc.edu/locations/$urlIdentifier/?date=today';
-    final result = await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => CarolinaMenu(
-          menuUrl: menuUrl,
-          locationName: title,
-          nutritionTargets: widget.nutritionTargets,
-        ),
-      ),
-    );
+    final result = await context.push('/carolina-menu', extra: {
+      'menuUrl': menuUrl,
+      'locationName': title,
+      'nutritionTargets': widget.nutritionTargets,
+    });
 
     if (result != null && result is FoodEntry) {
       if (!context.mounted) return;
-      Navigator.of(context).pop(result);
+      context.pop(result);
     }
   }
 
@@ -129,20 +123,15 @@ class _SelectLocationState extends State<SelectLocation> {
       child: InkWell(
         onTap: () async {
           if (isExternal) {
-            final result = await Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => ExternalMenu(
-                  menuModel: menuModel,
-                  nutritionTargets: widget.nutritionTargets,
-                  label: title,
-                ),
-              ),
-            );
+            final result = await context.push('/external-menu', extra: {
+              'menuModel': menuModel,
+              'label': title,
+              'nutritionTargets': widget.nutritionTargets,
+            });
 
             if (result != null && result is FoodEntry) {
               if (!context.mounted) return;
-              Navigator.of(context).pop(result);
+              context.pop(result);
             }
           } else {
             _navigateToMenu(context, urlIdentifier, title);

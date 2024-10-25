@@ -1,14 +1,12 @@
-import 'package:carolina_calories/screens/homepage/pages/favorites_page.dart';
-import 'package:carolina_calories/screens/homepage/pages/food_log_page.dart';
 import 'package:carolina_calories/screens/homepage/components/health_insights.dart';
 import 'package:carolina_calories/screens/homepage/components/nutrition/nutrition_summary.dart';
 import 'package:carolina_calories/screens/homepage/components/weekly_summary.dart';
 import 'package:carolina_calories/models/daily_log.dart';
 import 'package:carolina_calories/models/food_entry.dart';
-import 'package:carolina_calories/screens/homepage/pages/meal_pages/select_area.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'dart:async';
 
@@ -115,14 +113,7 @@ class _HomepageState extends State<Homepage> {
   }
 
   Future<void> _navigateToMenuPage(BuildContext context) async {
-    final result = await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => SelectArea(
-          nutritionTargets: _nutritionTargets,
-        ),
-      ),
-    );
+    final result = await context.push('/select-area', extra: _nutritionTargets);
 
     if (result != null && result is FoodEntry) {
       final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
@@ -159,28 +150,14 @@ class _HomepageState extends State<Homepage> {
         leading: IconButton(
           icon: const Icon(Icons.history),
           onPressed: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => FoodLog(
-                  nutritionTargets: _nutritionTargets,
-                ),
-              ),
-            );
+            context.push('/food-log', extra: _nutritionTargets);
           },
         ),
         actions: [
           IconButton(
             icon: const Icon(Icons.favorite),
             onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => FavoritesPage(
-                    nutritionTargets: _nutritionTargets,
-                  ),
-                ),
-              );
+              context.push('/favorites-page', extra: _nutritionTargets);
             },
           ),
           IconButton(

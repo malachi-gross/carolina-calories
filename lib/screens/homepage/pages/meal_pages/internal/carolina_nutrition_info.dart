@@ -3,6 +3,7 @@ import 'package:carolina_calories/models/food_entry.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../../../../config/app_theme.dart';
@@ -186,7 +187,7 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
                       leading: IconButton(
                         icon: const Icon(Icons.arrow_back_ios,
                             color: AppTheme.white),
-                        onPressed: () => Navigator.pop(context),
+                        onPressed: () => context.pop(),
                       ),
                       actions: [
                         IconButton(
@@ -255,7 +256,7 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
       sodium: double.tryParse(_findValue('Sodium').split(' ').first) ?? 0,
     );
 
-    Navigator.of(context).pop(foodEntry);
+    context.pop(foodEntry);
   }
 
   String _calculatePercentage(String nutrient, String value) {

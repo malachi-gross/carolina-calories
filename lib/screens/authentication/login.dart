@@ -110,7 +110,7 @@ class _LoginState extends State<Login> {
                   Align(
                     alignment: Alignment.centerRight,
                     child: TextButton(
-                      onPressed: () => context.push('/forgotPassword'),
+                      onPressed: () => context.push('/forgot-password'),
                       child: const Text(
                         'Forgot password?',
                         style: TextStyle(color: Color(0xFF4B9CD3)),

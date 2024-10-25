@@ -1,6 +1,6 @@
-import 'package:carolina_calories/screens/homepage/pages/meal_pages/internal/carolina_nutrition_info.dart';
 import 'package:carolina_calories/models/food_entry.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:html/parser.dart' as html;
 
@@ -286,23 +286,18 @@ class _CarolinaMenuState extends State<CarolinaMenu>
   }
 
   void _onItemSelected(String itemName) async {
-    print('\nSelected item: $itemName');
-    final result = await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => CarolinaNutritionInfo(
-          selectedItem: itemName,
-          menuUrl: widget.menuUrl,
-          nutritionTargets: widget.nutritionTargets,
-        ),
-      ),
-    );
-
-    if (result != null && result is FoodEntry) {
-      print('Received food entry result: ${result.toString()}');
-      if (!mounted) return;
-      Navigator.of(context).pop(result);
-    }
+    context.push<FoodEntry>(
+      '/carolina-nutrition-info',
+      extra: {
+        'selectedItem': itemName,
+        'menuUrl': widget.menuUrl,
+        'nutritionTargets': widget.nutritionTargets,
+      },
+    ).then((result) {
+      if (result != null) {
+        context.pop(result);
+      }
+    });
   }
 }
 
