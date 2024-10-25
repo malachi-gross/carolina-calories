@@ -21,25 +21,13 @@ class SelectArea extends StatelessWidget {
     List<LocationData> locations,
   ) async {
     if (area == 'Manual Entry') {
-      final result =
-          await context.push('/manual-entry', extra: nutritionTargets);
-
-      if (result != null && result is FoodEntry) {
-        if (!context.mounted) return;
-        context.pop(result);
-      }
-      return;
-    }
-
-    final result = await context.push('/select-location', extra: {
-      'nutritionTargets': nutritionTargets,
-      'selectedArea': area,
-      'locations': locations,
-    });
-
-    if (result != null && result is FoodEntry) {
-      if (!context.mounted) return;
-      context.pop(result);
+      await context.push('/manual-entry', extra: nutritionTargets);
+    } else {
+      await context.push('/select-location', extra: {
+        'nutritionTargets': nutritionTargets,
+        'selectedArea': area,
+        'locations': locations,
+      });
     }
   }
 

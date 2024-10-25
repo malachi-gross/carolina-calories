@@ -608,7 +608,6 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
                 nutritionInfo[nutrient] = value;
               }
             }
-            print(nutritionInfo);
           });
         } else {
           setState(() {

@@ -23,14 +23,6 @@ class MealTime {
     final startMinutes = startTime.hour * 60 + startTime.minute;
     final endMinutes = endTime.hour * 60 + endTime.minute;
 
-    print('Checking meal time status:');
-    print(
-        '  Current time: ${now.hour}:${now.minute} ($currentMinutes minutes)');
-    print(
-        '  Start time: ${startTime.hour}:${startTime.minute} ($startMinutes minutes)');
-    print(
-        '  End time: ${endTime.hour}:${endTime.minute} ($endMinutes minutes)');
-
     return currentMinutes >= startMinutes && currentMinutes <= endMinutes;
   }
 }
@@ -60,12 +52,10 @@ class _CarolinaMenuState extends State<CarolinaMenu>
   @override
   void initState() {
     super.initState();
-    print('MenuPage initialized with URL: ${widget.menuUrl}');
     fetchMenu();
   }
 
   TimeOfDay? _parseTimeString(String timeStr) {
-    print('Parsing time string: $timeStr');
     timeStr = timeStr.toLowerCase().trim();
     final isPM = timeStr.contains('pm');
     timeStr = timeStr.replaceAll('am', '').replaceAll('pm', '').trim();
@@ -82,7 +72,6 @@ class _CarolinaMenuState extends State<CarolinaMenu>
           hour = 0;
         }
 
-        print('Parsed time: $hour:$minute');
         return TimeOfDay(hour: hour, minute: minute);
       } else {
         var hour = int.parse(timeStr);
@@ -91,17 +80,14 @@ class _CarolinaMenuState extends State<CarolinaMenu>
         } else if (!isPM && hour == 12) {
           hour = 0;
         }
-        print('Parsed time: $hour:00');
         return TimeOfDay(hour: hour, minute: 0);
       }
     } catch (e) {
-      print('Error parsing time string: $e');
       return null;
     }
   }
 
   MealTime? _parseMealTimeString(String text) {
-    print('\nParsing meal time string: $text');
     final timeRegex = RegExp(r'(.*?)\s*\((.*?)-(.*?)\)');
     final match = timeRegex.firstMatch(text);
 
@@ -110,17 +96,11 @@ class _CarolinaMenuState extends State<CarolinaMenu>
       final startTimeStr = match.group(2)?.trim();
       final endTimeStr = match.group(3)?.trim();
 
-      print('  Meal name: $mealName');
-      print('  Start time string: $startTimeStr');
-      print('  End time string: $endTimeStr');
-
       if (mealName != null && startTimeStr != null && endTimeStr != null) {
         final startTime = _parseTimeString(startTimeStr);
         final endTime = _parseTimeString(endTimeStr);
 
         if (startTime != null && endTime != null) {
-          print(
-              'Successfully parsed meal time: $mealName (${startTime.hour}:${startTime.minute}-${endTime.hour}:${endTime.minute})');
           return MealTime(
             name: mealName,
             startTime: startTime,
@@ -130,23 +110,18 @@ class _CarolinaMenuState extends State<CarolinaMenu>
         }
       }
     }
-    print('Failed to parse meal time string');
     return null;
   }
 
   int _findCurrentMealIndex() {
-    print('\nFinding current meal index...');
     for (int i = 0; i < mealTimes.length; i++) {
-      print('Checking meal: ${mealTimes[i].name}');
       if (mealTimes[i].isCurrentlyActive()) {
-        print('Found active meal at index $i: ${mealTimes[i].name}');
         return i;
       }
     }
 
     final now = TimeOfDay.now();
     final currentMinutes = now.hour * 60 + now.minute;
-    print('No active meal found. Current time: ${now.hour}:${now.minute}');
 
     int nextMealIndex = 0;
     int minDifference = 24 * 60;
@@ -160,29 +135,22 @@ class _CarolinaMenuState extends State<CarolinaMenu>
         difference += 24 * 60;
       }
 
-      print('Meal ${mealTimes[i].name} starts in $difference minutes');
-
       if (difference < minDifference) {
         minDifference = difference;
         nextMealIndex = i;
       }
     }
 
-    print(
-        'Next upcoming meal at index $nextMealIndex: ${mealTimes[nextMealIndex].name}');
     return nextMealIndex;
   }
 
   Future<void> fetchMenu() async {
-    print('\nFetching menu from: ${widget.menuUrl}');
     final response = await http.get(Uri.parse(widget.menuUrl));
 
     if (response.statusCode == 200) {
-      print('Successfully fetched menu data');
       var document = html.parse(response.body);
 
       var mealDivs = document.querySelectorAll('div.c-tabs-nav button div');
-      print('Found ${mealDivs.length} meal divisions');
 
       List<MealTime> parsedMealTimes = [];
 
@@ -193,8 +161,6 @@ class _CarolinaMenuState extends State<CarolinaMenu>
           parsedMealTimes.add(mealTime);
         }
       }
-
-      print('Successfully parsed ${parsedMealTimes.length} meal times');
 
       setState(() {
         mealTimes = parsedMealTimes;
@@ -207,7 +173,6 @@ class _CarolinaMenuState extends State<CarolinaMenu>
       );
 
       var mealSections = document.querySelectorAll('div.c-tab');
-      print('Found ${mealSections.length} meal sections');
 
       for (var i = 0; i < mealTimes.length; i++) {
         var mealName = mealTimes[i].originalText;
@@ -215,8 +180,6 @@ class _CarolinaMenuState extends State<CarolinaMenu>
         mealItems[mealName] = {};
 
         var stations = mealSection.querySelectorAll('div.menu-station');
-        print('\nProcessing meal: $mealName');
-        print('Found ${stations.length} stations');
 
         for (var station in stations) {
           var stationName = station
@@ -229,8 +192,6 @@ class _CarolinaMenuState extends State<CarolinaMenu>
           List<String> items =
               mealItemsList.map((item) => item.text.trim()).toList();
 
-          print('Station: $stationName - ${items.length} items');
-
           setState(() {
             if (items.isNotEmpty) {
               mealItems[mealName]![stationName] = items;
@@ -238,9 +199,7 @@ class _CarolinaMenuState extends State<CarolinaMenu>
           });
         }
       }
-    } else {
-      print('Failed to fetch menu. Status code: ${response.statusCode}');
-    }
+    } else {}
   }
 
   @override
@@ -251,7 +210,6 @@ class _CarolinaMenuState extends State<CarolinaMenu>
 
   @override
   Widget build(BuildContext context) {
-    print('\nBuilding MenuPage with ${mealTimes.length} meal times');
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -286,18 +244,31 @@ class _CarolinaMenuState extends State<CarolinaMenu>
   }
 
   void _onItemSelected(String itemName) async {
-    context.push<FoodEntry>(
+    final result = await context.push<FoodEntry>(
       '/carolina-nutrition-info',
       extra: {
         'selectedItem': itemName,
         'menuUrl': widget.menuUrl,
         'nutritionTargets': widget.nutritionTargets,
       },
-    ).then((result) {
-      if (result != null) {
-        context.pop(result);
-      }
-    });
+    );
+
+    if (result != null && mounted) {
+      // Store the current menu parameters
+      final lastMenuParams = {
+        'menuUrl': widget.menuUrl,
+        'locationName': widget.locationName,
+        'nutritionTargets': widget.nutritionTargets,
+      };
+
+      // Navigate to homepage with both the food entry and menu return data
+      if (!context.mounted) return;
+      context.pushReplacement('/homepage', extra: {
+        'foodEntry': result,
+        'showMenuReturn': true,
+        'lastMenuParams': lastMenuParams,
+      });
+    }
   }
 }
 
@@ -314,7 +285,6 @@ class MealView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    print('\nBuilding MealView for $meal with ${mealItems.length} stations');
     return mealItems.isEmpty
         ? const Center(child: Text('No items available for this meal'))
         : ListView.builder(

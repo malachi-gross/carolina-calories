@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 void showErrorMessage(String errorCode, BuildContext context) {
   String errorMessage;
-  print(errorCode);
+  debugPrint('Error code: $errorCode');
   switch (errorCode) {
     // Add cases as necessary
     case 'account-exists-with-different-credential':

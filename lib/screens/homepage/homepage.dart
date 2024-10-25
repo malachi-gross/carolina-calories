@@ -3,6 +3,7 @@ import 'package:carolina_calories/screens/homepage/components/nutrition/nutritio
 import 'package:carolina_calories/screens/homepage/components/weekly_summary.dart';
 import 'package:carolina_calories/models/daily_log.dart';
 import 'package:carolina_calories/models/food_entry.dart';
+import 'package:carolina_calories/utils/void_methods/error_message.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -10,10 +11,16 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'dart:async';
 
+import '../../config/app_theme.dart';
 import 'components/welcome_header.dart';
 
 class Homepage extends StatefulWidget {
-  const Homepage({super.key});
+  final Map<String, dynamic>? navigationArgs;
+
+  const Homepage({
+    super.key,
+    this.navigationArgs,
+  });
 
   @override
   State<Homepage> createState() => _HomepageState();
@@ -34,6 +41,28 @@ class _HomepageState extends State<Homepage> {
   void initState() {
     super.initState();
     _loadUserData();
+
+    if (widget.navigationArgs != null) {
+      Future.microtask(() {
+        _handleNavigationArgs(widget.navigationArgs!);
+      });
+    }
+  }
+
+  Future<void> _handleNavigationArgs(Map<String, dynamic> args) async {
+    if (args.containsKey('foodEntry')) {
+      await _handleFoodEntryFromMenu(args['foodEntry'] as FoodEntry);
+
+      if (args['showMenuReturn'] == true &&
+          args['lastMenuParams'] != null &&
+          mounted) {
+        Future.delayed(const Duration(milliseconds: 300), () {
+          if (mounted) {
+            _showReturnToMenuDialog(args['lastMenuParams']);
+          }
+        });
+      }
+    }
   }
 
   @override
@@ -41,6 +70,69 @@ class _HomepageState extends State<Homepage> {
     _todayLogSubscription?.cancel();
     _userSubscription?.cancel();
     super.dispose();
+  }
+
+  void _showReturnToMenuDialog(Map<String, dynamic> menuParams) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            const Expanded(
+              child: Text(
+                'Return to menu to add more items?',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            TextButton(
+              onPressed: () {
+                ScaffoldMessenger.of(context).hideCurrentSnackBar();
+              },
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+              ),
+              child: const Text('Dismiss'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                _returnToLastMenu(menuParams);
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: AppTheme.navyBlue,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+              ),
+              child: const Text('Return'),
+            ),
+          ],
+        ),
+        backgroundColor: AppTheme.navyBlue,
+        duration: const Duration(seconds: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        margin: const EdgeInsets.all(16),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        dismissDirection: DismissDirection.horizontal,
+        elevation: 6,
+      ),
+    );
+  }
+
+  void _returnToLastMenu(Map<String, dynamic> menuParams) {
+    if (menuParams.containsKey('menuUrl')) {
+      context.pushReplacement('/carolina-menu', extra: menuParams);
+    } else if (menuParams.containsKey('menuModel')) {
+      context.pushReplacement('/external-menu', extra: menuParams);
+    }
   }
 
   Future<void> _loadUserData() async {
@@ -75,7 +167,6 @@ class _HomepageState extends State<Homepage> {
           .snapshots()
           .listen((snapshot) {
         setState(() {
-          // Update today's log in the weekly logs list
           if (_weeklyLogs.length == 6) {
             _weeklyLogs.insert(
                 0,
@@ -107,36 +198,42 @@ class _HomepageState extends State<Homepage> {
         });
       });
     } catch (e) {
-      debugPrint('Error loading user data: $e');
       setState(() => _isLoading = false);
     }
   }
 
-  Future<void> _navigateToMenuPage(BuildContext context) async {
-    final result = await context.push('/select-area', extra: _nutritionTargets);
+  Future<void> _handleFoodEntryFromMenu(FoodEntry entry) async {
+    final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
 
-    if (result != null && result is FoodEntry) {
-      final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
-
-      // Get the current log or create a new one
-      DailyLog todayLog;
-      if (_weeklyLogs.isNotEmpty) {
-        todayLog = _weeklyLogs[0];
-      } else {
-        todayLog = DailyLog();
-        _weeklyLogs.insert(0, todayLog);
-      }
-
-      // Add the entry
-      todayLog.addEntry(result);
-
-      // Update Firestore - the snapshot listener will automatically update the UI
-      await _firestore
+    try {
+      // Get the current log document
+      final logRef = _firestore
           .collection('users')
           .doc(_auth.currentUser!.uid)
           .collection('logs')
-          .doc(today)
-          .set(todayLog.toJson());
+          .doc(today);
+
+      final logDoc = await logRef.get();
+
+      // Create or update the log
+      DailyLog todayLog;
+      if (logDoc.exists) {
+        todayLog = DailyLog.fromJson(logDoc.data()!);
+      } else {
+        todayLog = DailyLog();
+      }
+
+      // Add the entry
+      todayLog.addEntry(entry);
+
+      // Update Firestore
+      await logRef.set(todayLog.toJson());
+
+      // The stream listener will automatically update the UI
+    } catch (e) {
+      // You might want to show an error message to the user here
+      if (!mounted) return;
+      showErrorMessage('', context);
     }
   }
 
@@ -162,7 +259,10 @@ class _HomepageState extends State<Homepage> {
           ),
           IconButton(
             icon: const Icon(Icons.add),
-            onPressed: () => _navigateToMenuPage(context),
+            onPressed: () => context.push(
+              '/select-area',
+              extra: _nutritionTargets,
+            ),
           ),
         ],
       ),

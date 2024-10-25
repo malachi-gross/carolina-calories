@@ -28,16 +28,11 @@ class _SelectLocationState extends State<SelectLocation> {
   ) async {
     final menuUrl =
         'https://dining.unc.edu/locations/$urlIdentifier/?date=today';
-    final result = await context.push('/carolina-menu', extra: {
+    context.push('/carolina-menu', extra: {
       'menuUrl': menuUrl,
       'locationName': title,
       'nutritionTargets': widget.nutritionTargets,
     });
-
-    if (result != null && result is FoodEntry) {
-      if (!context.mounted) return;
-      context.pop(result);
-    }
   }
 
   @override

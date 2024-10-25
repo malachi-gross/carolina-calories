@@ -48,7 +48,9 @@ GoRouter createRouter() {
       // Main App Routes
       GoRoute(
         path: '/homepage',
-        builder: (context, state) => const Homepage(),
+        builder: (context, state) => Homepage(
+          navigationArgs: state.extra as Map<String, dynamic>?,
+        ),
       ),
       GoRoute(
         path: '/account-page',
@@ -137,6 +139,7 @@ GoRouter createRouter() {
           );
         },
       ),
+
       GoRoute(
         path: '/external-nutrition-info',
         builder: (context, state) {
