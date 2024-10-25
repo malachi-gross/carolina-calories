@@ -227,12 +227,14 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
                 ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _addToDaily,
-        label: const Text('Add to Daily Log'),
-        icon: const Icon(Icons.add),
-        backgroundColor: AppTheme.carolinaBlue,
-      ),
+      floatingActionButton: isLoading
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: _addToDaily,
+              label: const Text('Add to Daily Log'),
+              icon: const Icon(Icons.add),
+              backgroundColor: AppTheme.carolinaBlue,
+            ),
     );
   }
 
