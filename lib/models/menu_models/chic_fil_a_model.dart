@@ -118,7 +118,7 @@ final Map<String, Map<String, List<FoodEntry>>> chickFilAMenu = {
     ],
     'Bowls & Burritos': [
       FoodEntry(
-        foodItem: 'Hash Brown Scramble Bowl w/ Nuggets',
+        foodItem: 'Hash Brown Scramble Bowl w Nuggets',
         calories: 470,
         protein: 29,
         carbs: 19,
@@ -129,7 +129,7 @@ final Map<String, Map<String, List<FoodEntry>>> chickFilAMenu = {
         sodium: 1350,
       ),
       FoodEntry(
-        foodItem: 'Hash Brown Scramble Burrito w/ Nuggets',
+        foodItem: 'Hash Brown Scramble Burrito w Nuggets',
         calories: 700,
         protein: 34,
         carbs: 51,
@@ -190,7 +190,7 @@ final Map<String, Map<String, List<FoodEntry>>> chickFilAMenu = {
   'Entrées': {
     'Signature Sandwiches': [
       FoodEntry(
-        foodItem: 'Honey Pepper Pimento Sandwich w/ Chick-fil-A® Filet',
+        foodItem: 'Honey Pepper Pimento Sandwich w Chick-fil-A® Filet',
         calories: 600,
         protein: 34,
         carbs: 53,
@@ -201,7 +201,7 @@ final Map<String, Map<String, List<FoodEntry>>> chickFilAMenu = {
         sodium: 1680,
       ),
       FoodEntry(
-        foodItem: 'Honey Pepper Pimento Sandwich w/ Spicy Filet',
+        foodItem: 'Honey Pepper Pimento Sandwich w Spicy Filet',
         calories: 620,
         protein: 33,
         carbs: 56,
@@ -212,7 +212,7 @@ final Map<String, Map<String, List<FoodEntry>>> chickFilAMenu = {
         sodium: 1950,
       ),
       FoodEntry(
-        foodItem: 'Honey Pepper Pimento Sandwich w/ Grilled Filet',
+        foodItem: 'Honey Pepper Pimento Sandwich w Grilled Filet',
         calories: 450,
         protein: 30,
         carbs: 42,
@@ -367,7 +367,7 @@ final Map<String, Map<String, List<FoodEntry>>> chickFilAMenu = {
   'Salads': {
     'Cobb Salads': [
       FoodEntry(
-        foodItem: 'Cobb Salad w/ Nuggets',
+        foodItem: 'Cobb Salad w Nuggets',
         calories: 830,
         protein: 42,
         carbs: 31,
@@ -378,7 +378,7 @@ final Map<String, Map<String, List<FoodEntry>>> chickFilAMenu = {
         sodium: 2220,
       ),
       FoodEntry(
-        foodItem: 'Cobb Salad w/ Grilled Filet (Cold)',
+        foodItem: 'Cobb Salad w Grilled Filet (Cold)',
         calories: 690,
         protein: 36,
         carbs: 22,
@@ -389,7 +389,7 @@ final Map<String, Map<String, List<FoodEntry>>> chickFilAMenu = {
         sodium: 1390,
       ),
       FoodEntry(
-        foodItem: 'Cobb Salad w/ Spicy Grilled Filet (Cold)',
+        foodItem: 'Cobb Salad w Spicy Grilled Filet (Cold)',
         calories: 690,
         protein: 34,
         carbs: 23,
@@ -400,7 +400,7 @@ final Map<String, Map<String, List<FoodEntry>>> chickFilAMenu = {
         sodium: 1740,
       ),
       FoodEntry(
-        foodItem: 'Cobb Salad w/ Grilled Nuggets',
+        foodItem: 'Cobb Salad w Grilled Nuggets',
         calories: 710,
         protein: 40,
         carbs: 22,
@@ -411,7 +411,7 @@ final Map<String, Map<String, List<FoodEntry>>> chickFilAMenu = {
         sodium: 1450,
       ),
       FoodEntry(
-        foodItem: 'Cobb Salad w/ No Chicken',
+        foodItem: 'Cobb Salad w No Chicken',
         calories: 580,
         protein: 15,
         carbs: 21,
@@ -424,7 +424,7 @@ final Map<String, Map<String, List<FoodEntry>>> chickFilAMenu = {
     ],
     'Spicy Southwest Salads': [
       FoodEntry(
-        foodItem: 'Spicy Southwest Salad w/ Spicy Grilled Filet (Cold)',
+        foodItem: 'Spicy Southwest Salad w Spicy Grilled Filet (Cold)',
         calories: 680,
         protein: 33,
         carbs: 27,
@@ -435,7 +435,7 @@ final Map<String, Map<String, List<FoodEntry>>> chickFilAMenu = {
         sodium: 1570,
       ),
       FoodEntry(
-        foodItem: 'Spicy Southwest Salad w/ Grilled Filet (Cold)',
+        foodItem: 'Spicy Southwest Salad w Grilled Filet (Cold)',
         calories: 680,
         protein: 35,
         carbs: 26,
@@ -446,7 +446,7 @@ final Map<String, Map<String, List<FoodEntry>>> chickFilAMenu = {
         sodium: 1220,
       ),
       FoodEntry(
-        foodItem: 'Spicy Southwest Salad w/ Nuggets',
+        foodItem: 'Spicy Southwest Salad w Nuggets',
         calories: 830,
         protein: 40,
         carbs: 36,
@@ -457,7 +457,7 @@ final Map<String, Map<String, List<FoodEntry>>> chickFilAMenu = {
         sodium: 2060,
       ),
       FoodEntry(
-        foodItem: 'Spicy Southwest Salad w/ Grilled Nuggets',
+        foodItem: 'Spicy Southwest Salad w Grilled Nuggets',
         calories: 700,
         protein: 39,
         carbs: 26,
@@ -468,7 +468,7 @@ final Map<String, Map<String, List<FoodEntry>>> chickFilAMenu = {
         sodium: 1290,
       ),
       FoodEntry(
-        foodItem: 'Spicy Southwest Salad w/ No Chicken',
+        foodItem: 'Spicy Southwest Salad w No Chicken',
         calories: 570,
         protein: 14,
         carbs: 25,
@@ -481,7 +481,7 @@ final Map<String, Map<String, List<FoodEntry>>> chickFilAMenu = {
     ],
     'Market Salads': [
       FoodEntry(
-        foodItem: 'Market Salad w/ Grilled Filet (Cold)',
+        foodItem: 'Market Salad w Grilled Filet (Cold)',
         calories: 550,
         protein: 28,
         carbs: 42,
@@ -492,7 +492,7 @@ final Map<String, Map<String, List<FoodEntry>>> chickFilAMenu = {
         sodium: 1010,
       ),
       FoodEntry(
-        foodItem: 'Market Salad w/ Spicy Grilled Filet (Cold)',
+        foodItem: 'Market Salad w Spicy Grilled Filet (Cold)',
         calories: 540,
         protein: 26,
         carbs: 42,
@@ -503,7 +503,7 @@ final Map<String, Map<String, List<FoodEntry>>> chickFilAMenu = {
         sodium: 1360,
       ),
       FoodEntry(
-        foodItem: 'Market Salad w/ Nuggets',
+        foodItem: 'Market Salad w Nuggets',
         calories: 690,
         protein: 34,
         carbs: 51,
@@ -514,7 +514,7 @@ final Map<String, Map<String, List<FoodEntry>>> chickFilAMenu = {
         sodium: 1850,
       ),
       FoodEntry(
-        foodItem: 'Market Salad w/ Grilled Nuggets',
+        foodItem: 'Market Salad w Grilled Nuggets',
         calories: 570,
         protein: 32,
         carbs: 41,
@@ -525,7 +525,7 @@ final Map<String, Map<String, List<FoodEntry>>> chickFilAMenu = {
         sodium: 1080,
       ),
       FoodEntry(
-        foodItem: 'Market Salad w/ No Chicken',
+        foodItem: 'Market Salad w No Chicken',
         calories: 440,
         protein: 7,
         carbs: 40,
@@ -717,7 +717,7 @@ final Map<String, Map<String, List<FoodEntry>>> chickFilAMenu = {
         sodium: 120,
       ),
       FoodEntry(
-        foodItem: 'Frosted Lemonade w/ Diet Lemonade',
+        foodItem: 'Frosted Lemonade w Diet Lemonade',
         calories: 250,
         protein: 6,
         carbs: 46,
