@@ -1,3 +1,4 @@
+import 'package:carolina_calories/utils/void_methods/error_message.dart';
 import 'package:flutter/material.dart';
 import 'package:carolina_calories/services/auth_services.dart';
 
@@ -17,6 +18,54 @@ class _RegisterState extends State<Register> {
   final confirmPasswordController = TextEditingController();
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
+
+  // Password strength indicators
+  bool _hasMinLength = false;
+  bool _hasUppercase = false;
+
+  void _checkPasswordStrength(String password) {
+    setState(() {
+      _hasMinLength = password.length >= 8;
+      _hasUppercase = password.contains(RegExp(r'[A-Z]'));
+    });
+  }
+
+  bool get _isPasswordStrong => _hasMinLength && _hasUppercase;
+
+  Widget _buildStrengthIndicator(bool condition, String text) {
+    return Row(
+      children: [
+        Icon(
+          condition ? Icons.check_circle : Icons.cancel,
+          color: condition ? Colors.green : Colors.grey,
+          size: 16,
+        ),
+        const SizedBox(width: 8),
+        Text(
+          text,
+          style: TextStyle(
+            color: condition ? Colors.green : Colors.grey,
+            fontSize: 12,
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _handleRegister() {
+    if (!_isPasswordStrong) {
+      showErrorMessage('weak-password', context);
+      return;
+    }
+
+    AuthService().emailAuthentication(
+      context,
+      emailController.text.trim(),
+      passwordController.text.trim(),
+      confirmPasswordController.text.trim(),
+      'register',
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -79,7 +128,7 @@ class _RegisterState extends State<Register> {
                   ),
                   const SizedBox(height: 20),
 
-                  // Password Fields
+                  // Password Field with Strength Indicator
                   Container(
                     decoration: BoxDecoration(
                       color: Colors.grey[100],
@@ -88,6 +137,7 @@ class _RegisterState extends State<Register> {
                     child: TextField(
                       controller: passwordController,
                       obscureText: _obscurePassword,
+                      onChanged: _checkPasswordStrength,
                       decoration: InputDecoration(
                         labelText: 'Password',
                         prefixIcon: const Icon(Icons.lock_outline,
@@ -111,8 +161,10 @@ class _RegisterState extends State<Register> {
                       ),
                     ),
                   ),
+
                   const SizedBox(height: 20),
 
+                  // Confirm Password Field
                   Container(
                     decoration: BoxDecoration(
                       color: Colors.grey[100],
@@ -146,6 +198,22 @@ class _RegisterState extends State<Register> {
                     ),
                   ),
 
+                  // Password Requirements
+                  const SizedBox(height: 8),
+
+                  Padding(
+                    padding: const EdgeInsets.all(8.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildStrengthIndicator(
+                            _hasMinLength, 'At least 8 characters'),
+                        _buildStrengthIndicator(
+                            _hasUppercase, 'Contains uppercase letter'),
+                      ],
+                    ),
+                  ),
+
                   const SizedBox(height: 32),
 
                   // Sign Up Button with gradient
@@ -162,13 +230,7 @@ class _RegisterState extends State<Register> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: ElevatedButton(
-                      onPressed: () => AuthService().emailAuthentication(
-                        context,
-                        emailController.text.trim(),
-                        passwordController.text.trim(),
-                        confirmPasswordController.text.trim(),
-                        'register',
-                      ),
+                      onPressed: _handleRegister,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.transparent,
                         shadowColor: Colors.transparent,
@@ -190,7 +252,6 @@ class _RegisterState extends State<Register> {
 
                   const SizedBox(height: 24),
 
-                  // Login Link
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -211,7 +272,6 @@ class _RegisterState extends State<Register> {
                     ],
                   ),
 
-                  // Feature Preview
                   const SizedBox(height: 48),
                   const Column(
                     children: [

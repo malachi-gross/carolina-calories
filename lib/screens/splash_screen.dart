@@ -37,6 +37,7 @@ class _SplashScreenState extends State<SplashScreen> {
       if (accountSetup) {
         context.go('/homepage');
       } else {
+        // TODO - should just route back to login page or not?
         context.go('/profile');
       }
     } else {
