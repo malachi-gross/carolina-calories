@@ -3,6 +3,7 @@ import 'package:carolina_calories/screens/homepage/components/nutrition/nutritio
 import 'package:carolina_calories/screens/homepage/components/weekly_summary.dart';
 import 'package:carolina_calories/models/daily_log.dart';
 import 'package:carolina_calories/models/food_entry.dart';
+import 'package:carolina_calories/screens/homepage/components/weight_tracker.dart';
 import 'package:carolina_calories/utils/void_methods/error_message.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
@@ -286,6 +287,10 @@ class _HomepageState extends State<Homepage> {
                     WeeklySummary(
                       weeklyLogs: _weeklyLogs,
                       nutritionTargets: _nutritionTargets,
+                    ),
+                    const SizedBox(height: 24),
+                    WeightTracker(
+                      isWeightGain: _isWeightGain,
                     ),
                     const SizedBox(height: 24),
                     HealthInsights(
