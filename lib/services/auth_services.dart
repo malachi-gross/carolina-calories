@@ -6,15 +6,16 @@ import 'package:carolina_calories/utils/void_methods/error_message.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../utils/functions/is_account_setup.dart';
+import '../utils/functions/is_account_verified.dart';
 
 class AuthService {
-  // Email/password authentication
-  void emailAuthentication(BuildContext context, String email, String password,
-      String confirmPassword, String loginOrRegister) async {
-    // AuthCredential credential = EmailAuthProvider.credential(
-    //   email: email,
-    //   password: password,
-    // );
+  void emailAuthentication(
+    BuildContext context,
+    String email,
+    String password,
+    String confirmPassword,
+    String loginOrRegister,
+  ) async {
     try {
       if (loginOrRegister == 'login') {
         await FirebaseAuth.instance.signInWithEmailAndPassword(
@@ -34,26 +35,6 @@ class AuthService {
 
       if (!context.mounted) return;
       handleAuthenticationSuccess(context);
-      if (loginOrRegister == 'login') {
-        bool accountSetup = await isAccountSetup();
-
-        if (!context.mounted) return;
-        if (accountSetup) {
-          context.go('/homepage');
-        } else {
-          context.go('/profileSetup');
-        }
-      } else if (loginOrRegister == 'register') {
-        User? user = FirebaseAuth.instance.currentUser;
-        if (user != null) {
-          await FirebaseFirestore.instance
-              .collection('users')
-              .doc(user.uid)
-              .set({'accountSetup': false});
-        }
-        if (!context.mounted) return;
-        context.go('/profileSetup');
-      }
     } on FirebaseAuthException catch (e) {
       if (!context.mounted) return;
       showErrorMessage(e.code, context);
@@ -70,7 +51,30 @@ class AuthService {
       },
     );
 
+    User? user = FirebaseAuth.instance.currentUser;
     SharedPreferences prefs = await SharedPreferences.getInstance();
     prefs.setBool('isLoggedIn', true);
+
+    if (await isAccountSetup() && await isAccountVerified()) {
+      if (!context.mounted) return;
+      context.go('/homepage', extra: {'': ''});
+    } else if (await isAccountVerified()) {
+      await FirebaseFirestore.instance.collection('users').doc(user?.uid).set({
+        'accountSetup': false,
+      });
+
+      if (!context.mounted) return;
+      context.go('/profile');
+    } else if (await isAccountSetup()) {
+      if (!context.mounted) return;
+      context.go('/email-verification');
+    } else {
+      await FirebaseFirestore.instance.collection('users').doc(user?.uid).set({
+        'accountSetup': false,
+      });
+
+      if (!context.mounted) return;
+      context.go('/email-verification');
+    }
   }
 }

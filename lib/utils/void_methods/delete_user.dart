@@ -13,6 +13,11 @@ Future<void> deleteUser(BuildContext context) async {
     if (confirmed) {
       final user = FirebaseAuth.instance.currentUser;
 
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user?.uid)
+          .delete();
+
       try {
         await user?.delete();
       } on FirebaseAuthException catch (e) {
@@ -20,11 +25,6 @@ Future<void> deleteUser(BuildContext context) async {
         showErrorMessage(e.code, context);
         return;
       }
-
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user?.uid)
-          .delete();
 
       final prefs = await SharedPreferences.getInstance();
       prefs.setBool('isLoggedIn', false);

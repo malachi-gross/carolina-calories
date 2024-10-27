@@ -41,7 +41,7 @@ class _LoginState extends State<Login> {
                     textAlign: TextAlign.center,
                   ),
                   const Text(
-                    'Your Dining Hall Companion',
+                    'Your Carolina dining companion',
                     style: TextStyle(
                       fontSize: 16,
                       color: Colors.grey,

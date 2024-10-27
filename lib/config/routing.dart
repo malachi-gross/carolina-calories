@@ -1,4 +1,5 @@
 import 'package:carolina_calories/models/food_entry.dart';
+import 'package:carolina_calories/screens/authentication/email_verification.dart';
 import 'package:carolina_calories/screens/homepage/homepage.dart';
 import 'package:carolina_calories/screens/homepage/pages/account_page.dart';
 import 'package:carolina_calories/screens/homepage/pages/favorites_page.dart';
@@ -43,6 +44,10 @@ GoRouter createRouter() {
       GoRoute(
         path: '/forgot-password',
         builder: (context, state) => const ForgotPassword(),
+      ),
+      GoRoute(
+        path: '/email-verification',
+        builder: (context, state) => const EmailVerification(),
       ),
 
       // Main App Routes

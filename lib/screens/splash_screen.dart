@@ -1,3 +1,4 @@
+import 'package:carolina_calories/utils/functions/is_account_verified.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:carolina_calories/utils/functions/is_account_setup.dart';
@@ -27,6 +28,7 @@ class _SplashScreenState extends State<SplashScreen> {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     bool isLoggedIn = prefs.getBool('isLoggedIn') ?? false;
     bool accountSetup = await isAccountSetup();
+    bool accountVerified = await isAccountVerified();
 
     // prefs.setBool('isLoggedIn', false);
     // context.go('/login');
@@ -34,11 +36,14 @@ class _SplashScreenState extends State<SplashScreen> {
 
     if (isLoggedIn) {
       if (!context.mounted) return;
-      if (accountSetup) {
+      if (accountSetup && accountVerified) {
         context.go('/homepage');
-      } else {
-        // TODO - should just route back to login page or not?
+      } else if (accountSetup) {
+        context.go('/email-verification');
+      } else if (accountVerified) {
         context.go('/profile');
+      } else {
+        context.go('/email-verification');
       }
     } else {
       if (!context.mounted) return;

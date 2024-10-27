@@ -12,14 +12,15 @@ Future<void> logoutUser(BuildContext context) async {
     if (confirmed) {
       final prefs = await SharedPreferences.getInstance();
       prefs.setBool('isLoggedIn', false);
+
       FirebaseAuth.instance.signOut();
 
       if (!context.mounted) return;
       context.go('/login');
     }
-  } catch (e) {
+  } on FirebaseException catch (e) {
     if (!context.mounted) return;
-    showErrorMessage('', context);
+    showErrorMessage(e.code, context);
   }
 }
 

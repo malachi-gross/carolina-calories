@@ -96,7 +96,7 @@ class _RegisterState extends State<Register> {
                     textAlign: TextAlign.center,
                   ),
                   const Text(
-                    'Make Healthier Dining Choices',
+                    'Make the most of your dining experience',
                     style: TextStyle(
                       fontSize: 16,
                       color: Colors.grey,
