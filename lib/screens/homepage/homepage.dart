@@ -30,13 +30,21 @@ class Homepage extends StatefulWidget {
 class _HomepageState extends State<Homepage> {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
+  final ScrollController _scrollController = ScrollController();
 
   Map<String, dynamic>? _nutritionTargets;
   final List<DailyLog> _weeklyLogs = [];
   bool _isLoading = true;
   bool _isWeightGain = false;
+  bool _isQuickNavOpen = false;
   StreamSubscription<DocumentSnapshot>? _todayLogSubscription;
   StreamSubscription<DocumentSnapshot>? _userSubscription;
+
+  // Add keys for each section
+  final GlobalKey _nutritionKey = GlobalKey();
+  final GlobalKey _weeklyKey = GlobalKey();
+  final GlobalKey _weightKey = GlobalKey();
+  final GlobalKey _insightsKey = GlobalKey();
 
   @override
   void initState() {
@@ -48,6 +56,20 @@ class _HomepageState extends State<Homepage> {
         _handleNavigationArgs(widget.navigationArgs!);
       });
     }
+  }
+
+  // Add scroll to section method
+  void _scrollToSection(GlobalKey key) {
+    final RenderObject? renderObject = key.currentContext?.findRenderObject();
+    if (renderObject is RenderBox) {
+      final position = renderObject.localToGlobal(Offset.zero);
+      _scrollController.animateTo(
+        _scrollController.offset + position.dy - 128,
+        duration: const Duration(milliseconds: 500),
+        curve: Curves.easeInOut,
+      );
+    }
+    setState(() => _isQuickNavOpen = false);
   }
 
   Future<void> _handleNavigationArgs(Map<String, dynamic> args) async {
@@ -64,13 +86,6 @@ class _HomepageState extends State<Homepage> {
         });
       }
     }
-  }
-
-  @override
-  void dispose() {
-    _todayLogSubscription?.cancel();
-    _userSubscription?.cancel();
-    super.dispose();
   }
 
   void _showReturnToMenuDialog(Map<String, dynamic> menuParams) {
@@ -239,6 +254,14 @@ class _HomepageState extends State<Homepage> {
   }
 
   @override
+  void dispose() {
+    _todayLogSubscription?.cancel();
+    _userSubscription?.cancel();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
@@ -267,40 +290,119 @@ class _HomepageState extends State<Homepage> {
           ),
         ],
       ),
+      floatingActionButton: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          if (_isQuickNavOpen) ...[
+            _buildQuickNavButton(
+              'Nutrition',
+              Icons.restaurant,
+              () => _scrollToSection(_nutritionKey),
+            ),
+            const SizedBox(height: 8),
+            _buildQuickNavButton(
+              'Weekly',
+              Icons.calendar_today,
+              () => _scrollToSection(_weeklyKey),
+            ),
+            const SizedBox(height: 8),
+            _buildQuickNavButton(
+              'Weight',
+              Icons.monitor_weight,
+              () => _scrollToSection(_weightKey),
+            ),
+            const SizedBox(height: 8),
+            _buildQuickNavButton(
+              'Insights',
+              Icons.insights,
+              () => _scrollToSection(_insightsKey),
+            ),
+            const SizedBox(height: 16),
+          ],
+          FloatingActionButton(
+            onPressed: () {
+              setState(() => _isQuickNavOpen = !_isQuickNavOpen);
+            },
+            backgroundColor: AppTheme.navyBlue,
+            child: Icon(
+              _isQuickNavOpen ? Icons.close : Icons.navigation,
+              color: Colors.white,
+            ),
+          ),
+        ],
+      ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : SingleChildScrollView(
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const WelcomeHeader(),
-                    const SizedBox(height: 24),
-                    NutritionSummary(
-                      dailyLog:
-                          _weeklyLogs.isNotEmpty ? _weeklyLogs[0] : DailyLog(),
-                      nutritionTargets: _nutritionTargets,
-                      isWeightGain: _isWeightGain,
-                    ),
-                    const SizedBox(height: 24),
-                    WeeklySummary(
-                      weeklyLogs: _weeklyLogs,
-                      nutritionTargets: _nutritionTargets,
-                    ),
-                    const SizedBox(height: 24),
-                    WeightTracker(
-                      isWeightGain: _isWeightGain,
-                    ),
-                    const SizedBox(height: 24),
-                    HealthInsights(
-                      weeklyLogs: _weeklyLogs,
-                      nutritionTargets: _nutritionTargets,
-                    ),
-                  ],
+          : GestureDetector(
+              onTap: () => setState(() => _isQuickNavOpen = false),
+              child: SingleChildScrollView(
+                controller: _scrollController,
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const WelcomeHeader(),
+                      const SizedBox(height: 24),
+                      NutritionSummary(
+                        key: _nutritionKey,
+                        dailyLog: _weeklyLogs.isNotEmpty
+                            ? _weeklyLogs[0]
+                            : DailyLog(),
+                        nutritionTargets: _nutritionTargets,
+                        isWeightGain: _isWeightGain,
+                      ),
+                      const SizedBox(height: 24),
+                      WeeklySummary(
+                        key: _weeklyKey,
+                        weeklyLogs: _weeklyLogs,
+                        nutritionTargets: _nutritionTargets,
+                      ),
+                      const SizedBox(height: 24),
+                      WeightTracker(
+                        key: _weightKey,
+                        isWeightGain: _isWeightGain,
+                      ),
+                      const SizedBox(height: 24),
+                      HealthInsights(
+                        key: _insightsKey,
+                        weeklyLogs: _weeklyLogs,
+                        nutritionTargets: _nutritionTargets,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
+    );
+  }
+
+  Widget _buildQuickNavButton(
+      String label, IconData icon, VoidCallback onPressed) {
+    return SizedBox(
+      height: 40,
+      width: 120,
+      child: FloatingActionButton.extended(
+        heroTag: label, // Unique tag for each FAB
+        onPressed: onPressed,
+        backgroundColor: AppTheme.navyBlue,
+        label: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 20, color: Colors.white),
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 14,
+                color: Colors.white,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
