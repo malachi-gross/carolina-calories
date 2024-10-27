@@ -6,6 +6,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:intl/intl.dart';
 
+import '../../../config/app_theme.dart';
+
 // Time range option model
 class TimeRangeOption {
   final String label;
@@ -35,11 +37,12 @@ class _WeightTrackerState extends State<WeightTracker> {
   String _selectedTimeRange = '30';
   bool _isLoading = true;
 
-  // Define time range options
+  // Updated time range options to include All Time
   final List<TimeRangeOption> _timeRangeOptions = [
     TimeRangeOption(label: '7D', value: '7'),
     TimeRangeOption(label: '30D', value: '30'),
     TimeRangeOption(label: '90D', value: '90'),
+    TimeRangeOption(label: 'All', value: 'all'),
   ];
 
   @override
@@ -75,7 +78,6 @@ class _WeightTrackerState extends State<WeightTracker> {
   }
 
   String _getDocumentIdForDate(DateTime date) {
-    // Format date as YYYY-MM-DD to use as document ID
     return DateFormat('yyyy-MM-dd').format(date);
   }
 
@@ -89,22 +91,18 @@ class _WeightTrackerState extends State<WeightTracker> {
     final docId = _getDocumentIdForDate(now);
 
     try {
-      // Reference to the document for today's date
       final docRef = _firestore
           .collection('users')
           .doc(_auth.currentUser!.uid)
           .collection('weight_logs')
           .doc(docId);
 
-      // Create weight entry
       final entry = WeightEntry(
         id: docId,
         weight: weight,
-        date:
-            DateTime(now.year, now.month, now.day), // Normalize to start of day
+        date: DateTime(now.year, now.month, now.day),
       );
 
-      // Set the document with merge option to update if exists
       await docRef.set(entry.toJson(), SetOptions(merge: true));
 
       _weightController.clear();
@@ -130,9 +128,15 @@ class _WeightTrackerState extends State<WeightTracker> {
     return difference > 0 ? 'Trending Up' : 'Trending Down';
   }
 
+  // Updated filtering logic to handle "all" option
   List<WeightEntry> _getFilteredEntries() {
-    final cutoffDate =
-        DateTime.now().subtract(Duration(days: int.parse(_selectedTimeRange)));
+    if (_selectedTimeRange == 'all') {
+      return _weightEntries.reversed.toList();
+    }
+
+    final cutoffDate = DateTime.now().subtract(
+      Duration(days: int.parse(_selectedTimeRange)),
+    );
     return _weightEntries
         .where((entry) => entry.date.isAfter(cutoffDate))
         .toList()
@@ -347,7 +351,7 @@ class _WeightTrackerState extends State<WeightTracker> {
                   ),
                   const SizedBox(height: 24),
 
-                  // New Time Range Selector using SegmentedButton
+                  // Time Range Selector
                   Center(
                     child: SegmentedButton<String>(
                       selected: {_selectedTimeRange},
@@ -368,17 +372,19 @@ class _WeightTrackerState extends State<WeightTracker> {
                           )
                           .toList(),
                       style: ButtonStyle(
-                        backgroundColor: WidgetStateProperty.resolveWith<Color>(
-                          (Set<WidgetState> states) {
-                            if (states.contains(WidgetState.selected)) {
+                        backgroundColor:
+                            MaterialStateProperty.resolveWith<Color>(
+                          (Set<MaterialState> states) {
+                            if (states.contains(MaterialState.selected)) {
                               return Theme.of(context).primaryColor;
                             }
                             return Theme.of(context).colorScheme.surface;
                           },
                         ),
-                        foregroundColor: WidgetStateProperty.resolveWith<Color>(
-                          (Set<WidgetState> states) {
-                            if (states.contains(WidgetState.selected)) {
+                        foregroundColor:
+                            MaterialStateProperty.resolveWith<Color>(
+                          (Set<MaterialState> states) {
+                            if (states.contains(MaterialState.selected)) {
                               return Colors.white;
                             }
                             return Theme.of(context).primaryColor;
@@ -501,9 +507,14 @@ class _WeightTrackerState extends State<WeightTracker> {
                                 ),
                                 belowBarData: BarAreaData(
                                   show: true,
-                                  color: Theme.of(context)
-                                      .primaryColor
-                                      .withOpacity(0.1),
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      AppTheme.carolinaBlue.withOpacity(0.5),
+                                      AppTheme.carolinaBlue.withOpacity(0.1),
+                                    ],
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                  ),
                                 ),
                               ),
                             ],
@@ -518,7 +529,7 @@ class _WeightTrackerState extends State<WeightTracker> {
 }
 
 class WeightEntry {
-  final String id; // Add ID field
+  final String id;
   final double weight;
   final DateTime date;
 
