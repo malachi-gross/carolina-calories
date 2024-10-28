@@ -49,6 +49,12 @@ class _HomepageState extends State<Homepage> {
   @override
   void initState() {
     super.initState();
+    // Reset scroll position when returning to homepage
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.jumpTo(0);
+      }
+    });
     _loadUserData();
 
     if (widget.navigationArgs != null) {
@@ -63,8 +69,11 @@ class _HomepageState extends State<Homepage> {
     final RenderObject? renderObject = key.currentContext?.findRenderObject();
     if (renderObject is RenderBox) {
       final position = renderObject.localToGlobal(Offset.zero);
+      final offset =
+          position.dy - MediaQuery.of(context).padding.top - kToolbarHeight;
+
       _scrollController.animateTo(
-        _scrollController.offset + position.dy - 128,
+        offset.clamp(0, _scrollController.position.maxScrollExtent),
         duration: const Duration(milliseconds: 500),
         curve: Curves.easeInOut,
       );
@@ -250,6 +259,15 @@ class _HomepageState extends State<Homepage> {
       // You might want to show an error message to the user here
       if (!mounted) return;
       showErrorMessage('', context);
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Reset scroll position when returning to homepage
+    if (_scrollController.hasClients) {
+      _scrollController.jumpTo(0);
     }
   }
 

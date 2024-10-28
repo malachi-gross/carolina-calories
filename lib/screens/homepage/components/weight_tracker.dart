@@ -401,7 +401,7 @@ class _WeightTrackerState extends State<WeightTracker> {
               padding: const EdgeInsets.all(24),
               child: _isLoading
                   ? const Center(child: CircularProgressIndicator())
-                  : filteredEntries.isEmpty
+                  : filteredEntries.length < 2
                       ? Center(
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -413,7 +413,7 @@ class _WeightTrackerState extends State<WeightTracker> {
                               ),
                               const SizedBox(height: 16),
                               Text(
-                                'No weight data available',
+                                'Not enough data available',
                                 style: TextStyle(
                                   color: Theme.of(context).colorScheme.outline,
                                   fontSize: 16,
