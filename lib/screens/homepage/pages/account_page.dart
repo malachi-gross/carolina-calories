@@ -116,7 +116,6 @@ class _AccountPageState extends State<AccountPage> {
           _gender = userData['gender'] ?? 'Male';
           _activityLevel = userData['activityLevel'] ?? 'Sedentary';
           _goal = userData['goal'] ?? 'Maintain Weight';
-          _manualGoals = userData['manualGoals'] ?? false;
 
           // Load flattened nutrition targets
           _caloriesController.text =
@@ -263,7 +262,6 @@ class _AccountPageState extends State<AccountPage> {
           'gender': _gender,
           'activityLevel': _activityLevel,
           'goal': _goal,
-          'manualGoals': _manualGoals,
           'nutritionTargets': nutritionTargets,
           'updatedAt': FieldValue.serverTimestamp(),
         });
