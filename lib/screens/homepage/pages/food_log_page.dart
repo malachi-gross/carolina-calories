@@ -303,8 +303,7 @@ class _FoodLogState extends State<FoodLog> {
                   child: _buildNutrientIndicator(
                     'Protein',
                     _dailyLog?.totalProtein ?? 0,
-                    widget.nutritionTargets?['macros']?['protein'].toDouble() ??
-                        50,
+                    widget.nutritionTargets?['protein'].toDouble() ?? 50,
                     AppTheme.protein,
                   ),
                 ),
@@ -313,8 +312,7 @@ class _FoodLogState extends State<FoodLog> {
                   child: _buildNutrientIndicator(
                     'Carbs',
                     _dailyLog?.totalCarbs ?? 0,
-                    widget.nutritionTargets?['macros']?['carbs'].toDouble() ??
-                        250,
+                    widget.nutritionTargets?['carbs'].toDouble() ?? 250,
                     AppTheme.carbs,
                   ),
                 ),
@@ -323,7 +321,7 @@ class _FoodLogState extends State<FoodLog> {
                   child: _buildNutrientIndicator(
                     'Fat',
                     _dailyLog?.totalFat ?? 0,
-                    widget.nutritionTargets?['macros']?['fat'].toDouble() ?? 70,
+                    widget.nutritionTargets?['fat'].toDouble() ?? 70,
                     AppTheme.fats,
                   ),
                 ),
@@ -429,9 +427,7 @@ class _FoodLogState extends State<FoodLog> {
                     child: _buildMacroIndicator(
                       'Protein',
                       entry.protein * count,
-                      widget.nutritionTargets?['macros']?['protein']
-                              .toDouble() ??
-                          50,
+                      widget.nutritionTargets?['protein'].toDouble() ?? 50,
                       AppTheme.protein,
                     ),
                   ),
@@ -440,8 +436,7 @@ class _FoodLogState extends State<FoodLog> {
                     child: _buildMacroIndicator(
                       'Carbs',
                       entry.carbs * count,
-                      widget.nutritionTargets?['macros']?['carbs'].toDouble() ??
-                          250,
+                      widget.nutritionTargets?['carbs'].toDouble() ?? 250,
                       AppTheme.carbs,
                     ),
                   ),
@@ -450,8 +445,7 @@ class _FoodLogState extends State<FoodLog> {
                     child: _buildMacroIndicator(
                       'Fat',
                       entry.fat * count,
-                      widget.nutritionTargets?['macros']?['fat'].toDouble() ??
-                          70,
+                      widget.nutritionTargets?['fat'].toDouble() ?? 70,
                       AppTheme.fats,
                     ),
                   ),
@@ -473,8 +467,7 @@ class _FoodLogState extends State<FoodLog> {
                     child: _buildNutrientDetail(
                       'Cholesterol',
                       entry.cholesterol * count,
-                      widget.nutritionTargets?['macros']['cholesterol']
-                              ?.toDouble() ??
+                      widget.nutritionTargets?['cholesterol']?.toDouble() ??
                           300,
                       'mg',
                       Icons.monitor_heart_outlined,
@@ -485,8 +478,7 @@ class _FoodLogState extends State<FoodLog> {
                     child: _buildNutrientDetail(
                       'Fiber',
                       entry.fiber * count,
-                      widget.nutritionTargets?['macros']['fiber']?.toDouble() ??
-                          25,
+                      widget.nutritionTargets?['fiber']?.toDouble() ?? 25,
                       'g',
                       Icons.grass_outlined,
                       Colors.green,
@@ -496,8 +488,7 @@ class _FoodLogState extends State<FoodLog> {
                     child: _buildNutrientDetail(
                       'Sugar',
                       entry.sugar * count,
-                      widget.nutritionTargets?['macros']['sugar']?.toDouble() ??
-                          25,
+                      widget.nutritionTargets?['sugar']?.toDouble() ?? 25,
                       'g',
                       Icons.cookie_outlined,
                       Colors.pink,
@@ -521,9 +512,7 @@ class _FoodLogState extends State<FoodLog> {
                     child: _buildNutrientDetail(
                       'Calcium',
                       entry.calcium * count,
-                      widget.nutritionTargets?['micros']['calcium']
-                              ?.toDouble() ??
-                          1000,
+                      widget.nutritionTargets?['calcium']?.toDouble() ?? 1000,
                       'mg',
                       Icons.bubble_chart_outlined,
                       Colors.blue[300]!,
@@ -533,8 +522,7 @@ class _FoodLogState extends State<FoodLog> {
                     child: _buildNutrientDetail(
                       'Iron',
                       entry.iron * count,
-                      widget.nutritionTargets?['micros']['iron']?.toDouble() ??
-                          18,
+                      widget.nutritionTargets?['iron']?.toDouble() ?? 18,
                       'mg',
                       Icons.fitness_center_outlined,
                       Colors.brown,
@@ -544,9 +532,7 @@ class _FoodLogState extends State<FoodLog> {
                     child: _buildNutrientDetail(
                       'Potassium',
                       entry.potassium * count,
-                      widget.nutritionTargets?['micros']['potassium']
-                              ?.toDouble() ??
-                          3500,
+                      widget.nutritionTargets?['potassium']?.toDouble() ?? 3500,
                       'mg',
                       Icons.bolt_outlined,
                       Colors.purple,
@@ -561,9 +547,7 @@ class _FoodLogState extends State<FoodLog> {
                     child: _buildNutrientDetail(
                       'Vitamin D',
                       entry.vitaminD * count,
-                      widget.nutritionTargets?['micros']['vitaminD']
-                              ?.toDouble() ??
-                          20,
+                      widget.nutritionTargets?['vitaminD']?.toDouble() ?? 20,
                       'mcg',
                       Icons.wb_sunny_outlined,
                       Colors.orange,
@@ -573,9 +557,7 @@ class _FoodLogState extends State<FoodLog> {
                     child: _buildNutrientDetail(
                       'Sodium',
                       entry.sodium * count,
-                      widget.nutritionTargets?['micros']['sodium']
-                              ?.toDouble() ??
-                          2300,
+                      widget.nutritionTargets?['sodium']?.toDouble() ?? 2300,
                       'mg',
                       Icons.water_drop_outlined,
                       Colors.blue,

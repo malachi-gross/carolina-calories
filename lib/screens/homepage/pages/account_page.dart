@@ -107,8 +107,6 @@ class _AccountPageState extends State<AccountPage> {
       final userData = userDoc.data();
       if (userData != null) {
         final nutritionTargets = userData['nutritionTargets'] ?? {};
-        final macros = nutritionTargets['macros'] ?? {};
-        final micros = nutritionTargets['micros'] ?? {};
 
         setState(() {
           _nameController.text = userData['name'] ?? '';
@@ -120,18 +118,22 @@ class _AccountPageState extends State<AccountPage> {
           _goal = userData['goal'] ?? 'Maintain Weight';
           _manualGoals = userData['manualGoals'] ?? false;
 
-          // Load nutrition targets
+          // Load flattened nutrition targets
           _caloriesController.text =
               nutritionTargets['calories']?.toString() ?? '';
-          _proteinController.text = macros['protein']?.toString() ?? '';
-          _carbsController.text = macros['carbs']?.toString() ?? '';
-          _fatController.text = macros['fat']?.toString() ?? '';
-          _fiberController.text = macros['fiber']?.toString() ?? '';
-          _calciumController.text = micros['calcium']?.toString() ?? '';
-          _ironController.text = micros['iron']?.toString() ?? '';
-          _potassiumController.text = micros['potassium']?.toString() ?? '';
-          _vitaminDController.text = micros['vitaminD']?.toString() ?? '';
-          _sodiumController.text = micros['sodium']?.toString() ?? '';
+          _proteinController.text =
+              nutritionTargets['protein']?.toString() ?? '';
+          _carbsController.text = nutritionTargets['carbs']?.toString() ?? '';
+          _fatController.text = nutritionTargets['fat']?.toString() ?? '';
+          _fiberController.text = nutritionTargets['fiber']?.toString() ?? '';
+          _calciumController.text =
+              nutritionTargets['calcium']?.toString() ?? '';
+          _ironController.text = nutritionTargets['iron']?.toString() ?? '';
+          _potassiumController.text =
+              nutritionTargets['potassium']?.toString() ?? '';
+          _vitaminDController.text =
+              nutritionTargets['vitaminD']?.toString() ?? '';
+          _sodiumController.text = nutritionTargets['sodium']?.toString() ?? '';
 
           _isLoading = false;
         });
@@ -149,24 +151,20 @@ class _AccountPageState extends State<AccountPage> {
         Map<String, dynamic> nutritionTargets;
 
         if (_manualGoals) {
-          // Use manually entered values
+          // Use manually entered values in flattened structure
           nutritionTargets = {
             'calories': int.parse(_caloriesController.text),
-            'macros': {
-              'protein': int.parse(_proteinController.text),
-              'carbs': int.parse(_carbsController.text),
-              'fat': int.parse(_fatController.text),
-              'fiber': int.parse(_fiberController.text),
-              'sugar': (int.parse(_carbsController.text) * 0.1).round(),
-              'cholesterol': 300,
-            },
-            'micros': {
-              'calcium': int.parse(_calciumController.text),
-              'iron': int.parse(_ironController.text),
-              'potassium': int.parse(_potassiumController.text),
-              'vitaminD': int.parse(_vitaminDController.text),
-              'sodium': int.parse(_sodiumController.text),
-            },
+            'protein': int.parse(_proteinController.text),
+            'carbs': int.parse(_carbsController.text),
+            'fat': int.parse(_fatController.text),
+            'fiber': int.parse(_fiberController.text),
+            'calcium': int.parse(_calciumController.text),
+            'iron': int.parse(_ironController.text),
+            'potassium': int.parse(_potassiumController.text),
+            'vitaminD': int.parse(_vitaminDController.text),
+            'sodium': int.parse(_sodiumController.text),
+            'sugar': (int.parse(_carbsController.text) * 0.1).round(),
+            'cholesterol': 300,
           };
         } else {
           // Calculate targets automatically
@@ -216,18 +214,44 @@ class _AccountPageState extends State<AccountPage> {
               targetCalories = maintenanceCalories;
           }
 
-          Map<String, dynamic> macros =
-              _calculateMacroTargets(targetCalories, weight);
-          Map<String, dynamic> micros = _calculateMicroTargets(age);
+          // Calculate all targets in a flattened structure
+          double proteinGoal = weight * 0.8;
+          double fatGoal = (targetCalories * 0.25) / 9;
+          double carbGoal =
+              (targetCalories - (proteinGoal * 4) - (fatGoal * 9)) / 4;
+
+          double fiberGoal = 25.0;
+          if (_gender == 'Male' && age <= 50) {
+            fiberGoal = 38.0;
+          } else if (_gender == 'Male') {
+            fiberGoal = 30.0;
+          } else if (_gender == 'Female' && age <= 50) {
+            fiberGoal = 25.0;
+          } else {
+            fiberGoal = 21.0;
+          }
+
+          double calciumGoal = age <= 50 ? 1000 : 1200;
+          double ironGoal = (_gender == 'Female' && age <= 50) ? 18 : 8;
+          double vitaminDGoal = age <= 70 ? 600 : 800;
 
           nutritionTargets = {
             'calories': targetCalories.round(),
-            'macros': macros,
-            'micros': micros,
+            'protein': proteinGoal.round(),
+            'carbs': carbGoal.round(),
+            'fat': fatGoal.round(),
+            'fiber': fiberGoal.round(),
+            'sugar': (carbGoal * 0.1).round(),
+            'cholesterol': 300,
+            'calcium': calciumGoal.round(),
+            'iron': ironGoal.round(),
+            'potassium': 3500,
+            'vitaminD': vitaminDGoal.round(),
+            'sodium': 2300,
           };
         }
 
-        // Save to Firestore
+        // Save to Firestore with flattened structure
         await _firestore
             .collection('users')
             .doc(_auth.currentUser!.uid)
@@ -255,47 +279,6 @@ class _AccountPageState extends State<AccountPage> {
         }
       }
     }
-  }
-
-  Map<String, dynamic> _calculateMacroTargets(
-      double targetCalories, double weight) {
-    double proteinGoal = weight * 0.8;
-    double fatGoal = (targetCalories * 0.25) / 9;
-    double carbGoal = (targetCalories - (proteinGoal * 4) - (fatGoal * 9)) / 4;
-
-    double fiberGoal = 25.0;
-    if (_gender == 'Male' && int.parse(_ageController.text) <= 50) {
-      fiberGoal = 38.0;
-    } else if (_gender == 'Male') {
-      fiberGoal = 30.0;
-    } else if (_gender == 'Female' && int.parse(_ageController.text) <= 50) {
-      fiberGoal = 25.0;
-    } else {
-      fiberGoal = 21.0;
-    }
-
-    return {
-      'protein': proteinGoal.round(),
-      'carbs': carbGoal.round(),
-      'fat': fatGoal.round(),
-      'cholesterol': 300,
-      'fiber': fiberGoal.round(),
-      'sugar': (carbGoal * 0.1).round(),
-    };
-  }
-
-  Map<String, dynamic> _calculateMicroTargets(int age) {
-    double calciumGoal = age <= 50 ? 1000 : 1200;
-    double ironGoal = (_gender == 'Female' && age <= 50) ? 18 : 8;
-    double vitaminDGoal = age <= 70 ? 600 : 800;
-
-    return {
-      'calcium': calciumGoal.round(),
-      'iron': ironGoal.round(),
-      'potassium': 3500,
-      'vitaminD': vitaminDGoal.round(),
-      'sodium': 2300,
-    };
   }
 
   void _updateCalculatedGoals() {
@@ -351,21 +334,38 @@ class _AccountPageState extends State<AccountPage> {
           targetCalories = maintenanceCalories;
       }
 
-      Map<String, dynamic> macros =
-          _calculateMacroTargets(targetCalories, weight);
-      Map<String, dynamic> micros = _calculateMicroTargets(age);
+      // Calculate all nutrition targets
+      double proteinGoal = weight * 0.8;
+      double fatGoal = (targetCalories * 0.25) / 9;
+      double carbGoal =
+          (targetCalories - (proteinGoal * 4) - (fatGoal * 9)) / 4;
+
+      double fiberGoal = 25.0;
+      if (_gender == 'Male' && age <= 50) {
+        fiberGoal = 38.0;
+      } else if (_gender == 'Male') {
+        fiberGoal = 30.0;
+      } else if (_gender == 'Female' && age <= 50) {
+        fiberGoal = 25.0;
+      } else {
+        fiberGoal = 21.0;
+      }
+
+      double calciumGoal = age <= 50 ? 1000 : 1200;
+      double ironGoal = (_gender == 'Female' && age <= 50) ? 18 : 8;
+      double vitaminDGoal = age <= 70 ? 600 : 800;
 
       setState(() {
         _caloriesController.text = targetCalories.round().toString();
-        _proteinController.text = macros['protein'].toString();
-        _carbsController.text = macros['carbs'].toString();
-        _fatController.text = macros['fat'].toString();
-        _fiberController.text = macros['fiber'].toString();
-        _calciumController.text = micros['calcium'].toString();
-        _ironController.text = micros['iron'].toString();
-        _potassiumController.text = micros['potassium'].toString();
-        _vitaminDController.text = micros['vitaminD'].toString();
-        _sodiumController.text = micros['sodium'].toString();
+        _proteinController.text = proteinGoal.round().toString();
+        _carbsController.text = carbGoal.round().toString();
+        _fatController.text = fatGoal.round().toString();
+        _fiberController.text = fiberGoal.round().toString();
+        _calciumController.text = calciumGoal.round().toString();
+        _ironController.text = ironGoal.round().toString();
+        _potassiumController.text = '3500';
+        _vitaminDController.text = vitaminDGoal.round().toString();
+        _sodiumController.text = '2300';
       });
     }
   }

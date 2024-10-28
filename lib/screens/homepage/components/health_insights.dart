@@ -406,7 +406,7 @@ class HealthInsights extends StatelessWidget {
     if (values.isEmpty) return "No recent protein data";
 
     final avgProtein = _calculateAverageProtein();
-    final target = nutritionTargets?['macros']?['protein'] ?? 50;
+    final target = nutritionTargets?['protein'] ?? 50;
     final percentOfGoal = (avgProtein / target * 100).round();
 
     if (percentOfGoal >= 100) {
@@ -422,7 +422,7 @@ class HealthInsights extends StatelessWidget {
     if (weeklyLogs.isEmpty) return "No recent nutrient data";
 
     final today = weeklyLogs[0];
-    final targets = nutritionTargets?['micros'];
+    final targets = nutritionTargets;
     if (targets == null) return "Nutrient targets not set";
 
     Map<String, double> nutrientProgress = {

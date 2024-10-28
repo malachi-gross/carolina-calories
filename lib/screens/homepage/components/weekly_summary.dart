@@ -44,26 +44,19 @@ class _WeeklySummaryState extends State<WeeklySummary> {
     super.initState();
     recommendedValues = {
       'totalCalories': widget.nutritionTargets?['calories'].toDouble() ?? 2000,
-      'totalProtein':
-          widget.nutritionTargets?['macros']['protein'].toDouble() ?? 50,
-      'totalCarbs':
-          widget.nutritionTargets?['macros']['carbs'].toDouble() ?? 275,
-      'totalFat': widget.nutritionTargets?['macros']['fat'].toDouble() ?? 60,
+      'totalProtein': widget.nutritionTargets?['protein'].toDouble() ?? 50,
+      'totalCarbs': widget.nutritionTargets?['carbs'].toDouble() ?? 275,
+      'totalFat': widget.nutritionTargets?['fat'].toDouble() ?? 60,
       'totalCholesterol':
-          widget.nutritionTargets?['macros']['cholesterol'].toDouble() ?? 60,
-      'totalFiber':
-          widget.nutritionTargets?['macros']['fiber'].toDouble() ?? 28,
-      'totalSugar':
-          widget.nutritionTargets?['macros']['sugar'].toDouble() ?? 50,
-      'totalCalcium':
-          widget.nutritionTargets?['micros']['calcium'].toDouble() ?? 1000,
-      'totalIron': widget.nutritionTargets?['micros']['iron'].toDouble() ?? 18,
+          widget.nutritionTargets?['cholesterol'].toDouble() ?? 60,
+      'totalFiber': widget.nutritionTargets?['fiber'].toDouble() ?? 28,
+      'totalSugar': widget.nutritionTargets?['sugar'].toDouble() ?? 50,
+      'totalCalcium': widget.nutritionTargets?['calcium'].toDouble() ?? 1000,
+      'totalIron': widget.nutritionTargets?['iron'].toDouble() ?? 18,
       'totalPotassium':
-          widget.nutritionTargets?['micros']['potassium'].toDouble() ?? 3500,
-      'totalVitaminD':
-          widget.nutritionTargets?['micros']['vitaminD'].toDouble() ?? 600,
-      'totalSodium':
-          widget.nutritionTargets?['micros']['sodium'].toDouble() ?? 2300,
+          widget.nutritionTargets?['potassium'].toDouble() ?? 3500,
+      'totalVitaminD': widget.nutritionTargets?['vitaminD'].toDouble() ?? 600,
+      'totalSodium': widget.nutritionTargets?['sodium'].toDouble() ?? 2300,
     };
   }
 

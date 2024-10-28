@@ -267,37 +267,37 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
     // Map nutrient names to their corresponding keys in nutritionTargets
     switch (nutrient) {
       case 'Total Fat':
-        target = widget.nutritionTargets?['macros']?['fat']?.toDouble();
+        target = widget.nutritionTargets?['fat']?.toDouble();
         break;
       case 'Protein':
-        target = widget.nutritionTargets?['macros']?['protein']?.toDouble();
+        target = widget.nutritionTargets?['protein']?.toDouble();
         break;
       case 'Total Carbohydrate':
-        target = widget.nutritionTargets?['macros']?['carbs']?.toDouble();
+        target = widget.nutritionTargets?['carbs']?.toDouble();
         break;
       case 'Cholesterol':
-        target = widget.nutritionTargets?['macros']?['cholesterol']?.toDouble();
+        target = widget.nutritionTargets?['cholesterol']?.toDouble();
         break;
       case 'Sodium':
-        target = widget.nutritionTargets?['micros']?['sodium']?.toDouble();
+        target = widget.nutritionTargets?['sodium']?.toDouble();
         break;
       case 'Dietary Fiber':
-        target = widget.nutritionTargets?['macros']?['fiber']?.toDouble();
+        target = widget.nutritionTargets?['fiber']?.toDouble();
         break;
       case 'Sugars':
-        target = widget.nutritionTargets?['macros']?['sugar']?.toDouble();
+        target = widget.nutritionTargets?['sugar']?.toDouble();
         break;
       case 'Calcium':
-        target = widget.nutritionTargets?['micros']?['calcium']?.toDouble();
+        target = widget.nutritionTargets?['calcium']?.toDouble();
         break;
       case 'Iron':
-        target = widget.nutritionTargets?['micros']?['iron']?.toDouble();
+        target = widget.nutritionTargets?['iron']?.toDouble();
         break;
       case 'Potassium':
-        target = widget.nutritionTargets?['micros']?['potassium']?.toDouble();
+        target = widget.nutritionTargets?['potassium']?.toDouble();
         break;
       case 'Vitamin D':
-        target = widget.nutritionTargets?['micros']?['vitaminD']?.toDouble();
+        target = widget.nutritionTargets?['vitaminD']?.toDouble();
         break;
     }
 

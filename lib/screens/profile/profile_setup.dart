@@ -501,18 +501,12 @@ class _ProfileSetupState extends State<ProfileSetup> {
             targetCalories = maintenanceCalories;
         }
 
-        // Calculate macronutrient goals
-        Map<String, dynamic> macros = _calculateMacroTargets(targetCalories);
-
-        // Calculate micronutrient goals
-        Map<String, dynamic> micros = _calculateMicroTargets();
-
-        // Prepare the complete nutrition targets
-        Map<String, dynamic> nutritionTargets = {
-          'calories': targetCalories.round(),
-          'macros': macros,
-          'micros': micros,
-        };
+        // Calculate all nutrition targets
+        Map<String, dynamic> nutritionTargets = _calculateNutritionTargets(
+          targetCalories: targetCalories,
+          weight: weight,
+          age: age,
+        );
 
         // Save to Firestore
         await _firestore.collection('users').doc(_auth.currentUser!.uid).set({
@@ -542,17 +536,22 @@ class _ProfileSetupState extends State<ProfileSetup> {
     }
   }
 
-  Map<String, dynamic> _calculateMacroTargets(double targetCalories) {
-    double weight = double.parse(_weightController.text);
-    double age = double.parse(_ageController.text);
+  Map<String, dynamic> _calculateNutritionTargets({
+    required double targetCalories,
+    required double weight,
+    required double age,
+  }) {
+    // Calculate protein (0.8g per pound of body weight)
+    double proteinGoal = weight * 0.8;
 
-    // Calculate macronutrient targets
-    double proteinGoal = weight * 0.8; // 0.8g per pound of body weight
-    double fatGoal = (targetCalories * 0.25) / 9; // 25% of calories from fat
+    // Calculate fat (25% of calories)
+    double fatGoal = (targetCalories * 0.25) / 9;
+
+    // Calculate carbs (remaining calories)
     double carbGoal = (targetCalories - (proteinGoal * 4) - (fatGoal * 9)) / 4;
 
-    // Calculate additional macro components
-    double fiberGoal = 25.0; // Base recommendation
+    // Calculate fiber based on age and gender
+    double fiberGoal;
     if (_gender == 'Male' && age <= 50) {
       fiberGoal = 38.0;
     } else if (_gender == 'Male') {
@@ -563,52 +562,29 @@ class _ProfileSetupState extends State<ProfileSetup> {
       fiberGoal = 21.0;
     }
 
+    // Calculate calcium based on age
+    double calciumGoal = age <= 50 ? 1000 : 1200;
+
+    // Calculate iron based on gender and age
+    double ironGoal = (_gender == 'Female' && age <= 50) ? 18 : 8;
+
+    // Calculate vitamin D based on age
+    double vitaminDGoal = age <= 70 ? 600 : 800;
+
+    // Return flattened nutrition targets
     return {
+      'calories': targetCalories.round(),
       'protein': proteinGoal.round(),
       'carbs': carbGoal.round(),
       'fat': fatGoal.round(),
-      'cholesterol': 300, // mg per day
+      'cholesterol': 300,
       'fiber': fiberGoal.round(),
-      'sugar': (carbGoal * 0.1)
-          .round(), // Limiting added sugars to 10% of carb intake
-    };
-  }
-
-  Map<String, dynamic> _calculateMicroTargets() {
-    double age = double.parse(_ageController.text);
-    // Calculate micronutrient targets based on age and gender
-    // These are based on general RDA (Recommended Dietary Allowances)
-    double calciumGoal;
-    double ironGoal;
-    double vitaminDGoal;
-
-    // Calcium requirements (mg)
-    if (age <= 50) {
-      calciumGoal = 1000;
-    } else {
-      calciumGoal = 1200;
-    }
-
-    // Iron requirements (mg)
-    if (_gender == 'Female' && age <= 50) {
-      ironGoal = 18;
-    } else {
-      ironGoal = 8;
-    }
-
-    // Vitamin D requirements (IU)
-    if (age <= 70) {
-      vitaminDGoal = 600;
-    } else {
-      vitaminDGoal = 800;
-    }
-
-    return {
-      'calcium': calciumGoal.round(), // mg
-      'iron': ironGoal.round(), // mg
-      'potassium': 3500, // mg
-      'vitaminD': vitaminDGoal.round(), // IU
-      'sodium': 2300, // mg (upper limit)
+      'sugar': (carbGoal * 0.1).round(),
+      'calcium': calciumGoal.round(),
+      'iron': ironGoal.round(),
+      'potassium': 3500,
+      'vitaminD': vitaminDGoal.round(),
+      'sodium': 2300,
     };
   }
 }
