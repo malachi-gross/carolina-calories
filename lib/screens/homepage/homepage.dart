@@ -301,10 +301,9 @@ class _HomepageState extends State<Homepage> {
           ),
           IconButton(
             icon: const Icon(Icons.add),
-            onPressed: () => context.push(
-              '/select-area',
-              extra: _nutritionTargets,
-            ),
+            onPressed: () {
+              context.push('/select-area', extra: _nutritionTargets);
+            },
           ),
         ],
       ),
