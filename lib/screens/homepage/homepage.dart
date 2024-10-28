@@ -285,7 +285,7 @@ class _HomepageState extends State<Homepage> {
       appBar: AppBar(
         foregroundColor: Colors.white,
         title: const Text('Carolina Calories'),
-        backgroundColor: const Color(0xFF4B9CD3),
+        backgroundColor: AppTheme.carolinaBlue,
         leading: IconButton(
           icon: const Icon(Icons.history),
           onPressed: () {
