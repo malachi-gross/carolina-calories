@@ -1,0 +1,210 @@
+import 'package:flutter/material.dart';
+
+class NutrientIndicator extends StatelessWidget {
+  final String label;
+  final double value;
+  final double maxValue;
+  final Color color;
+
+  const NutrientIndicator({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.maxValue,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final percentage = (value / maxValue * 100).clamp(0.0, double.infinity);
+    final isOverLimit = value > maxValue;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              label,
+              style: const TextStyle(fontSize: 12, color: Colors.grey),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  '${value.toStringAsFixed(1)}g',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: isOverLimit ? Colors.red : null,
+                  ),
+                ),
+                Text(
+                  '${percentage.toStringAsFixed(1)}%',
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: isOverLimit ? Colors.red : Colors.grey[600],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Stack(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: (value / maxValue).clamp(0.0, 1.0),
+                backgroundColor: color.withOpacity(0.2),
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  isOverLimit ? Colors.red : color,
+                ),
+                minHeight: 8,
+              ),
+            ),
+            if (isOverLimit)
+              Positioned(
+                right: 0,
+                top: 0,
+                bottom: 0,
+                child: Container(
+                  width: 2,
+                  color: Colors.red,
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class MacroIndicator extends StatelessWidget {
+  final String label;
+  final double value;
+  final double maxValue;
+  final Color color;
+
+  const MacroIndicator({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.maxValue,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final percentage = (value / maxValue * 100).clamp(0.0, double.infinity);
+    final isOverLimit = value > maxValue;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+        ),
+        const SizedBox(height: 4),
+        Stack(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: (value / maxValue).clamp(0.0, 1.0),
+                backgroundColor: color.withOpacity(0.2),
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  isOverLimit ? Colors.red : color,
+                ),
+                minHeight: 8,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 2),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              '${value.toStringAsFixed(1)}g',
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+                color: isOverLimit ? Colors.red : null,
+              ),
+            ),
+            Text(
+              '${percentage.toStringAsFixed(0)}%',
+              style: TextStyle(
+                fontSize: 10,
+                color: isOverLimit ? Colors.red : Colors.grey[600],
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class NutrientDetail extends StatelessWidget {
+  final String label;
+  final double value;
+  final double target;
+  final String unit;
+  final IconData icon;
+  final Color color;
+
+  const NutrientDetail({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.target,
+    required this.unit,
+    required this.icon,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final percentage = (value / target * 100).clamp(0.0, double.infinity);
+    final isOverLimit = value > target;
+
+    return Column(
+      children: [
+        Icon(
+          icon,
+          color: isOverLimit ? Colors.red : color,
+          size: 20,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          '$value$unit',
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.bold,
+            color: isOverLimit ? Colors.red : null,
+          ),
+        ),
+        Text(
+          '${percentage.toStringAsFixed(0)}%',
+          style: TextStyle(
+            fontSize: 10,
+            color: isOverLimit ? Colors.red : Colors.grey[600],
+          ),
+        ),
+      ],
+    );
+  }
+}

@@ -3,7 +3,7 @@ import 'package:carolina_calories/screens/authentication/email_verification.dart
 import 'package:carolina_calories/screens/homepage/homepage.dart';
 import 'package:carolina_calories/screens/homepage/pages/account_page.dart';
 import 'package:carolina_calories/screens/homepage/pages/favorites_page.dart';
-import 'package:carolina_calories/screens/homepage/pages/food_log_page.dart';
+import 'package:carolina_calories/screens/homepage/pages/food_log/food_log_page.dart';
 import 'package:carolina_calories/screens/homepage/pages/meal_pages/external/external_menu.dart';
 import 'package:carolina_calories/screens/homepage/pages/meal_pages/external/external_nutrition_info.dart';
 import 'package:carolina_calories/screens/homepage/pages/meal_pages/internal/carolina_menu.dart';
