@@ -26,6 +26,12 @@ class _ManualEntryState extends State<ManualEntry> {
   final TextEditingController _foodItemController = TextEditingController();
   final Map<String, TextEditingController> _controllers = {};
   final ScrollController _scrollController = ScrollController();
+  final Map<String, bool> _isPercentageMode = {
+    'iron': false,
+    'calcium': false,
+    'vitaminD': false,
+    'potassium': false,
+  };
   bool _isAnalyzing = false;
 
   // Initialize Gemini
@@ -65,6 +71,19 @@ class _ManualEntryState extends State<ManualEntry> {
       controller.dispose();
     }
     super.dispose();
+  }
+
+  // Convert percentage to absolute value
+  double _percentageToAbsolute(String nutrient, String percentageValue) {
+    final percentage = double.tryParse(percentageValue) ?? 0;
+    // Daily values based on FDA guidelines
+    final dailyValues = {
+      'iron': 18, // mg
+      'calcium': 1300, // mg
+      'vitaminD': 20, // mcg
+      'potassium': 4700, // mg
+    };
+    return (percentage * dailyValues[nutrient]!) / 100;
   }
 
   Future<void> _analyzeNutritionLabel() async {
@@ -127,7 +146,7 @@ class _ManualEntryState extends State<ManualEntry> {
       });
     } catch (e) {
       if (!mounted) return;
-      showErrorMessage('', context);
+      showErrorMessage('Error analyzing nutrition label', context);
     } finally {
       setState(() => _isAnalyzing = false);
     }
@@ -148,6 +167,8 @@ class _ManualEntryState extends State<ManualEntry> {
         decoration: InputDecoration(
           labelText: label,
           suffixText: suffix,
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           prefixIcon: icon != null
               ? Icon(icon, color: AppTheme.carolinaBlue.withOpacity(0.7))
               : null,
@@ -181,6 +202,112 @@ class _ManualEntryState extends State<ManualEntry> {
           return null;
         },
       ),
+    );
+  }
+
+  Widget _buildNutrientField(String label, String fieldName,
+      {String? suffix, bool canBePercentage = false}) {
+    if (!canBePercentage) {
+      return _buildTextField(label, _controllers[fieldName]!,
+          required: false, suffix: suffix);
+    }
+
+    return TextFormField(
+      controller: _controllers[fieldName]!,
+      keyboardType: TextInputType.number,
+      inputFormatters: [
+        FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
+      ],
+      style: const TextStyle(fontSize: 16),
+      decoration: InputDecoration(
+        labelText: label,
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: Colors.grey.shade300),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: Colors.grey.shade300),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppTheme.carolinaBlue, width: 2),
+        ),
+        filled: true,
+        fillColor: Colors.white,
+        labelStyle: TextStyle(color: Colors.grey.shade600),
+        floatingLabelStyle: const TextStyle(color: AppTheme.carolinaBlue),
+        suffixIcon: Container(
+          margin: const EdgeInsets.all(8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                _isPercentageMode[fieldName]! ? '' : suffix ?? '',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey.shade600,
+                ),
+              ),
+              const SizedBox(width: 4),
+              InkWell(
+                onTap: () {
+                  setState(() {
+                    _isPercentageMode[fieldName] =
+                        !_isPercentageMode[fieldName]!;
+                    if (_controllers[fieldName]!.text.isNotEmpty) {
+                      if (_isPercentageMode[fieldName]!) {
+                        final dailyValues = {
+                          'iron': 18,
+                          'calcium': 1300,
+                          'vitaminD': 20,
+                          'potassium': 4700,
+                        };
+                        final absolute =
+                            double.tryParse(_controllers[fieldName]!.text) ?? 0;
+                        final percentage =
+                            (absolute / dailyValues[fieldName]!) * 100;
+                        _controllers[fieldName]!.text =
+                            percentage.toStringAsFixed(1);
+                      } else {
+                        final absolute = _percentageToAbsolute(
+                            fieldName, _controllers[fieldName]!.text);
+                        _controllers[fieldName]!.text =
+                            absolute.toStringAsFixed(1);
+                      }
+                    }
+                  });
+                },
+                child: Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: AppTheme.carolinaBlue.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Icon(
+                    _isPercentageMode[fieldName]!
+                        ? Icons.percent
+                        : Icons.straighten,
+                    color: AppTheme.carolinaBlue,
+                    size: 16,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+            ],
+          ),
+        ),
+      ),
+      validator: (value) {
+        if (value != null && value.isNotEmpty) {
+          if (double.tryParse(value) == null) {
+            return 'Please enter a valid number';
+          }
+        }
+        return null;
+      },
     );
   }
 
@@ -222,10 +349,19 @@ class _ManualEntryState extends State<ManualEntry> {
         cholesterol: double.tryParse(_controllers['cholesterol']!.text) ?? 0,
         fiber: double.tryParse(_controllers['fiber']!.text) ?? 0,
         sugar: double.tryParse(_controllers['sugar']!.text) ?? 0,
-        calcium: double.tryParse(_controllers['calcium']!.text) ?? 0,
-        iron: double.tryParse(_controllers['iron']!.text) ?? 0,
-        potassium: double.tryParse(_controllers['potassium']!.text) ?? 0,
-        vitaminD: double.tryParse(_controllers['vitaminD']!.text) ?? 0,
+        calcium: _isPercentageMode['calcium']!
+            ? _percentageToAbsolute('calcium', _controllers['calcium']!.text)
+            : (double.tryParse(_controllers['calcium']!.text) ?? 0),
+        iron: _isPercentageMode['iron']!
+            ? _percentageToAbsolute('iron', _controllers['iron']!.text)
+            : (double.tryParse(_controllers['iron']!.text) ?? 0),
+        potassium: _isPercentageMode['potassium']!
+            ? _percentageToAbsolute(
+                'potassium', _controllers['potassium']!.text)
+            : (double.tryParse(_controllers['potassium']!.text) ?? 0),
+        vitaminD: _isPercentageMode['vitaminD']!
+            ? _percentageToAbsolute('vitaminD', _controllers['vitaminD']!.text)
+            : (double.tryParse(_controllers['vitaminD']!.text) ?? 0),
         sodium: double.tryParse(_controllers['sodium']!.text) ?? 0,
       );
       context.pop(foodEntry);
@@ -380,47 +516,32 @@ class _ManualEntryState extends State<ManualEntry> {
                                     ],
                                   ),
                                   _buildSectionTitle('Micronutrients'),
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: _buildTextField(
-                                          'Calcium',
-                                          _controllers['calcium']!,
-                                          required: false,
-                                          suffix: 'mg',
-                                        ),
-                                      ),
-                                      const SizedBox(width: 16),
-                                      Expanded(
-                                        child: _buildTextField(
-                                          'Iron',
-                                          _controllers['iron']!,
-                                          required: false,
-                                          suffix: 'mg',
-                                        ),
-                                      ),
-                                    ],
+                                  _buildNutrientField(
+                                    'Calcium',
+                                    'calcium',
+                                    suffix: 'mg',
+                                    canBePercentage: true,
                                   ),
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: _buildTextField(
-                                          'Vitamin D',
-                                          _controllers['vitaminD']!,
-                                          required: false,
-                                          suffix: 'mcg',
-                                        ),
-                                      ),
-                                      const SizedBox(width: 16),
-                                      Expanded(
-                                        child: _buildTextField(
-                                          'Potassium',
-                                          _controllers['potassium']!,
-                                          required: false,
-                                          suffix: 'mg',
-                                        ),
-                                      ),
-                                    ],
+                                  const SizedBox(height: 16),
+                                  _buildNutrientField(
+                                    'Iron',
+                                    'iron',
+                                    suffix: 'mg',
+                                    canBePercentage: true,
+                                  ),
+                                  const SizedBox(height: 16),
+                                  _buildNutrientField(
+                                    'Vitamin D',
+                                    'vitaminD',
+                                    suffix: 'mcg',
+                                    canBePercentage: true,
+                                  ),
+                                  const SizedBox(height: 16),
+                                  _buildNutrientField(
+                                    'Potassium',
+                                    'potassium',
+                                    suffix: 'mg',
+                                    canBePercentage: true,
                                   ),
                                 ],
                               ),

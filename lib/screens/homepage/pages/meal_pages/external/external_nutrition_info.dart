@@ -384,8 +384,6 @@ class _ExternalNutritionInfoState extends State<ExternalNutritionInfo> {
               ),
             ),
             const Divider(height: 24),
-            _buildNutrientRow('Saturated Fat', widget.foodEntry.fat, 'g'),
-            _buildNutrientRow('Trans Fat', widget.foodEntry.fat, 'g'),
             _buildNutrientRow(
                 'Cholesterol', widget.foodEntry.cholesterol, 'mg'),
             _buildNutrientRow('Sodium', widget.foodEntry.sodium, 'mg'),
@@ -410,17 +408,28 @@ class _ExternalNutritionInfoState extends State<ExternalNutritionInfo> {
           children: [
             const Text(
               'Vitamins & Minerals',
-              style: TextStyle(
+              style: const TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
                 color: AppTheme.navyBlue,
               ),
             ),
             const Divider(height: 24),
-            _buildNutrientRow('Calcium', widget.foodEntry.calcium, 'mg'),
-            _buildNutrientRow('Iron', widget.foodEntry.iron, 'mg'),
-            _buildNutrientRow('Potassium', widget.foodEntry.potassium, 'mg'),
-            _buildNutrientRow('Vitamin D', widget.foodEntry.vitaminD, 'mcg'),
+            // TODO: Uncomment these lines after adding the fields to the FoodEntry model
+            // _buildNutrientRow('Calcium', widget.foodEntry.calcium, 'mg'),
+            // _buildNutrientRow('Iron', widget.foodEntry.iron, 'mg'),
+            // _buildNutrientRow('Potassium', widget.foodEntry.potassium, 'mg'),
+            // _buildNutrientRow('Vitamin D', widget.foodEntry.vitaminD, 'mcg'),
+            Center(
+              child: Text(
+                '\nComing Soon!\n',
+                style: TextStyle(
+                  fontSize: 20,
+                  color: Colors.grey[700],
+                  fontStyle: FontStyle.italic,
+                ),
+              ),
+            ),
           ],
         ),
       ),

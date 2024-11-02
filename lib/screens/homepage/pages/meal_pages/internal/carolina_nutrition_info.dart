@@ -486,8 +486,6 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
               ),
             ),
             const Divider(height: 24),
-            _buildNutrientRow('Saturated Fat'),
-            _buildNutrientRow('Trans Fat'),
             _buildNutrientRow('Cholesterol'),
             _buildNutrientRow('Sodium'),
             _buildNutrientRow('Dietary Fiber'),
