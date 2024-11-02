@@ -2,7 +2,7 @@
   "project_info": {
     "project_number": "287772689380",
     "project_id": "carolina-calories",
-    "storage_bucket": "carolina-calories.appspot.com"
+    "storage_bucket": "carolina-calories.firebasestorage.app"
   },
   "client": [
     {

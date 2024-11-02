@@ -54,7 +54,7 @@ class DefaultFirebaseOptions {
     appId: '1:287772689380:android:91a8fa9768e98b8ec3bdf1',
     messagingSenderId: '287772689380',
     projectId: 'carolina-calories',
-    storageBucket: 'carolina-calories.appspot.com',
+    storageBucket: 'carolina-calories.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
@@ -62,7 +62,7 @@ class DefaultFirebaseOptions {
     appId: '1:287772689380:ios:a11fc68bf1640c85c3bdf1',
     messagingSenderId: '287772689380',
     projectId: 'carolina-calories',
-    storageBucket: 'carolina-calories.appspot.com',
+    storageBucket: 'carolina-calories.firebasestorage.app',
     iosBundleId: 'com.carolinacalories',
   );
 
