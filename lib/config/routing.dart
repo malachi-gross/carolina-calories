@@ -18,6 +18,8 @@ import 'package:carolina_calories/screens/authentication/register.dart';
 import 'package:carolina_calories/screens/splash_screen.dart';
 import 'package:go_router/go_router.dart';
 
+import '../screens/authentication/reset_confirmation.dart';
+
 GoRouter createRouter() {
   return GoRouter(
     initialLocation: '/',
@@ -44,6 +46,13 @@ GoRouter createRouter() {
       GoRoute(
         path: '/forgot-password',
         builder: (context, state) => const ForgotPassword(),
+      ),
+      GoRoute(
+        path: '/reset-confirmation',
+        builder: (context, state) {
+          final String email = state.extra as String;
+          return ResetConfirmation(email: email);
+        },
       ),
       GoRoute(
         path: '/email-verification',

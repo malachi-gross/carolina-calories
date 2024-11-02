@@ -1,0 +1,161 @@
+import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../utils/void_methods/success_message.dart';
+import '../../config/app_theme.dart';
+import '../../utils/void_methods/error_message.dart';
+
+class ResetConfirmation extends StatefulWidget {
+  final String email;
+
+  const ResetConfirmation({super.key, required this.email});
+
+  @override
+  State<ResetConfirmation> createState() => _ResetConfirmationState();
+}
+
+class _ResetConfirmationState extends State<ResetConfirmation> {
+  String? email;
+  bool isResending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    email = widget.email;
+  }
+
+  Future<void> resendResetLink() async {
+    setState(() => isResending = true);
+    try {
+      await FirebaseAuth.instance.sendPasswordResetEmail(
+        email: widget.email.trim(),
+      );
+      if (!mounted) return;
+      showSuccessMessage('link-sent', context);
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      showErrorMessage(e.code, context);
+    } finally {
+      if (mounted) setState(() => isResending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          automaticallyImplyLeading: false,
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.close, color: AppTheme.carolinaBlue),
+              onPressed: () => context.go('/login'),
+            ),
+          ],
+        ),
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24.0),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: AppTheme.carolinaBlue.withOpacity(0.1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.mail_outline,
+                      size: 48,
+                      color: AppTheme.carolinaBlue,
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+                  const Text(
+                    'Check Your Email',
+                    style: TextStyle(
+                      fontSize: 32,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.carolinaBlue,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'We\'ve sent a password reset link to:',
+                    style: TextStyle(
+                      color: Colors.grey[700],
+                      fontSize: 16,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    widget.email,
+                    style: TextStyle(
+                      color: Colors.grey[900],
+                      fontSize: 18,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 40),
+                  ElevatedButton(
+                    onPressed: isResending ? null : resendResetLink,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.carolinaBlue,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: isResending
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 3,
+                              valueColor:
+                                  AlwaysStoppedAnimation<Color>(Colors.white),
+                            ),
+                          )
+                        : const Text(
+                            'Resend Link',
+                            style: TextStyle(fontSize: 18, color: Colors.white),
+                          ),
+                  ),
+                  const SizedBox(height: 16),
+                  OutlinedButton(
+                    onPressed: () => context.go('/login'),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      side: const BorderSide(color: AppTheme.carolinaBlue),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Text(
+                      'Back to Login',
+                      style: TextStyle(
+                        fontSize: 18,
+                        color: AppTheme.carolinaBlue,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

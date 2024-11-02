@@ -24,8 +24,7 @@ class _ForgotPasswordState extends State<ForgotPassword> {
       await FirebaseAuth.instance
           .sendPasswordResetEmail(email: emailController.text.trim());
       if (!mounted) return;
-      context.push('/passwordResetConfirmation',
-          extra: emailController.text.trim());
+      context.push('/reset-confirmation', extra: emailController.text.trim());
     } on FirebaseAuthException catch (e) {
       if (!context.mounted) return;
       showErrorMessage(e.code, context);
