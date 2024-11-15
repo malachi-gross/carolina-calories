@@ -518,12 +518,22 @@ class _ManualFavoriteCard extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: ListTile(
         contentPadding: const EdgeInsets.all(16),
-        title: Text(
-          favorite.foodItem,
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
+        title: Row(
+          children: [
+            Text(
+              favorite.foodItem,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(width: 8),
+            IconButton(
+              icon: const Icon(Icons.add_circle),
+              color: AppTheme.carolinaBlue,
+              onPressed: onAdd,
+            ),
+          ],
         ),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -565,11 +575,6 @@ class _ManualFavoriteCard extends StatelessWidget {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            IconButton(
-              icon: const Icon(Icons.add_circle),
-              color: AppTheme.carolinaBlue,
-              onPressed: onAdd,
-            ),
             IconButton(
               icon: const Icon(Icons.star),
               color: Colors.amber,
