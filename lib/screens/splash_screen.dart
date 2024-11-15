@@ -37,7 +37,7 @@ class _SplashScreenState extends State<SplashScreen> {
     if (isLoggedIn) {
       if (!context.mounted) return;
       if (accountSetup && accountVerified) {
-        context.go('/homepage', extra: {});
+        context.go('/homepage');
       } else if (accountSetup) {
         context.go('/email-verification');
       } else if (accountVerified) {
