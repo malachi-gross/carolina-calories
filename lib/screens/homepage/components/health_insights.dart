@@ -312,9 +312,9 @@ class HealthInsights extends StatelessWidget {
                       Text(
                         message,
                         style: TextStyle(
-                          fontSize: 14,
+                          fontSize: 12,
                           color: Colors.grey[800],
-                          height: 1.4,
+                          height: 1.5,
                         ),
                       ),
                     ],
