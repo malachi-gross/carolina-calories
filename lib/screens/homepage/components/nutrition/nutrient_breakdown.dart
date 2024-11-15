@@ -82,100 +82,107 @@ class NutrientBreakdown extends StatelessWidget {
             ),
             const SizedBox(height: 24),
 
-            // List of entries
+            // List of entries with Scrollbar
             Flexible(
-              child: ListView.separated(
-                shrinkWrap: true,
-                itemCount: sortedEntries.length,
-                separatorBuilder: (context, index) =>
-                    const SizedBox(height: 16),
-                itemBuilder: (context, index) {
-                  final entry = sortedEntries[index];
-                  final amount = getNutrientAmount(entry);
-                  final percentage =
-                      total > 0 ? (amount / total * 100).round() : 0;
+              child: Scrollbar(
+                thickness: 4,
+                radius: const Radius.circular(4),
+                thumbVisibility: true, // Always show scrollbar
+                child: ListView.separated(
+                  padding: const EdgeInsets.only(
+                      right: 16), // Add padding for scrollbar
+                  shrinkWrap: true,
+                  itemCount: sortedEntries.length,
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(height: 16),
+                  itemBuilder: (context, index) {
+                    final entry = sortedEntries[index];
+                    final amount = getNutrientAmount(entry);
+                    final percentage =
+                        total > 0 ? (amount / total * 100).round() : 0;
 
-                  if (amount <= 0) return const SizedBox.shrink();
+                    if (amount <= 0) return const SizedBox.shrink();
 
-                  return Container(
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade50,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                entry.foodItem,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 16,
+                    return Container(
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade50,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  entry.foodItem,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 16,
+                                  ),
                                 ),
                               ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: color.withOpacity(0.1),
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                child: Text(
+                                  '${amount.toStringAsFixed(1)}$unit',
+                                  style: TextStyle(
+                                    color: color,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
                               ),
-                              decoration: BoxDecoration(
-                                color: color.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(16),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Stack(
+                            children: [
+                              Container(
+                                height: 8,
+                                width: double.infinity,
+                                decoration: BoxDecoration(
+                                  color: color.withOpacity(0.1),
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
                               ),
-                              child: Text(
-                                '${amount.toStringAsFixed(1)}$unit',
-                                style: TextStyle(
+                              AnimatedContainer(
+                                duration: const Duration(milliseconds: 300),
+                                height: 8,
+                                width: MediaQuery.of(context).size.width *
+                                    (percentage / 100),
+                                decoration: BoxDecoration(
                                   color: color,
-                                  fontWeight: FontWeight.w600,
+                                  borderRadius: BorderRadius.circular(4),
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Stack(
-                          children: [
-                            Container(
-                              height: 8,
-                              width: double.infinity,
-                              decoration: BoxDecoration(
-                                color: color.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                            ),
-                            AnimatedContainer(
-                              duration: const Duration(milliseconds: 300),
-                              height: 8,
-                              width: MediaQuery.of(context).size.width *
-                                  (percentage / 100),
-                              decoration: BoxDecoration(
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: Text(
+                              '$percentage%',
+                              style: TextStyle(
+                                fontSize: 13,
                                 color: color,
-                                borderRadius: BorderRadius.circular(4),
+                                fontWeight: FontWeight.w500,
                               ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: Text(
-                            '$percentage%',
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: color,
-                              fontWeight: FontWeight.w500,
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
+                        ],
+                      ),
+                    );
+                  },
+                ),
               ),
             ),
           ],
