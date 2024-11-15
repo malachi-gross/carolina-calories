@@ -37,7 +37,7 @@ class _ExternalNutritionInfoState extends State<ExternalNutritionInfo> {
       final doc = await _firestore
           .collection('users')
           .doc(_auth.currentUser!.uid)
-          .collection('favorites')
+          .collection('menu_favorites')
           .doc(widget.foodEntry.foodItem)
           .get();
 
@@ -55,14 +55,14 @@ class _ExternalNutritionInfoState extends State<ExternalNutritionInfo> {
         await _firestore
             .collection('users')
             .doc(_auth.currentUser!.uid)
-            .collection('favorites')
+            .collection('menu_favorites')
             .doc(widget.foodEntry.foodItem)
             .delete();
       } else {
         await _firestore
             .collection('users')
             .doc(_auth.currentUser!.uid)
-            .collection('favorites')
+            .collection('menu_favorites')
             .doc(widget.foodEntry.foodItem)
             .set(widget.foodEntry.toJson());
       }

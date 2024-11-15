@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'package:carolina_calories/utils/void_methods/error_message.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -26,6 +28,8 @@ class _ManualEntryState extends State<ManualEntry> {
   final TextEditingController _foodItemController = TextEditingController();
   final Map<String, TextEditingController> _controllers = {};
   final ScrollController _scrollController = ScrollController();
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirebaseAuth _auth = FirebaseAuth.instance;
   final Map<String, bool> _isPercentageMode = {
     'iron': false,
     'calcium': false,
@@ -33,6 +37,8 @@ class _ManualEntryState extends State<ManualEntry> {
     'potassium': false,
   };
   bool _isAnalyzing = false;
+  bool _isSavingToFavorites = false;
+  bool _isStarred = false;
 
   // Initialize Gemini
   final apiKey = dotenv.env['GEMINI_API_KEY']!;
@@ -71,6 +77,60 @@ class _ManualEntryState extends State<ManualEntry> {
       controller.dispose();
     }
     super.dispose();
+  }
+
+  FoodEntry _createFoodEntry() {
+    return FoodEntry(
+      foodItem: _foodItemController.text,
+      calories: double.parse(_controllers['calories']!.text),
+      protein: double.parse(_controllers['protein']!.text),
+      carbs: double.parse(_controllers['carbs']!.text),
+      fat: double.parse(_controllers['fat']!.text),
+      cholesterol: double.tryParse(_controllers['cholesterol']!.text) ?? 0,
+      fiber: double.tryParse(_controllers['fiber']!.text) ?? 0,
+      sugar: double.tryParse(_controllers['sugar']!.text) ?? 0,
+      calcium: _isPercentageMode['calcium']!
+          ? _percentageToAbsolute('calcium', _controllers['calcium']!.text)
+          : (double.tryParse(_controllers['calcium']!.text) ?? 0),
+      iron: _isPercentageMode['iron']!
+          ? _percentageToAbsolute('iron', _controllers['iron']!.text)
+          : (double.tryParse(_controllers['iron']!.text) ?? 0),
+      potassium: _isPercentageMode['potassium']!
+          ? _percentageToAbsolute('potassium', _controllers['potassium']!.text)
+          : (double.tryParse(_controllers['potassium']!.text) ?? 0),
+      vitaminD: _isPercentageMode['vitaminD']!
+          ? _percentageToAbsolute('vitaminD', _controllers['vitaminD']!.text)
+          : (double.tryParse(_controllers['vitaminD']!.text) ?? 0),
+      sodium: double.tryParse(_controllers['sodium']!.text) ?? 0,
+    );
+  }
+
+  Future<void> _saveToFavorites() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() => _isSavingToFavorites = true);
+
+    try {
+      final foodEntry = _createFoodEntry();
+
+      // Save to Firestore favorites collection
+      await _firestore
+          .collection('users')
+          .doc(_auth.currentUser!.uid)
+          .collection('manual_favorites')
+          .doc(foodEntry.foodItem)
+          .set(foodEntry.toJson());
+
+      if (!mounted) return;
+      setState(() {
+        _isStarred = true;
+        _isSavingToFavorites = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSavingToFavorites = false);
+      showErrorMessage('Error saving to favorites', context);
+    }
   }
 
   // Convert percentage to absolute value
@@ -340,31 +400,12 @@ class _ManualEntryState extends State<ManualEntry> {
 
   void _submitForm() {
     if (_formKey.currentState!.validate()) {
-      final foodEntry = FoodEntry(
-        foodItem: _foodItemController.text,
-        calories: double.parse(_controllers['calories']!.text),
-        protein: double.parse(_controllers['protein']!.text),
-        carbs: double.parse(_controllers['carbs']!.text),
-        fat: double.parse(_controllers['fat']!.text),
-        cholesterol: double.tryParse(_controllers['cholesterol']!.text) ?? 0,
-        fiber: double.tryParse(_controllers['fiber']!.text) ?? 0,
-        sugar: double.tryParse(_controllers['sugar']!.text) ?? 0,
-        calcium: _isPercentageMode['calcium']!
-            ? _percentageToAbsolute('calcium', _controllers['calcium']!.text)
-            : (double.tryParse(_controllers['calcium']!.text) ?? 0),
-        iron: _isPercentageMode['iron']!
-            ? _percentageToAbsolute('iron', _controllers['iron']!.text)
-            : (double.tryParse(_controllers['iron']!.text) ?? 0),
-        potassium: _isPercentageMode['potassium']!
-            ? _percentageToAbsolute(
-                'potassium', _controllers['potassium']!.text)
-            : (double.tryParse(_controllers['potassium']!.text) ?? 0),
-        vitaminD: _isPercentageMode['vitaminD']!
-            ? _percentageToAbsolute('vitaminD', _controllers['vitaminD']!.text)
-            : (double.tryParse(_controllers['vitaminD']!.text) ?? 0),
-        sodium: double.tryParse(_controllers['sodium']!.text) ?? 0,
-      );
-      context.pop(foodEntry);
+      final foodEntry = _createFoodEntry();
+      context.pushReplacement('/homepage', extra: {
+        'foodEntry': foodEntry,
+        'showMenuReturn': false,
+        'lastMenuParams': '',
+      });
     }
   }
 
@@ -391,6 +432,13 @@ class _ManualEntryState extends State<ManualEntry> {
           IconButton(
             icon: const Icon(Icons.camera_alt, color: Colors.white),
             onPressed: _isAnalyzing ? null : _analyzeNutritionLabel,
+          ),
+          IconButton(
+            icon: Icon(
+              _isStarred ? Icons.star : Icons.star_border,
+              color: Colors.white,
+            ),
+            onPressed: _isSavingToFavorites ? null : _saveToFavorites,
           ),
         ],
       ),
@@ -588,6 +636,29 @@ class _ManualEntryState extends State<ManualEntry> {
                     SizedBox(height: 16),
                     Text(
                       'Analyzing nutrition label...',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          if (_isSavingToFavorites)
+            Container(
+              color: Colors.black54,
+              child: const Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    CircularProgressIndicator(
+                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                    ),
+                    SizedBox(height: 16),
+                    Text(
+                      'Saving to favorites...',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 16,

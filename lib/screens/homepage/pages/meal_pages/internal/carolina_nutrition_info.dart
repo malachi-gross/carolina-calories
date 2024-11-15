@@ -44,7 +44,7 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
       final doc = await _firestore
           .collection('users')
           .doc(_auth.currentUser!.uid)
-          .collection('favorites')
+          .collection('menu_favorites')
           .doc(widget.selectedItem)
           .get();
 
@@ -84,14 +84,14 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
         await _firestore
             .collection('users')
             .doc(_auth.currentUser!.uid)
-            .collection('favorites')
+            .collection('menu_favorites')
             .doc(widget.selectedItem)
             .delete();
       } else {
         await _firestore
             .collection('users')
             .doc(_auth.currentUser!.uid)
-            .collection('favorites')
+            .collection('menu_favorites')
             .doc(widget.selectedItem)
             .set(foodEntry.toJson());
       }

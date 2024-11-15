@@ -22,7 +22,10 @@ class FavoritesPage extends StatefulWidget {
 class _FavoritesPageState extends State<FavoritesPage> {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
-  List<FavoriteWithAvailability> favorites = [];
+
+  List<FavoriteWithAvailability> menuFavorites = [];
+  List<FoodEntry> manualFavorites = [];
+
   bool isLoading = true;
   bool isLoadingMore = false;
   bool isLoadingAvailability = false;
@@ -39,44 +42,65 @@ class _FavoritesPageState extends State<FavoritesPage> {
   @override
   void initState() {
     super.initState();
-    _loadFavoritesAndAvailability();
+    _loadAllFavorites();
   }
 
-  Future<void> _loadFavoritesAndAvailability({bool loadMore = false}) async {
+  Future<void> _loadAllFavorites() async {
+    setState(() => isLoading = true);
+
+    try {
+      // Load manual favorites
+      final manualSnapshot = await _firestore
+          .collection('users')
+          .doc(_auth.currentUser!.uid)
+          .collection('manual_favorites')
+          .get();
+
+      // Load menu favorites
+      final menuSnapshot = await _firestore
+          .collection('users')
+          .doc(_auth.currentUser!.uid)
+          .collection('menu_favorites')
+          .get();
+
+      setState(() {
+        manualFavorites = manualSnapshot.docs
+            .map((doc) => FoodEntry.fromJson(doc.data()))
+            .toList();
+
+        menuFavorites = menuSnapshot.docs
+            .map((doc) => FavoriteWithAvailability(
+                foodEntry: FoodEntry.fromJson(doc.data())))
+            .toList();
+
+        isLoading = false;
+        if (menuFavorites.isNotEmpty) {
+          isLoadingAvailability = true;
+        }
+      });
+
+      // Only load availability for menu favorites
+      if (menuFavorites.isNotEmpty) {
+        await _loadAvailability();
+      }
+    } catch (e) {
+      debugPrint('Error loading favorites: $e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+          isLoadingAvailability = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _loadAvailability({bool loadMore = false}) async {
     if (loadMore) {
       setState(() => isLoadingMore = true);
-    } else {
-      setState(() => isLoading = true);
     }
 
     try {
-      if (!loadMore) {
-        // Load favorites first to show them immediately
-        final snapshot = await _firestore
-            .collection('users')
-            .doc(_auth.currentUser!.uid)
-            .collection('favorites')
-            .get();
-
-        final favoriteFoods =
-            snapshot.docs.map((doc) => FoodEntry.fromJson(doc.data())).toList();
-
-        // Update UI with favorites immediately, without availability data
-        setState(() {
-          favorites = favoriteFoods
-              .map((food) => FavoriteWithAvailability(foodEntry: food))
-              .toList();
-          isLoading = false;
-          if (favoriteFoods.isNotEmpty) {
-            isLoadingAvailability = true;
-          }
-        });
-      }
-
-      if (favorites.isEmpty) {
-        return;
-      }
-
       // Get dates for the period we want to load
       final startDay = loadMore ? _daysLoaded : 0;
       final endDay = loadMore ? _daysLoaded + 7 : _daysLoaded;
@@ -91,7 +115,6 @@ class _FavoritesPageState extends State<FavoritesPage> {
         final batch = dates.sublist(
             i, i + _batchSize < dates.length ? i + _batchSize : dates.length);
 
-        // Fetch menus for both locations in current batch
         await Future.wait(
           batch
               .expand((date) => [
@@ -101,13 +124,12 @@ class _FavoritesPageState extends State<FavoritesPage> {
               .toList(),
         );
 
-        // Update availability for all dates loaded so far
         _updateAvailability(
           List.generate(_daysLoaded + batch.length, (index) {
             final date = DateTime.now().add(Duration(days: index));
             return DateFormat('yyyy-MM-dd').format(date);
           }),
-          favorites.map((f) => f.foodEntry).toList(),
+          menuFavorites.map((f) => f.foodEntry).toList(),
         );
       }
 
@@ -115,16 +137,247 @@ class _FavoritesPageState extends State<FavoritesPage> {
         _daysLoaded += 7;
       }
     } catch (e) {
-      debugPrint('Error loading favorites: $e');
+      debugPrint('Error loading availability: $e');
     } finally {
       if (mounted) {
         setState(() {
-          isLoading = false;
           isLoadingMore = false;
-          isLoadingAvailability = false; // Finish loading availability
+          isLoadingAvailability = false;
         });
       }
     }
+  }
+
+  Future<void> _removeMenuFavorite(FavoriteWithAvailability favorite) async {
+    try {
+      await _firestore
+          .collection('users')
+          .doc(_auth.currentUser!.uid)
+          .collection('menu_favorites')
+          .doc(favorite.foodEntry.foodItem)
+          .delete();
+
+      setState(() {
+        menuFavorites.removeWhere(
+            (item) => item.foodEntry.foodItem == favorite.foodEntry.foodItem);
+      });
+    } catch (e) {
+      debugPrint('Error removing menu favorite: $e');
+    }
+  }
+
+  Future<void> _removeManualFavorite(FoodEntry favorite) async {
+    try {
+      await _firestore
+          .collection('users')
+          .doc(_auth.currentUser!.uid)
+          .collection('manual_favorites')
+          .doc(favorite.foodItem)
+          .delete();
+
+      setState(() {
+        manualFavorites
+            .removeWhere((item) => item.foodItem == favorite.foodItem);
+      });
+    } catch (e) {
+      debugPrint('Error removing manual favorite: $e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        Scaffold(
+          body: CustomScrollView(
+            physics: isLoadingAvailability
+                ? const NeverScrollableScrollPhysics()
+                : const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              _buildAppBar(),
+              SliverPadding(
+                padding: const EdgeInsets.all(16),
+                sliver: isLoading
+                    ? const SliverFillRemaining(
+                        child: Center(child: CircularProgressIndicator()),
+                      )
+                    : _buildContent(),
+              ),
+            ],
+          ),
+        ),
+        if (isLoadingAvailability) _buildLoadingOverlay(),
+      ],
+    );
+  }
+
+  Widget _buildAppBar() {
+    return SliverAppBar(
+      expandedHeight: 200,
+      floating: true,
+      pinned: true,
+      flexibleSpace: FlexibleSpaceBar(
+        title: const Text(
+          'Favorite Meals',
+          style: TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        background: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                AppTheme.carolinaBlue,
+                AppTheme.carolinaBlue.withOpacity(0.8),
+              ],
+            ),
+          ),
+          child: Center(
+            child: Icon(
+              Icons.restaurant_menu,
+              size: 80,
+              color: Colors.white.withOpacity(0.3),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildContent() {
+    if (menuFavorites.isEmpty && manualFavorites.isEmpty) {
+      return SliverFillRemaining(
+        child: _buildEmptyState(),
+      );
+    }
+
+    return SliverList(
+      delegate: SliverChildBuilderDelegate(
+        (context, index) {
+          if (index == 0 && manualFavorites.isNotEmpty) {
+            return _buildSectionHeader('My Custom Meals');
+          }
+
+          final manualIndex = index - 1;
+          if (manualIndex <= manualFavorites.length) {
+            if (manualIndex == manualFavorites.length) {
+              if (menuFavorites.isNotEmpty) {
+                return _buildSectionHeader('Carolina Dining Favorites');
+              }
+              return null;
+            }
+            return _ManualFavoriteCard(
+              favorite: manualFavorites[manualIndex],
+              onRemove: () => _removeManualFavorite(manualFavorites[index]),
+            );
+          }
+
+          final menuIndex = manualIndex - manualFavorites.length - 1;
+          if (menuIndex < menuFavorites.length) {
+            return _MenuFavoriteCard(
+              favorite: menuFavorites[menuIndex],
+              onRemove: () => _removeMenuFavorite(menuFavorites[menuIndex]),
+            );
+          }
+
+          if (menuIndex == menuFavorites.length) {
+            return _buildLoadMoreButton();
+          }
+
+          return null;
+        },
+      ),
+    );
+  }
+
+  Widget _buildSectionHeader(String title) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 16, 8, 8),
+      child: Text(
+        title,
+        style: const TextStyle(
+          fontSize: 20,
+          fontWeight: FontWeight.bold,
+          color: AppTheme.carolinaBlue,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(
+          Icons.star_border,
+          size: 100,
+          color: Colors.grey[400],
+        ),
+        const SizedBox(height: 24),
+        const Text(
+          'No favorites yet!',
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+            color: Colors.grey,
+          ),
+        ),
+        const SizedBox(height: 16),
+        const Text(
+          'Star meals to add them here and\nsee when they\'ll be served next.',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 16,
+            color: Colors.grey,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLoadMoreButton() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: Center(
+        child: isLoadingMore
+            ? const CircularProgressIndicator()
+            : TextButton.icon(
+                onPressed: () => _loadAvailability(loadMore: true),
+                icon: const Icon(Icons.calendar_today),
+                label: const Text('Load More Dates'),
+              ),
+      ),
+    );
+  }
+
+  Widget _buildLoadingOverlay() {
+    return Container(
+      color: Colors.black.withOpacity(0.3),
+      child: const Center(
+        child: Card(
+          child: Padding(
+            padding: EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CircularProgressIndicator(),
+                SizedBox(height: 16),
+                Text(
+                  'Loading availability...',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Future<MenuData> _fetchMenuForDate(String location, String date) async {
@@ -187,193 +440,86 @@ class _FavoritesPageState extends State<FavoritesPage> {
     }).toList();
 
     if (mounted) {
-      setState(() => favorites = updatedFavorites);
+      setState(() => menuFavorites = updatedFavorites);
     }
   }
+}
 
-  Future<void> _removeFavorite(FavoriteWithAvailability favorite) async {
-    try {
-      await _firestore
-          .collection('users')
-          .doc(_auth.currentUser!.uid)
-          .collection('favorites')
-          .doc(favorite.foodEntry.foodItem)
-          .delete();
+class _ManualFavoriteCard extends StatelessWidget {
+  final FoodEntry favorite;
+  final VoidCallback onRemove;
 
-      setState(() {
-        favorites.removeWhere(
-            (item) => item.foodEntry.foodItem == favorite.foodEntry.foodItem);
-      });
-
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content:
-              Text('${favorite.foodEntry.foodItem} removed from favorites'),
-          backgroundColor: AppTheme.carolinaBlue,
-        ),
-      );
-    } catch (e) {
-      debugPrint('Error removing favorite: $e');
-    }
-  }
+  const _ManualFavoriteCard({
+    required this.favorite,
+    required this.onRemove,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        Scaffold(
-          body: CustomScrollView(
-            // Disable scrolling while loading availability
-            physics: isLoadingAvailability
-                ? const NeverScrollableScrollPhysics()
-                : const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              SliverAppBar(
-                expandedHeight: 200,
-                floating: true,
-                pinned: true,
-                flexibleSpace: FlexibleSpaceBar(
-                  title: const Text(
-                    'Favorite Meals',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  background: Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          AppTheme.carolinaBlue,
-                          AppTheme.carolinaBlue.withOpacity(0.8),
-                        ],
-                      ),
-                    ),
-                    child: Center(
-                      child: Icon(
-                        Icons.restaurant_menu,
-                        size: 80,
-                        color: Colors.white.withOpacity(0.3),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              SliverPadding(
-                padding: const EdgeInsets.all(16),
-                sliver: isLoading
-                    ? const SliverFillRemaining(
-                        child: Center(child: CircularProgressIndicator()),
-                      )
-                    : favorites.isEmpty
-                        ? SliverFillRemaining(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.star_border,
-                                  size: 100,
-                                  color: Colors.grey[400],
-                                ),
-                                const SizedBox(height: 24),
-                                const Text(
-                                  'No favorites yet!',
-                                  style: TextStyle(
-                                    fontSize: 24,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.grey,
-                                  ),
-                                ),
-                                const SizedBox(height: 16),
-                                const Text(
-                                  'Star meals to add them here and\nsee when they\'ll be served next.',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    color: Colors.grey,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          )
-                        : SliverList(
-                            delegate: SliverChildBuilderDelegate(
-                              (context, index) {
-                                if (index == favorites.length) {
-                                  return Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                        vertical: 16),
-                                    child: Center(
-                                      child: isLoadingMore
-                                          ? const CircularProgressIndicator()
-                                          : TextButton.icon(
-                                              onPressed: () =>
-                                                  _loadFavoritesAndAvailability(
-                                                      loadMore: true),
-                                              icon: const Icon(
-                                                  Icons.calendar_today),
-                                              label:
-                                                  const Text('Load More Dates'),
-                                            ),
-                                    ),
-                                  );
-                                }
-
-                                final favorite = favorites[index];
-                                return Padding(
-                                  padding: const EdgeInsets.only(bottom: 16),
-                                  child: _FavoriteCard(
-                                    favorite: favorite,
-                                    onRemove: () => _removeFavorite(favorite),
-                                  ),
-                                );
-                              },
-                              childCount: favorites.length + 1,
-                            ),
-                          ),
-              ),
-            ],
+    return Card(
+      elevation: 4,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: ListTile(
+        contentPadding: const EdgeInsets.all(16),
+        title: Text(
+          favorite.foodItem,
+          style: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
           ),
         ),
-        // Loading overlay
-        if (isLoadingAvailability)
-          Container(
-            color: Colors.black.withOpacity(0.3),
-            child: const Center(
-              child: Card(
-                child: Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      CircularProgressIndicator(),
-                      SizedBox(height: 16),
-                      Text(
-                        'Loading availability...',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                _NutritionChip(
+                  icon: Icons.local_fire_department,
+                  label: '${favorite.calories} cal',
+                  color: Colors.deepOrange,
                 ),
-              ),
+                const SizedBox(width: 8),
+                _NutritionChip(
+                  icon: Icons.fitness_center,
+                  label: '${favorite.protein}g protein',
+                  color: Colors.green,
+                ),
+              ],
             ),
-          ),
-      ],
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                _NutritionChip(
+                  icon: Icons.grain,
+                  label: '${favorite.carbs}g carbs',
+                  color: Colors.amber,
+                ),
+                const SizedBox(width: 8),
+                _NutritionChip(
+                  icon: Icons.opacity,
+                  label: '${favorite.fat}g fat',
+                  color: Colors.blue,
+                ),
+              ],
+            ),
+          ],
+        ),
+        trailing: IconButton(
+          icon: const Icon(Icons.star),
+          color: Colors.amber,
+          onPressed: onRemove,
+        ),
+      ),
     );
   }
 }
 
-class _FavoriteCard extends StatelessWidget {
+class _MenuFavoriteCard extends StatelessWidget {
   final FavoriteWithAvailability favorite;
   final VoidCallback onRemove;
 
-  const _FavoriteCard({
+  const _MenuFavoriteCard({
     required this.favorite,
     required this.onRemove,
   });
@@ -439,15 +585,10 @@ class _FavoriteCard extends StatelessWidget {
                 ),
               ],
             ),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.star),
-                  color: Colors.amber,
-                  onPressed: onRemove,
-                ),
-              ],
+            trailing: IconButton(
+              icon: const Icon(Icons.star),
+              color: Colors.amber,
+              onPressed: onRemove,
             ),
           ),
           if (hasUpcoming) ...[
