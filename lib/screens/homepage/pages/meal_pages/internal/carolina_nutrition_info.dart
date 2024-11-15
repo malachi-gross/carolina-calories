@@ -33,6 +33,8 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   bool _isFavorite = false;
 
+  int duplicates = 1;
+
   @override
   void initState() {
     super.initState();
@@ -214,6 +216,7 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
                       padding: const EdgeInsets.all(16),
                       sliver: SliverList(
                         delegate: SliverChildListDelegate([
+                          _buildDuplicateCounter(),
                           _buildMacronutrients(),
                           const SizedBox(height: 16),
                           _buildDetailedNutrients(),
@@ -231,7 +234,7 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
           ? null
           : FloatingActionButton.extended(
               onPressed: _addToDaily,
-              label: const Text('Add to Daily Log'),
+              label: Text('Add $duplicates to Daily Log'),
               icon: const Icon(Icons.add),
               backgroundColor: AppTheme.carolinaBlue,
             ),
@@ -258,7 +261,9 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
       sodium: double.tryParse(_findValue('Sodium').split(' ').first) ?? 0,
     );
 
-    context.pop(foodEntry);
+    final foodEntries = List.generate(duplicates, (_) => foodEntry);
+
+    context.pop(foodEntries);
   }
 
   String _calculatePercentage(String nutrient, String value) {
@@ -368,6 +373,40 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildDuplicateCounter() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        IconButton(
+          icon: const Icon(Icons.remove),
+          onPressed: () {
+            if (duplicates > 1) {
+              setState(() {
+                duplicates--;
+              });
+            }
+          },
+        ),
+        Text(
+          duplicates.toString(),
+          style: const TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+            color: AppTheme.navyBlue,
+          ),
+        ),
+        IconButton(
+          icon: const Icon(Icons.add),
+          onPressed: () {
+            setState(() {
+              duplicates++;
+            });
+          },
+        ),
+      ],
     );
   }
 

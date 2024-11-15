@@ -244,7 +244,7 @@ class _CarolinaMenuState extends State<CarolinaMenu>
   }
 
   void _onItemSelected(String itemName) async {
-    final result = await context.push<FoodEntry>(
+    final result = await context.push<List<FoodEntry>>(
       '/carolina-nutrition-info',
       extra: {
         'selectedItem': itemName,
@@ -264,7 +264,7 @@ class _CarolinaMenuState extends State<CarolinaMenu>
       // Navigate to homepage with both the food entry and menu return data
       if (!context.mounted) return;
       context.pushReplacement('/homepage', extra: {
-        'foodEntry': result,
+        'foodEntries': result,
         'showMenuReturn': true,
         'lastMenuParams': lastMenuParams,
       });

@@ -94,7 +94,7 @@ class _ExternalMenuState extends State<ExternalMenu>
   }
 
   Future<void> _onItemSelected(BuildContext context, FoodEntry item) async {
-    final result = await context.push<FoodEntry>(
+    final result = await context.push<List<FoodEntry>>(
       '/external-nutrition-info',
       extra: {
         'foodEntry': item,
@@ -113,7 +113,7 @@ class _ExternalMenuState extends State<ExternalMenu>
       // Navigate to homepage with both the food entry and menu return data
       if (!context.mounted) return;
       context.pushReplacement('/homepage', extra: {
-        'foodEntry': result,
+        'foodEntries': result,
         'showMenuReturn': true,
         'lastMenuParams': lastMenuParams,
       });

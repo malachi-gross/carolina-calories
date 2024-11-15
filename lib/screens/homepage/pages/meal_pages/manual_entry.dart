@@ -402,7 +402,7 @@ class _ManualEntryState extends State<ManualEntry> {
     if (_formKey.currentState!.validate()) {
       final foodEntry = _createFoodEntry();
       context.pushReplacement('/homepage', extra: {
-        'foodEntry': foodEntry,
+        'foodEntries': [foodEntry],
         'showMenuReturn': false,
         'lastMenuParams': '',
       });
