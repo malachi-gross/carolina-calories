@@ -1,3 +1,4 @@
+import 'package:carolina_calories/utils/void_methods/success_message.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -6,6 +7,9 @@ import 'package:html/parser.dart' as html;
 import 'package:intl/intl.dart';
 import 'package:carolina_calories/models/food_entry.dart';
 import 'package:carolina_calories/config/app_theme.dart';
+
+import '../../../models/daily_log.dart';
+import '../../../utils/void_methods/error_message.dart';
 
 class FavoritesPage extends StatefulWidget {
   final Map<String, dynamic>? nutritionTargets;
@@ -30,6 +34,8 @@ class _FavoritesPageState extends State<FavoritesPage> {
   bool isLoadingMore = false;
   bool isLoadingAvailability = false;
 
+  DailyLog? _dailyLog;
+
   // Cache for menu data
   final Map<String, MenuData> _menuCache = {};
 
@@ -43,6 +49,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
   void initState() {
     super.initState();
     _loadAllFavorites();
+    _loadDailyLog();
   }
 
   Future<void> _loadAllFavorites() async {
@@ -92,6 +99,29 @@ class _FavoritesPageState extends State<FavoritesPage> {
           isLoadingAvailability = false;
         });
       }
+    }
+  }
+
+  Future<void> _loadDailyLog() async {
+    setState(() => isLoading = true);
+
+    try {
+      final dateStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
+      final logDoc = await _firestore
+          .collection('users')
+          .doc(_auth.currentUser!.uid)
+          .collection('logs')
+          .doc(dateStr)
+          .get();
+
+      setState(() {
+        _dailyLog =
+            logDoc.exists ? DailyLog.fromJson(logDoc.data()!) : DailyLog();
+        isLoading = false;
+      });
+    } catch (e) {
+      debugPrint('Error loading daily log: $e');
+      setState(() => isLoading = false);
     }
   }
 
@@ -184,6 +214,29 @@ class _FavoritesPageState extends State<FavoritesPage> {
     }
   }
 
+  Future<void> _addManualFavorite(FoodEntry entry) async {
+    try {
+      setState(() {
+        _dailyLog!.entries.add(entry);
+      });
+
+      // Update Firestore
+      final dateStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
+      await _firestore
+          .collection('users')
+          .doc(_auth.currentUser!.uid)
+          .collection('logs')
+          .doc(dateStr)
+          .set(_dailyLog!.toJson());
+
+      if (!mounted) return;
+      showSuccessMessage('added-entry', context);
+    } catch (e) {
+      if (!mounted) return;
+      showErrorMessage('Failed to add item', context);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Stack(
@@ -271,7 +324,9 @@ class _FavoritesPageState extends State<FavoritesPage> {
             }
             return _ManualFavoriteCard(
               favorite: manualFavorites[manualIndex],
-              onRemove: () => _removeManualFavorite(manualFavorites[index]),
+              onRemove: () =>
+                  _removeManualFavorite(manualFavorites[manualIndex]),
+              onAdd: () => _addManualFavorite(manualFavorites[manualIndex]),
             );
           }
 
@@ -448,10 +503,12 @@ class _FavoritesPageState extends State<FavoritesPage> {
 class _ManualFavoriteCard extends StatelessWidget {
   final FoodEntry favorite;
   final VoidCallback onRemove;
+  final VoidCallback onAdd;
 
   const _ManualFavoriteCard({
     required this.favorite,
     required this.onRemove,
+    required this.onAdd,
   });
 
   @override
@@ -505,10 +562,20 @@ class _ManualFavoriteCard extends StatelessWidget {
             ),
           ],
         ),
-        trailing: IconButton(
-          icon: const Icon(Icons.star),
-          color: Colors.amber,
-          onPressed: onRemove,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              icon: const Icon(Icons.add_circle),
+              color: AppTheme.carolinaBlue,
+              onPressed: onAdd,
+            ),
+            IconButton(
+              icon: const Icon(Icons.star),
+              color: Colors.amber,
+              onPressed: onRemove,
+            ),
+          ],
         ),
       ),
     );
