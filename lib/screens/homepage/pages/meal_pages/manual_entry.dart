@@ -40,6 +40,8 @@ class _ManualEntryState extends State<ManualEntry> {
   bool _isSavingToFavorites = false;
   bool _isStarred = false;
 
+  int duplicates = 1;
+
   // Initialize Gemini
   final apiKey = dotenv.env['GEMINI_API_KEY']!;
   late final model = GenerativeModel(
@@ -398,11 +400,46 @@ class _ManualEntryState extends State<ManualEntry> {
     );
   }
 
+  Widget _buildDuplicateCounter() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        IconButton(
+          icon: const Icon(Icons.remove),
+          onPressed: () {
+            if (duplicates > 1) {
+              setState(() {
+                duplicates--;
+              });
+            }
+          },
+        ),
+        Text(
+          duplicates.toString(),
+          style: const TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+            color: AppTheme.navyBlue,
+          ),
+        ),
+        IconButton(
+          icon: const Icon(Icons.add),
+          onPressed: () {
+            setState(() {
+              duplicates++;
+            });
+          },
+        ),
+      ],
+    );
+  }
+
   void _submitForm() {
     if (_formKey.currentState!.validate()) {
       final foodEntry = _createFoodEntry();
+      final foodEntries = List.generate(duplicates, (_) => foodEntry);
       context.pushReplacement('/homepage', extra: {
-        'foodEntries': [foodEntry],
+        'foodEntries': foodEntries,
         'showMenuReturn': false,
         'lastMenuParams': '',
       });
@@ -596,6 +633,8 @@ class _ManualEntryState extends State<ManualEntry> {
                             ),
                           ),
                           const SizedBox(height: 24),
+                          _buildDuplicateCounter(),
+                          const SizedBox(height: 24),
                           ElevatedButton(
                             onPressed: _submitForm,
                             style: ElevatedButton.styleFrom(
@@ -607,9 +646,9 @@ class _ManualEntryState extends State<ManualEntry> {
                               ),
                               elevation: 4,
                             ),
-                            child: const Text(
-                              'Save Food Entry',
-                              style: TextStyle(
+                            child: Text(
+                              'Save $duplicates Food ${duplicates > 1 ? 'Entries' : 'Entry'}',
+                              style: const TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold,
                               ),
