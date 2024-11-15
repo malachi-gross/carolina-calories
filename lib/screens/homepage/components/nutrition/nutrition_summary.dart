@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:carolina_calories/models/daily_log.dart';
 
 import '../../../../config/app_theme.dart';
+import '../../../../models/food_entry.dart';
 import 'macro_card.dart';
 import 'progress_section.dart';
 
@@ -192,6 +193,35 @@ class _NutritionSummaryState extends State<NutritionSummary> {
     );
   }
 
+  double getNutrientAmount(FoodEntry entry, String nutrientName) {
+    switch (nutrientName.toLowerCase()) {
+      case 'protein':
+        return entry.protein;
+      case 'carbs':
+        return entry.carbs;
+      case 'fat':
+        return entry.fat;
+      case 'sodium':
+        return entry.sodium;
+      case 'fiber':
+        return entry.fiber;
+      case 'sugar':
+        return entry.sugar;
+      case 'cholesterol':
+        return entry.cholesterol;
+      case 'calcium':
+        return entry.calcium;
+      case 'iron':
+        return entry.iron;
+      case 'vitamin d':
+        return entry.vitaminD;
+      case 'potassium':
+        return entry.potassium;
+      default:
+        return 0.0;
+    }
+  }
+
   Widget _buildMacroCards() {
     final macros = [
       {
@@ -234,6 +264,9 @@ class _NutritionSummaryState extends State<NutritionSummary> {
               color: macro['color'] as Color,
               icon: macro['icon'] as IconData,
               warnOnExcess: macro['warnOnExcess'] as bool? ?? true,
+              entries: widget.dailyLog.entries,
+              getNutrientAmount: (entry) =>
+                  getNutrientAmount(entry, macro['label'] as String),
             ),
           ),
         );
@@ -291,6 +324,9 @@ class _NutritionSummaryState extends State<NutritionSummary> {
           target: micro['target'].toDouble(),
           suffix: micro['unit'] as String,
           color: micro['color'] as Color,
+          entries: widget.dailyLog.entries,
+          getNutrientAmount: (entry) =>
+              getNutrientAmount(entry, micro['label'] as String),
         );
       },
     );
@@ -346,6 +382,9 @@ class _NutritionSummaryState extends State<NutritionSummary> {
           target: vitMin['target'].toDouble(),
           suffix: vitMin['unit'] as String,
           color: vitMin['color'] as Color,
+          entries: widget.dailyLog.entries,
+          getNutrientAmount: (entry) =>
+              getNutrientAmount(entry, vitMin['label'] as String),
         );
       },
     );
