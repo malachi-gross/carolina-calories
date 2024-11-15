@@ -112,7 +112,7 @@ class MacroCard extends StatelessWidget {
                 color: (isExceeded && warnOnExcess)
                     ? Colors.red
                     : AppTheme.darkGray.withOpacity(0.8),
-                fontSize: 12,
+                fontSize: 10,
               ),
             ),
           ],

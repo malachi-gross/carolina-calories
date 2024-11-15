@@ -107,7 +107,7 @@ class ProgressSection extends StatelessWidget {
                 '${current.toStringAsFixed(1)} / $target $suffix (${(progress * 100).toInt()}%)',
                 style: TextStyle(
                   color: textColor,
-                  fontSize: 12,
+                  fontSize: 10,
                 ),
               ),
             ],
