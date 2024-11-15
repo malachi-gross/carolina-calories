@@ -36,25 +36,12 @@ class _HomepageState extends State<Homepage> {
   final List<DailyLog> _weeklyLogs = [];
   bool _isLoading = true;
   bool _isWeightGain = false;
-  bool _isQuickNavOpen = false;
   StreamSubscription<DocumentSnapshot>? _todayLogSubscription;
   StreamSubscription<DocumentSnapshot>? _userSubscription;
-
-  // Add keys for each section
-  final GlobalKey _nutritionKey = GlobalKey();
-  final GlobalKey _weeklyKey = GlobalKey();
-  final GlobalKey _weightKey = GlobalKey();
-  final GlobalKey _insightsKey = GlobalKey();
 
   @override
   void initState() {
     super.initState();
-    // Reset scroll position when returning to homepage
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollController.hasClients) {
-        _scrollController.jumpTo(0);
-      }
-    });
     _loadUserData();
 
     if (widget.navigationArgs != null) {
@@ -62,23 +49,6 @@ class _HomepageState extends State<Homepage> {
         _handleNavigationArgs(widget.navigationArgs!);
       });
     }
-  }
-
-  // Add scroll to section method
-  void _scrollToSection(GlobalKey key) {
-    final RenderObject? renderObject = key.currentContext?.findRenderObject();
-    if (renderObject is RenderBox) {
-      final position = renderObject.localToGlobal(Offset.zero);
-      final offset =
-          position.dy - MediaQuery.of(context).padding.top - kToolbarHeight;
-
-      _scrollController.animateTo(
-        offset.clamp(0, _scrollController.position.maxScrollExtent),
-        duration: const Duration(milliseconds: 500),
-        curve: Curves.easeInOut,
-      );
-    }
-    setState(() => _isQuickNavOpen = false);
   }
 
   Future<void> _handleNavigationArgs(Map<String, dynamic> args) async {
@@ -307,52 +277,10 @@ class _HomepageState extends State<Homepage> {
           ),
         ],
       ),
-      floatingActionButton: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          if (_isQuickNavOpen) ...[
-            _buildQuickNavButton(
-              'Nutrition',
-              Icons.restaurant,
-              () => _scrollToSection(_nutritionKey),
-            ),
-            const SizedBox(height: 8),
-            _buildQuickNavButton(
-              'Weekly',
-              Icons.calendar_today,
-              () => _scrollToSection(_weeklyKey),
-            ),
-            const SizedBox(height: 8),
-            _buildQuickNavButton(
-              'Weight',
-              Icons.monitor_weight,
-              () => _scrollToSection(_weightKey),
-            ),
-            const SizedBox(height: 8),
-            _buildQuickNavButton(
-              'Insights',
-              Icons.insights,
-              () => _scrollToSection(_insightsKey),
-            ),
-            const SizedBox(height: 16),
-          ],
-          FloatingActionButton(
-            onPressed: () {
-              setState(() => _isQuickNavOpen = !_isQuickNavOpen);
-            },
-            backgroundColor: AppTheme.navyBlue,
-            child: Icon(
-              _isQuickNavOpen ? Icons.close : Icons.navigation,
-              color: Colors.white,
-            ),
-          ),
-        ],
-      ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : GestureDetector(
-              onTap: () => setState(() => _isQuickNavOpen = false),
+              onTap: () => FocusScope.of(context).unfocus(),
               child: SingleChildScrollView(
                 controller: _scrollController,
                 child: Padding(
@@ -363,7 +291,6 @@ class _HomepageState extends State<Homepage> {
                       const WelcomeHeader(),
                       const SizedBox(height: 24),
                       NutritionSummary(
-                        key: _nutritionKey,
                         dailyLog: _weeklyLogs.isNotEmpty
                             ? _weeklyLogs[0]
                             : DailyLog(),
@@ -372,18 +299,15 @@ class _HomepageState extends State<Homepage> {
                       ),
                       const SizedBox(height: 24),
                       WeeklySummary(
-                        key: _weeklyKey,
                         weeklyLogs: _weeklyLogs,
                         nutritionTargets: _nutritionTargets,
                       ),
                       const SizedBox(height: 24),
                       WeightTracker(
-                        key: _weightKey,
                         isWeightGain: _isWeightGain,
                       ),
                       const SizedBox(height: 24),
                       HealthInsights(
-                        key: _insightsKey,
                         weeklyLogs: _weeklyLogs,
                         nutritionTargets: _nutritionTargets,
                       ),
@@ -392,34 +316,6 @@ class _HomepageState extends State<Homepage> {
                 ),
               ),
             ),
-    );
-  }
-
-  Widget _buildQuickNavButton(
-      String label, IconData icon, VoidCallback onPressed) {
-    return SizedBox(
-      height: 40,
-      width: 120,
-      child: FloatingActionButton.extended(
-        heroTag: label, // Unique tag for each FAB
-        onPressed: onPressed,
-        backgroundColor: AppTheme.navyBlue,
-        label: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 20, color: Colors.white),
-            const SizedBox(width: 8),
-            Text(
-              label,
-              style: const TextStyle(
-                fontSize: 14,
-                color: Colors.white,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
