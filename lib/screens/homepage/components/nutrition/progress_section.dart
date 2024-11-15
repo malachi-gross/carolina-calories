@@ -36,6 +36,7 @@ class ProgressSection extends StatelessWidget {
         isExceeded && warnOnExcess ? Colors.red : AppTheme.navyBlue;
 
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: (entries != null && getNutrientAmount != null)
           ? () {
               showDialog(

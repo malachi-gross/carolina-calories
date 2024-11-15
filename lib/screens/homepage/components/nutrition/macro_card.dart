@@ -36,6 +36,7 @@ class MacroCard extends StatelessWidget {
         : (color ?? AppTheme.darkGray);
 
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: (entries != null && getNutrientAmount != null)
           ? () {
               showDialog(
