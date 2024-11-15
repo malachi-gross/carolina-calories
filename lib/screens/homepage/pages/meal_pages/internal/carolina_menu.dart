@@ -48,6 +48,8 @@ class _CarolinaMenuState extends State<CarolinaMenu>
   List<MealTime> mealTimes = [];
   Map<String, Map<String, List<String>>> mealItems = {};
   late TabController _tabController;
+  bool _isMultiSelectMode = false;
+  final Set<String> _selectedItems = {};
 
   @override
   void initState() {
@@ -199,7 +201,57 @@ class _CarolinaMenuState extends State<CarolinaMenu>
           });
         }
       }
-    } else {}
+    }
+  }
+
+  void _toggleMultiSelectMode() {
+    setState(() {
+      _isMultiSelectMode = !_isMultiSelectMode;
+      if (!_isMultiSelectMode) {
+        _selectedItems.clear();
+      }
+    });
+  }
+
+  void _toggleItemSelection(String itemName) {
+    setState(() {
+      if (_selectedItems.contains(itemName)) {
+        _selectedItems.remove(itemName);
+      } else {
+        _selectedItems.add(itemName);
+      }
+    });
+  }
+
+  Future<void> _addSelectedItems() async {
+    if (_selectedItems.isEmpty) return;
+
+    // Store the current menu parameters
+    final lastMenuParams = {
+      'menuUrl': widget.menuUrl,
+      'locationName': widget.locationName,
+      'nutritionTargets': widget.nutritionTargets,
+    };
+
+    // Create a list of individual food entries
+    final List<FoodEntry> foodEntries = _selectedItems
+        .map((item) => FoodEntry(
+              foodItem: item,
+              calories: 0,
+              protein: 0,
+              carbs: 0,
+              fat: 0,
+            ))
+        .toList();
+
+    if (!mounted) return;
+
+    // Add each food entry individually using pushReplacement
+    context.pushReplacement('/homepage', extra: {
+      'foodEntries': foodEntries,
+      'showMenuReturn': true,
+      'lastMenuParams': lastMenuParams,
+    });
   }
 
   @override
@@ -216,6 +268,13 @@ class _CarolinaMenuState extends State<CarolinaMenu>
           '${widget.locationName} Menu',
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
+        actions: [
+          IconButton(
+            icon: Icon(_isMultiSelectMode ? Icons.check : Icons.checklist),
+            onPressed: _toggleMultiSelectMode,
+            tooltip: 'Toggle multi-select mode',
+          ),
+        ],
         elevation: 0,
         bottom: mealTimes.isEmpty
             ? null
@@ -235,15 +294,32 @@ class _CarolinaMenuState extends State<CarolinaMenu>
               controller: _tabController,
               children: mealTimes
                   .map((meal) => MealView(
-                      meal: meal.originalText,
-                      mealItems: mealItems[meal.originalText] ?? {},
-                      onItemSelected: _onItemSelected))
+                        meal: meal.originalText,
+                        mealItems: mealItems[meal.originalText] ?? {},
+                        onItemSelected: _isMultiSelectMode
+                            ? _toggleItemSelection
+                            : _onItemSelected,
+                        isMultiSelectMode: _isMultiSelectMode,
+                        selectedItems: _selectedItems,
+                      ))
                   .toList(),
             ),
+      floatingActionButton: _isMultiSelectMode && _selectedItems.isNotEmpty
+          ? FloatingActionButton.extended(
+              onPressed: _addSelectedItems,
+              label: Text('Add ${_selectedItems.length} items'),
+              icon: const Icon(Icons.add),
+            )
+          : null,
     );
   }
 
   void _onItemSelected(String itemName) async {
+    if (_isMultiSelectMode) {
+      _toggleItemSelection(itemName);
+      return;
+    }
+
     final result = await context.push<FoodEntry>(
       '/carolina-nutrition-info',
       extra: {
@@ -254,14 +330,12 @@ class _CarolinaMenuState extends State<CarolinaMenu>
     );
 
     if (result != null && mounted) {
-      // Store the current menu parameters
       final lastMenuParams = {
         'menuUrl': widget.menuUrl,
         'locationName': widget.locationName,
         'nutritionTargets': widget.nutritionTargets,
       };
 
-      // Navigate to homepage with both the food entry and menu return data
       if (!context.mounted) return;
       context.pushReplacement('/homepage', extra: {
         'foodEntry': result,
@@ -276,12 +350,17 @@ class MealView extends StatelessWidget {
   final String meal;
   final Map<String, List<String>> mealItems;
   final Function(String) onItemSelected;
+  final bool isMultiSelectMode;
+  final Set<String> selectedItems;
 
-  const MealView(
-      {super.key,
-      required this.meal,
-      required this.mealItems,
-      required this.onItemSelected});
+  const MealView({
+    super.key,
+    required this.meal,
+    required this.mealItems,
+    required this.onItemSelected,
+    required this.isMultiSelectMode,
+    required this.selectedItems,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -304,7 +383,12 @@ class MealView extends StatelessWidget {
                   children: mealItems[stationName]!.map((itemName) {
                     return ListTile(
                       title: Text(itemName),
-                      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                      trailing: isMultiSelectMode
+                          ? Checkbox(
+                              value: selectedItems.contains(itemName),
+                              onChanged: (_) => onItemSelected(itemName),
+                            )
+                          : const Icon(Icons.arrow_forward_ios, size: 16),
                       onTap: () => onItemSelected(itemName),
                     );
                   }).toList(),

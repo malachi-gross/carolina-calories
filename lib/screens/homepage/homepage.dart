@@ -82,8 +82,10 @@ class _HomepageState extends State<Homepage> {
   }
 
   Future<void> _handleNavigationArgs(Map<String, dynamic> args) async {
-    if (args.containsKey('foodEntry')) {
-      await _handleFoodEntryFromMenu(args['foodEntry'] as FoodEntry);
+    if (args.containsKey('foodEntries')) {
+      for (final entry in args['foodEntries'] as List<FoodEntry>) {
+        await _handleFoodEntryFromMenu(entry);
+      }
 
       if (args['showMenuReturn'] == true &&
           args['lastMenuParams'] != null &&
