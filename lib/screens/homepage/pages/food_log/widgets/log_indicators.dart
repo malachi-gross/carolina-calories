@@ -18,6 +18,8 @@ class NutrientIndicator extends StatelessWidget {
   Widget build(BuildContext context) {
     final percentage = (value / maxValue * 100).clamp(0.0, double.infinity);
     final isOverLimit = value > maxValue;
+    // Only show red for carbs and fats when over limit
+    final shouldShowRed = isOverLimit && label.toLowerCase() != 'protein';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -25,10 +27,14 @@ class NutrientIndicator extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              label,
-              style: const TextStyle(fontSize: 12, color: Colors.grey),
+            Flexible(
+              child: Text(
+                label,
+                style: const TextStyle(fontSize: 12, color: Colors.grey),
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
+            const SizedBox(width: 8),
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
@@ -37,14 +43,14 @@ class NutrientIndicator extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
-                    color: isOverLimit ? Colors.red : null,
+                    color: shouldShowRed ? Colors.red : null,
                   ),
                 ),
                 Text(
-                  '${percentage.toStringAsFixed(1)}%',
+                  '${percentage.toStringAsFixed(0)}%',
                   style: TextStyle(
                     fontSize: 10,
-                    color: isOverLimit ? Colors.red : Colors.grey[600],
+                    color: shouldShowRed ? Colors.red : Colors.grey[600],
                   ),
                 ),
               ],
@@ -60,12 +66,12 @@ class NutrientIndicator extends StatelessWidget {
                 value: (value / maxValue).clamp(0.0, 1.0),
                 backgroundColor: color.withOpacity(0.2),
                 valueColor: AlwaysStoppedAnimation<Color>(
-                  isOverLimit ? Colors.red : color,
+                  shouldShowRed ? Colors.red : color,
                 ),
                 minHeight: 8,
               ),
             ),
-            if (isOverLimit)
+            if (isOverLimit && label.toLowerCase() != 'protein')
               Positioned(
                 right: 0,
                 top: 0,
