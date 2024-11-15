@@ -87,10 +87,9 @@ class NutrientBreakdown extends StatelessWidget {
               child: Scrollbar(
                 thickness: 4,
                 radius: const Radius.circular(4),
-                thumbVisibility: true, // Always show scrollbar
+                thumbVisibility: true,
                 child: ListView.separated(
-                  padding: const EdgeInsets.only(
-                      right: 16), // Add padding for scrollbar
+                  padding: const EdgeInsets.only(right: 16),
                   shrinkWrap: true,
                   itemCount: sortedEntries.length,
                   separatorBuilder: (context, index) =>
