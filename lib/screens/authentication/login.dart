@@ -50,59 +50,64 @@ class _LoginState extends State<Login> {
                   ),
                   const SizedBox(height: 40),
 
-                  // Email Field with new styling
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Colors.grey[100],
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: TextField(
-                      controller: emailController,
-                      decoration: InputDecoration(
-                        labelText: 'Email',
-                        prefixIcon: const Icon(Icons.email_outlined,
-                            color: Color(0xFF4B9CD3)),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide.none,
-                        ),
-                        floatingLabelStyle:
-                            const TextStyle(color: Color(0xFF4B9CD3)),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-
-                  // Password Field with new styling
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Colors.grey[100],
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: TextField(
-                      controller: passwordController,
-                      obscureText: _obscureText,
-                      decoration: InputDecoration(
-                        labelText: 'Password',
-                        prefixIcon: const Icon(Icons.lock_outline,
-                            color: Color(0xFF4B9CD3)),
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            _obscureText
-                                ? Icons.visibility
-                                : Icons.visibility_off,
-                            color: Colors.grey,
+                  AutofillGroup(
+                    child: Column(
+                      children: [
+                        Container(
+                          decoration: BoxDecoration(
+                            color: Colors.grey[100],
+                            borderRadius: BorderRadius.circular(12),
                           ),
-                          onPressed: () =>
-                              setState(() => _obscureText = !_obscureText),
+                          child: TextField(
+                            autofillHints: const [AutofillHints.email],
+                            controller: emailController,
+                            decoration: InputDecoration(
+                              labelText: 'Email',
+                              prefixIcon: const Icon(Icons.email_outlined,
+                                  color: Color(0xFF4B9CD3)),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide.none,
+                              ),
+                              floatingLabelStyle:
+                                  const TextStyle(color: Color(0xFF4B9CD3)),
+                            ),
+                          ),
                         ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide.none,
+                        const SizedBox(height: 20),
+                        Container(
+                          decoration: BoxDecoration(
+                            color: Colors.grey[100],
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: TextField(
+                            autofillHints: const [AutofillHints.password],
+                            controller: passwordController,
+                            obscureText: _obscureText,
+                            decoration: InputDecoration(
+                              labelText: 'Password',
+                              prefixIcon: const Icon(Icons.lock_outline,
+                                  color: Color(0xFF4B9CD3)),
+                              suffixIcon: IconButton(
+                                icon: Icon(
+                                  _obscureText
+                                      ? Icons.visibility
+                                      : Icons.visibility_off,
+                                  color: Colors.grey,
+                                ),
+                                onPressed: () => setState(
+                                    () => _obscureText = !_obscureText),
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide.none,
+                              ),
+                              floatingLabelStyle:
+                                  const TextStyle(color: Color(0xFF4B9CD3)),
+                            ),
+                          ),
                         ),
-                        floatingLabelStyle:
-                            const TextStyle(color: Color(0xFF4B9CD3)),
-                      ),
+                      ],
                     ),
                   ),
 
