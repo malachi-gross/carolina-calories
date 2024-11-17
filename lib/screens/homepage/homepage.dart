@@ -30,7 +30,6 @@ class Homepage extends StatefulWidget {
 class _HomepageState extends State<Homepage> {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
-  final ScrollController _scrollController = ScrollController();
 
   Map<String, dynamic>? _nutritionTargets;
   final List<DailyLog> _weeklyLogs = [];
@@ -235,19 +234,9 @@ class _HomepageState extends State<Homepage> {
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Reset scroll position when returning to homepage
-    if (_scrollController.hasClients) {
-      _scrollController.jumpTo(0);
-    }
-  }
-
-  @override
   void dispose() {
     _todayLogSubscription?.cancel();
     _userSubscription?.cancel();
-    _scrollController.dispose();
     super.dispose();
   }
 
@@ -284,7 +273,6 @@ class _HomepageState extends State<Homepage> {
           : GestureDetector(
               onTap: () => FocusScope.of(context).unfocus(),
               child: SingleChildScrollView(
-                controller: _scrollController,
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
                   child: Column(
