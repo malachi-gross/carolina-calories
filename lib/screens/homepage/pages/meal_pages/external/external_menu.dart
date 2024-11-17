@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-
 import '../../../../../models/food_entry.dart';
 
 class ExternalMenu extends StatefulWidget {
@@ -22,6 +21,11 @@ class ExternalMenu extends StatefulWidget {
 class _ExternalMenuState extends State<ExternalMenu>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  final TextEditingController _searchController = TextEditingController();
+  final FocusNode _focusNode = FocusNode();
+  List<SearchResult> _suggestions = [];
+  bool _showSuggestions = false;
+  String _searchQuery = '';
 
   @override
   void initState() {
@@ -30,12 +34,57 @@ class _ExternalMenuState extends State<ExternalMenu>
       length: widget.menuModel!.keys.length,
       vsync: this,
     );
+    _searchController.addListener(_onSearchChanged);
+    _focusNode.addListener(() {
+      setState(() {
+        _showSuggestions = _focusNode.hasFocus && _suggestions.isNotEmpty;
+      });
+    });
   }
 
   @override
   void dispose() {
     _tabController.dispose();
+    _searchController.dispose();
+    _focusNode.dispose();
     super.dispose();
+  }
+
+  void _onSearchChanged() {
+    final query = _searchController.text.toLowerCase();
+    setState(() {
+      _searchQuery = query;
+      if (query.isEmpty) {
+        _suggestions = [];
+      } else {
+        _suggestions = _getAllItems()
+            .where(
+                (item) => item.foodEntry.foodItem.toLowerCase().contains(query))
+            .toList();
+      }
+      _showSuggestions = _focusNode.hasFocus && _suggestions.isNotEmpty;
+    });
+  }
+
+  List<SearchResult> _getAllItems() {
+    final allItems = <SearchResult>[];
+    widget.menuModel!.forEach((category, subcategories) {
+      subcategories.forEach((subcategory, items) {
+        for (var item in items) {
+          allItems.add(SearchResult(
+            category: category,
+            subcategory: subcategory,
+            foodEntry: item,
+          ));
+        }
+      });
+    });
+    return allItems;
+  }
+
+  bool _itemMatchesSearch(FoodEntry item) {
+    return _searchQuery.isEmpty ||
+        item.foodItem.toLowerCase().contains(_searchQuery.toLowerCase());
   }
 
   @override
@@ -56,39 +105,120 @@ class _ExternalMenuState extends State<ExternalMenu>
               .toList(),
         ),
       ),
-      body: TabBarView(
-        controller: _tabController,
-        children: widget.menuModel!.keys.map((category) {
-          return ListView.builder(
-            itemCount: widget.menuModel![category]!.keys.length,
-            itemBuilder: (context, index) {
-              String subcategory =
-                  widget.menuModel![category]!.keys.elementAt(index);
-              return Card(
-                margin: const EdgeInsets.all(8.0),
-                elevation: 2,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10.0),
-                ),
-                child: ExpansionTile(
-                  shape: const Border(),
-                  title: Text(
-                    subcategory,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(8.0),
+            child: Stack(
+              children: [
+                TextField(
+                  controller: _searchController,
+                  focusNode: _focusNode,
+                  decoration: InputDecoration(
+                    hintText: 'Search items...',
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: _searchController.text.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear),
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() {
+                                _suggestions = [];
+                                _showSuggestions = false;
+                              });
+                            },
+                          )
+                        : null,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    filled: true,
+                    fillColor: Theme.of(context).cardColor,
                   ),
-                  children:
-                      widget.menuModel![category]![subcategory]!.map((item) {
-                    return ListTile(
-                      title: Text(item.foodItem),
-                      trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                      onTap: () => _onItemSelected(context, item),
-                    );
-                  }).toList(),
                 ),
-              );
-            },
-          );
-        }).toList(),
+                if (_showSuggestions)
+                  Positioned(
+                    top: 60,
+                    left: 0,
+                    right: 0,
+                    child: Card(
+                      elevation: 8,
+                      child: ListView.builder(
+                        shrinkWrap: true,
+                        physics: const ClampingScrollPhysics(),
+                        itemCount: _suggestions.length,
+                        itemBuilder: (context, index) {
+                          final suggestion = _suggestions[index];
+                          return ListTile(
+                            title: Text(suggestion.foodEntry.foodItem),
+                            subtitle: Text(
+                                '${suggestion.category} - ${suggestion.subcategory}'),
+                            onTap: () {
+                              _searchController.text =
+                                  suggestion.foodEntry.foodItem;
+                              _onItemSelected(context, suggestion.foodEntry);
+                              setState(() {
+                                _showSuggestions = false;
+                              });
+                              _focusNode.unfocus();
+                            },
+                            trailing:
+                                const Icon(Icons.arrow_forward_ios, size: 16),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: TabBarView(
+              controller: _tabController,
+              children: widget.menuModel!.keys.map((category) {
+                return ListView.builder(
+                  itemCount: widget.menuModel![category]!.keys.length,
+                  itemBuilder: (context, index) {
+                    String subcategory =
+                        widget.menuModel![category]!.keys.elementAt(index);
+                    List<FoodEntry> filteredItems = widget
+                        .menuModel![category]![subcategory]!
+                        .where(_itemMatchesSearch)
+                        .toList();
+
+                    if (filteredItems.isEmpty && _searchQuery.isNotEmpty) {
+                      return const SizedBox.shrink();
+                    }
+
+                    return Card(
+                      margin: const EdgeInsets.all(8.0),
+                      elevation: 2,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10.0),
+                      ),
+                      child: ExpansionTile(
+                        shape: const Border(),
+                        title: Text(
+                          subcategory,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        initiallyExpanded: _searchQuery.isNotEmpty,
+                        children: filteredItems.map((item) {
+                          return ListTile(
+                            title: Text(item.foodItem),
+                            trailing:
+                                const Icon(Icons.arrow_forward_ios, size: 16),
+                            onTap: () => _onItemSelected(context, item),
+                          );
+                        }).toList(),
+                      ),
+                    );
+                  },
+                );
+              }).toList(),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -103,14 +233,12 @@ class _ExternalMenuState extends State<ExternalMenu>
     );
 
     if (result != null && mounted) {
-      // Store the current menu parameters
       final lastMenuParams = {
         'menuModel': widget.menuModel,
         'label': widget.label,
         'nutritionTargets': widget.nutritionTargets,
       };
 
-      // Navigate to homepage with both the food entry and menu return data
       if (!context.mounted) return;
       context.pushReplacement('/homepage', extra: {
         'foodEntries': result,
@@ -119,4 +247,16 @@ class _ExternalMenuState extends State<ExternalMenu>
       });
     }
   }
+}
+
+class SearchResult {
+  final String category;
+  final String subcategory;
+  final FoodEntry foodEntry;
+
+  SearchResult({
+    required this.category,
+    required this.subcategory,
+    required this.foodEntry,
+  });
 }

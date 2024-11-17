@@ -539,86 +539,89 @@ class _CarolinaMenuState extends State<CarolinaMenu>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          '${widget.locationName} Menu',
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-        actions: [
-          IconButton(
-            icon: Icon(_isMultiSelectMode ? Icons.check : Icons.checklist),
-            onPressed: _toggleMultiSelectMode,
-            tooltip: 'Toggle multi-select mode',
+    return GestureDetector(
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(
+            '${widget.locationName} Menu',
+            style: const TextStyle(fontWeight: FontWeight.bold),
           ),
-        ],
-        elevation: 0,
-        bottom: mealTimes.isEmpty
-            ? null
-            : TabBar(
-                controller: _tabController,
-                isScrollable: true,
-                tabs: mealTimes
-                    .map((meal) => Tab(text: meal.originalText))
-                    .toList(),
-                labelColor: Colors.white,
-                unselectedLabelColor: Colors.white70,
-              ),
-      ),
-      body: mealTimes.isEmpty
-          ? const Center(child: CircularProgressIndicator())
-          : Stack(
-              children: [
-                if (_isAddingItems) ...[
-                  Opacity(
-                    opacity: 0,
-                    child: SizedBox(
-                      height: 1,
-                      width: 1,
-                      child: WebView(
-                        initialUrl: widget.menuUrl,
-                        javascriptMode: JavascriptMode.unrestricted,
-                        onWebViewCreated: (controller) {
-                          _controller = controller;
-                        },
-                        onPageFinished: (url) {
-                          _fetchNutritionInfo(_selectedItems.first);
-                        },
-                        javascriptChannels: <JavascriptChannel>{
-                          _createJavaScriptChannel(context),
-                        },
+          actions: [
+            IconButton(
+              icon: Icon(_isMultiSelectMode ? Icons.check : Icons.checklist),
+              onPressed: _toggleMultiSelectMode,
+              tooltip: 'Toggle multi-select mode',
+            ),
+          ],
+          elevation: 0,
+          bottom: mealTimes.isEmpty
+              ? null
+              : TabBar(
+                  controller: _tabController,
+                  isScrollable: true,
+                  tabs: mealTimes
+                      .map((meal) => Tab(text: meal.originalText))
+                      .toList(),
+                  labelColor: Colors.white,
+                  unselectedLabelColor: Colors.white70,
+                ),
+        ),
+        body: mealTimes.isEmpty
+            ? const Center(child: CircularProgressIndicator())
+            : Stack(
+                children: [
+                  if (_isAddingItems) ...[
+                    Opacity(
+                      opacity: 0,
+                      child: SizedBox(
+                        height: 1,
+                        width: 1,
+                        child: WebView(
+                          initialUrl: widget.menuUrl,
+                          javascriptMode: JavascriptMode.unrestricted,
+                          onWebViewCreated: (controller) {
+                            _controller = controller;
+                          },
+                          onPageFinished: (url) {
+                            _fetchNutritionInfo(_selectedItems.first);
+                          },
+                          javascriptChannels: <JavascriptChannel>{
+                            _createJavaScriptChannel(context),
+                          },
+                        ),
                       ),
                     ),
+                  ],
+                  TabBarView(
+                    controller: _tabController,
+                    children: mealTimes
+                        .map((meal) => MealView(
+                              meal: meal.originalText,
+                              mealItems: mealItems[meal.originalText] ?? {},
+                              onItemSelected: _isMultiSelectMode
+                                  ? _toggleItemSelection
+                                  : _onItemSelected,
+                              isMultiSelectMode: _isMultiSelectMode,
+                              selectedItems: _selectedItems,
+                            ))
+                        .toList(),
                   ),
                 ],
-                TabBarView(
-                  controller: _tabController,
-                  children: mealTimes
-                      .map((meal) => MealView(
-                            meal: meal.originalText,
-                            mealItems: mealItems[meal.originalText] ?? {},
-                            onItemSelected: _isMultiSelectMode
-                                ? _toggleItemSelection
-                                : _onItemSelected,
-                            isMultiSelectMode: _isMultiSelectMode,
-                            selectedItems: _selectedItems,
-                          ))
-                      .toList(),
-                ),
-              ],
-            ),
-      floatingActionButton: _isMultiSelectMode && _selectedItems.isNotEmpty
-          ? FloatingActionButton.extended(
-              onPressed: _addSelectedItems,
-              label: Text('Add ${_selectedItems.length} items'),
-              icon: const Icon(Icons.add),
-            )
-          : null,
+              ),
+        floatingActionButton: _isMultiSelectMode && _selectedItems.isNotEmpty
+            ? FloatingActionButton.extended(
+                onPressed: _addSelectedItems,
+                label: Text('Add ${_selectedItems.length} items'),
+                icon: const Icon(Icons.add),
+              )
+            : null,
+      ),
     );
   }
 }
 
-class MealView extends StatelessWidget {
+class MealView extends StatefulWidget {
   final String meal;
   final Map<String, List<String>> mealItems;
   final Function(String) onItemSelected;
@@ -635,39 +638,183 @@ class MealView extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    return mealItems.isEmpty
-        ? const Center(child: Text('No items available for this meal'))
-        : ListView.builder(
-            itemCount: mealItems.keys.length,
-            itemBuilder: (context, index) {
-              String stationName = mealItems.keys.elementAt(index);
+  State<MealView> createState() => _MealViewState();
+}
 
-              return Card(
-                margin: const EdgeInsets.all(8.0),
-                elevation: 2,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10.0),
+class _MealViewState extends State<MealView> {
+  final TextEditingController _searchController = TextEditingController();
+  List<String> _suggestions = [];
+  final FocusNode _focusNode = FocusNode();
+  bool _showSuggestions = false;
+  String _searchQuery = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController.addListener(_onSearchChanged);
+    _focusNode.addListener(() {
+      setState(() {
+        _showSuggestions = _focusNode.hasFocus && _suggestions.isNotEmpty;
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  void _onSearchChanged() {
+    final query = _searchController.text.toLowerCase();
+    setState(() {
+      _searchQuery = query;
+      if (query.isEmpty) {
+        _suggestions = [];
+      } else {
+        _suggestions = _getAllItems()
+            .where((item) => item.toLowerCase().contains(query))
+            .toList();
+      }
+      _showSuggestions = _focusNode.hasFocus && _suggestions.isNotEmpty;
+    });
+  }
+
+  List<String> _getAllItems() {
+    final allItems = <String>[];
+    for (var stationItems in widget.mealItems.values) {
+      allItems.addAll(stationItems);
+    }
+    return allItems;
+  }
+
+  bool _itemMatchesSearch(String item) {
+    return _searchQuery.isEmpty ||
+        item.toLowerCase().contains(_searchQuery.toLowerCase());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return widget.mealItems.isEmpty
+        ? const Center(child: Text('No items available for this meal'))
+        : Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(8.0),
+                child: Stack(
+                  children: [
+                    TextField(
+                      controller: _searchController,
+                      focusNode: _focusNode,
+                      decoration: InputDecoration(
+                        hintText: 'Search items...',
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: _searchController.text.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(Icons.clear),
+                                onPressed: () {
+                                  _searchController.clear();
+                                  setState(() {
+                                    _suggestions = [];
+                                    _showSuggestions = false;
+                                  });
+                                },
+                              )
+                            : null,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        filled: true,
+                        fillColor: Theme.of(context).cardColor,
+                      ),
+                    ),
+                    if (_showSuggestions)
+                      Positioned(
+                        top: 60,
+                        left: 0,
+                        right: 0,
+                        child: Card(
+                          elevation: 8,
+                          child: ListView.builder(
+                            shrinkWrap: true,
+                            physics: const ClampingScrollPhysics(),
+                            itemCount: _suggestions.length,
+                            itemBuilder: (context, index) {
+                              final suggestion = _suggestions[index];
+                              return ListTile(
+                                title: Text(suggestion),
+                                onTap: () {
+                                  _searchController.text = suggestion;
+                                  widget.onItemSelected(suggestion);
+                                  setState(() {
+                                    _showSuggestions = false;
+                                  });
+                                  _focusNode.unfocus();
+                                },
+                                trailing: widget.isMultiSelectMode
+                                    ? Checkbox(
+                                        value: widget.selectedItems
+                                            .contains(suggestion),
+                                        onChanged: (_) {
+                                          widget.onItemSelected(suggestion);
+                                        },
+                                      )
+                                    : const Icon(Icons.arrow_forward_ios,
+                                        size: 16),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-                child: ExpansionTile(
-                  shape: const Border(),
-                  title: Text(stationName,
-                      style: const TextStyle(fontWeight: FontWeight.bold)),
-                  children: mealItems[stationName]!.map((itemName) {
-                    return ListTile(
-                      title: Text(itemName),
-                      trailing: isMultiSelectMode
-                          ? Checkbox(
-                              value: selectedItems.contains(itemName),
-                              onChanged: (_) => onItemSelected(itemName),
-                            )
-                          : const Icon(Icons.arrow_forward_ios, size: 16),
-                      onTap: () => onItemSelected(itemName),
+              ),
+              Expanded(
+                child: ListView.builder(
+                  itemCount: widget.mealItems.keys.length,
+                  itemBuilder: (context, index) {
+                    String stationName = widget.mealItems.keys.elementAt(index);
+                    List<String> filteredItems = widget.mealItems[stationName]!
+                        .where(_itemMatchesSearch)
+                        .toList();
+
+                    if (filteredItems.isEmpty && _searchQuery.isNotEmpty) {
+                      return const SizedBox.shrink();
+                    }
+
+                    return Card(
+                      margin: const EdgeInsets.all(8.0),
+                      elevation: 2,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10.0),
+                      ),
+                      child: ExpansionTile(
+                        shape: const Border(),
+                        title: Text(stationName,
+                            style:
+                                const TextStyle(fontWeight: FontWeight.bold)),
+                        initiallyExpanded: _searchQuery.isNotEmpty,
+                        children: filteredItems.map((itemName) {
+                          return ListTile(
+                            title: Text(itemName),
+                            trailing: widget.isMultiSelectMode
+                                ? Checkbox(
+                                    value:
+                                        widget.selectedItems.contains(itemName),
+                                    onChanged: (_) =>
+                                        widget.onItemSelected(itemName),
+                                  )
+                                : const Icon(Icons.arrow_forward_ios, size: 16),
+                            onTap: () => widget.onItemSelected(itemName),
+                          );
+                        }).toList(),
+                      ),
                     );
-                  }).toList(),
+                  },
                 ),
-              );
-            },
+              ),
+            ],
           );
   }
 }
