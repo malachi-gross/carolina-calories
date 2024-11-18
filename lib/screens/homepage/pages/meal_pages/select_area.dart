@@ -1,6 +1,6 @@
 // dining_areas_page.dart
 import 'package:carolina_calories/models/menu_models/bojangles_model.dart';
-import 'package:carolina_calories/models/menu_models/chic_fil_a_model.dart';
+import 'package:carolina_calories/models/menu_models/chick_fil_a_model.dart';
 import 'package:carolina_calories/models/menu_models/subway_model.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -86,9 +86,9 @@ class SelectArea extends StatelessWidget {
                         Icons.restaurant_sharp,
                       ),
                       LocationData(
-                        'Chic-fil-A',
+                        'Chick-fil-A',
                         'Lenoir Hall',
-                        'chic-fil-a',
+                        'chick-fil-a',
                         Icons.fastfood,
                         isExternal: true,
                         menuModel: chickFilAMenu,
@@ -176,7 +176,7 @@ class SelectArea extends StatelessWidget {
                     Icons.business,
                     [
                       LocationData(
-                        'Meddeterranean Deli',
+                        'Mediterranean Deli',
                         'McColl Cafe',
                         'mediterranean-deli-2',
                         Icons.food_bank,

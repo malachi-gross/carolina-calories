@@ -61,6 +61,8 @@ class _CarolinaMenuState extends State<CarolinaMenu>
   Map<String, String> nutritionInfo = {};
   List<FoodEntry> foodEntries = [];
   bool _isAddingItems = false;
+  bool _isClosed = false;
+  bool _isLoading = true;
 
   @override
   void initState() {
@@ -179,38 +181,53 @@ class _CarolinaMenuState extends State<CarolinaMenu>
         mealTimes = parsedMealTimes;
       });
 
-      _tabController = TabController(
-        length: mealTimes.length,
-        vsync: this,
-        initialIndex: _findCurrentMealIndex(),
-      );
+      if (mealTimes.isNotEmpty) {
+        _tabController = TabController(
+          length: mealTimes.length,
+          vsync: this,
+          initialIndex: _findCurrentMealIndex(),
+        );
 
-      var mealSections = document.querySelectorAll('div.c-tab');
+        var mealSections = document.querySelectorAll('div.c-tab');
 
-      for (var i = 0; i < mealTimes.length; i++) {
-        var mealName = mealTimes[i].originalText;
-        var mealSection = mealSections[i];
-        mealItems[mealName] = {};
+        for (var i = 0; i < mealTimes.length; i++) {
+          var mealName = mealTimes[i].originalText;
+          var mealSection = mealSections[i];
+          mealItems[mealName] = {};
 
-        var stations = mealSection.querySelectorAll('div.menu-station');
+          var stations = mealSection.querySelectorAll('div.menu-station');
 
-        for (var station in stations) {
-          var stationName = station
-                  .querySelector('button.toggle-menu-station-data')
-                  ?.text
-                  .trim() ??
-              '';
+          for (var station in stations) {
+            var stationName = station
+                    .querySelector('button.toggle-menu-station-data')
+                    ?.text
+                    .trim() ??
+                '';
 
-          var mealItemsList = station.querySelectorAll('li.menu-item-li a');
-          List<String> items =
-              mealItemsList.map((item) => item.text.trim()).toList();
+            var mealItemsList = station.querySelectorAll('li.menu-item-li a');
+            List<String> items =
+                mealItemsList.map((item) => item.text.trim()).toList();
 
-          setState(() {
-            if (items.isNotEmpty) {
-              mealItems[mealName]![stationName] = items;
-            }
-          });
+            setState(() {
+              if (items.isNotEmpty) {
+                mealItems[mealName]![stationName] = items;
+              }
+            });
+          }
         }
+
+        setState(() {
+          _isLoading = false;
+        });
+      } else {
+        setState(() {
+          _isLoading = false;
+          _isClosed = true;
+          _tabController = TabController(
+            length: 0,
+            vsync: this,
+          );
+        });
       }
     } else {}
   }
@@ -537,6 +554,37 @@ class _CarolinaMenuState extends State<CarolinaMenu>
     }
   }
 
+  Widget _buildClosedMessage() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.access_time,
+            size: 64,
+            color: Theme.of(context).colorScheme.secondary,
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'This location is closed today',
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Please check back during operating hours',
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  color: Theme.of(context).textTheme.bodySmall?.color,
+                ),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
@@ -547,15 +595,18 @@ class _CarolinaMenuState extends State<CarolinaMenu>
             '${widget.locationName} Menu',
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
-          actions: [
-            IconButton(
-              icon: Icon(_isMultiSelectMode ? Icons.check : Icons.checklist),
-              onPressed: _toggleMultiSelectMode,
-              tooltip: 'Toggle multi-select mode',
-            ),
-          ],
+          actions: _isClosed
+              ? []
+              : [
+                  IconButton(
+                    icon: Icon(
+                        _isMultiSelectMode ? Icons.check : Icons.checklist),
+                    onPressed: _toggleMultiSelectMode,
+                    tooltip: 'Toggle multi-select mode',
+                  ),
+                ],
           elevation: 0,
-          bottom: mealTimes.isEmpty
+          bottom: (_isClosed || mealTimes.isEmpty)
               ? null
               : TabBar(
                   controller: _tabController,
@@ -567,55 +618,58 @@ class _CarolinaMenuState extends State<CarolinaMenu>
                   unselectedLabelColor: Colors.white70,
                 ),
         ),
-        body: mealTimes.isEmpty
+        body: _isLoading
             ? const Center(child: CircularProgressIndicator())
-            : Stack(
-                children: [
-                  if (_isAddingItems) ...[
-                    Opacity(
-                      opacity: 0,
-                      child: SizedBox(
-                        height: 1,
-                        width: 1,
-                        child: WebView(
-                          initialUrl: widget.menuUrl,
-                          javascriptMode: JavascriptMode.unrestricted,
-                          onWebViewCreated: (controller) {
-                            _controller = controller;
-                          },
-                          onPageFinished: (url) {
-                            _fetchNutritionInfo(_selectedItems.first);
-                          },
-                          javascriptChannels: <JavascriptChannel>{
-                            _createJavaScriptChannel(context),
-                          },
+            : _isClosed
+                ? _buildClosedMessage()
+                : Stack(
+                    children: [
+                      if (_isAddingItems) ...[
+                        Opacity(
+                          opacity: 0,
+                          child: SizedBox(
+                            height: 1,
+                            width: 1,
+                            child: WebView(
+                              initialUrl: widget.menuUrl,
+                              javascriptMode: JavascriptMode.unrestricted,
+                              onWebViewCreated: (controller) {
+                                _controller = controller;
+                              },
+                              onPageFinished: (url) {
+                                _fetchNutritionInfo(_selectedItems.first);
+                              },
+                              javascriptChannels: <JavascriptChannel>{
+                                _createJavaScriptChannel(context),
+                              },
+                            ),
+                          ),
                         ),
+                      ],
+                      TabBarView(
+                        controller: _tabController,
+                        children: mealTimes
+                            .map((meal) => MealView(
+                                  meal: meal.originalText,
+                                  mealItems: mealItems[meal.originalText] ?? {},
+                                  onItemSelected: _isMultiSelectMode
+                                      ? _toggleItemSelection
+                                      : _onItemSelected,
+                                  isMultiSelectMode: _isMultiSelectMode,
+                                  selectedItems: _selectedItems,
+                                ))
+                            .toList(),
                       ),
-                    ),
-                  ],
-                  TabBarView(
-                    controller: _tabController,
-                    children: mealTimes
-                        .map((meal) => MealView(
-                              meal: meal.originalText,
-                              mealItems: mealItems[meal.originalText] ?? {},
-                              onItemSelected: _isMultiSelectMode
-                                  ? _toggleItemSelection
-                                  : _onItemSelected,
-                              isMultiSelectMode: _isMultiSelectMode,
-                              selectedItems: _selectedItems,
-                            ))
-                        .toList(),
+                    ],
                   ),
-                ],
-              ),
-        floatingActionButton: _isMultiSelectMode && _selectedItems.isNotEmpty
-            ? FloatingActionButton.extended(
-                onPressed: _addSelectedItems,
-                label: Text('Add ${_selectedItems.length} items'),
-                icon: const Icon(Icons.add),
-              )
-            : null,
+        floatingActionButton:
+            (_isClosed || !_isMultiSelectMode || _selectedItems.isEmpty)
+                ? null
+                : FloatingActionButton.extended(
+                    onPressed: _addSelectedItems,
+                    label: Text('Add ${_selectedItems.length} items'),
+                    icon: const Icon(Icons.add),
+                  ),
       ),
     );
   }
