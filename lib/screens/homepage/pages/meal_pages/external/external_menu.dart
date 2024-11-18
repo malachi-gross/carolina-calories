@@ -26,6 +26,8 @@ class _ExternalMenuState extends State<ExternalMenu>
   List<SearchResult> _suggestions = [];
   bool _showSuggestions = false;
   String _searchQuery = '';
+  bool _isMultiSelectMode = false;
+  final Set<FoodEntry> _selectedItems = {};
 
   @override
   void initState() {
@@ -87,6 +89,42 @@ class _ExternalMenuState extends State<ExternalMenu>
         item.foodItem.toLowerCase().contains(_searchQuery.toLowerCase());
   }
 
+  void _toggleMultiSelectMode() {
+    setState(() {
+      _isMultiSelectMode = !_isMultiSelectMode;
+      if (!_isMultiSelectMode) {
+        _selectedItems.clear();
+      }
+    });
+  }
+
+  void _toggleItemSelection(FoodEntry item) {
+    setState(() {
+      if (_selectedItems.contains(item)) {
+        _selectedItems.remove(item);
+      } else {
+        _selectedItems.add(item);
+      }
+    });
+  }
+
+  Future<void> _addSelectedItems(BuildContext context) async {
+    if (_selectedItems.isEmpty) return;
+
+    final lastMenuParams = {
+      'menuModel': widget.menuModel,
+      'label': widget.label,
+      'nutritionTargets': widget.nutritionTargets,
+    };
+
+    if (!context.mounted) return;
+    context.pushReplacement('/homepage', extra: {
+      'foodEntries': _selectedItems.toList(),
+      'showMenuReturn': true,
+      'lastMenuParams': lastMenuParams,
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -95,6 +133,13 @@ class _ExternalMenuState extends State<ExternalMenu>
           '${widget.label} Menu',
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
+        actions: [
+          IconButton(
+            icon: Icon(_isMultiSelectMode ? Icons.check : Icons.checklist),
+            onPressed: _toggleMultiSelectMode,
+            tooltip: 'Toggle multi-select mode',
+          ),
+        ],
         bottom: TabBar(
           labelColor: Colors.white,
           unselectedLabelColor: Colors.white70,
@@ -156,14 +201,24 @@ class _ExternalMenuState extends State<ExternalMenu>
                             onTap: () {
                               _searchController.text =
                                   suggestion.foodEntry.foodItem;
-                              _onItemSelected(context, suggestion.foodEntry);
+                              if (_isMultiSelectMode) {
+                                _toggleItemSelection(suggestion.foodEntry);
+                              } else {
+                                _onItemSelected(context, suggestion.foodEntry);
+                              }
                               setState(() {
                                 _showSuggestions = false;
                               });
                               _focusNode.unfocus();
                             },
-                            trailing:
-                                const Icon(Icons.arrow_forward_ios, size: 16),
+                            trailing: _isMultiSelectMode
+                                ? Checkbox(
+                                    value: _selectedItems
+                                        .contains(suggestion.foodEntry),
+                                    onChanged: (_) => _toggleItemSelection(
+                                        suggestion.foodEntry),
+                                  )
+                                : const Icon(Icons.arrow_forward_ios, size: 16),
                           );
                         },
                       ),
@@ -206,9 +261,16 @@ class _ExternalMenuState extends State<ExternalMenu>
                         children: filteredItems.map((item) {
                           return ListTile(
                             title: Text(item.foodItem),
-                            trailing:
-                                const Icon(Icons.arrow_forward_ios, size: 16),
-                            onTap: () => _onItemSelected(context, item),
+                            trailing: _isMultiSelectMode
+                                ? Checkbox(
+                                    value: _selectedItems.contains(item),
+                                    onChanged: (_) =>
+                                        _toggleItemSelection(item),
+                                  )
+                                : const Icon(Icons.arrow_forward_ios, size: 16),
+                            onTap: () => _isMultiSelectMode
+                                ? _toggleItemSelection(item)
+                                : _onItemSelected(context, item),
                           );
                         }).toList(),
                       ),
@@ -220,6 +282,13 @@ class _ExternalMenuState extends State<ExternalMenu>
           ),
         ],
       ),
+      floatingActionButton: (!_isMultiSelectMode || _selectedItems.isEmpty)
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => _addSelectedItems(context),
+              label: Text('Add ${_selectedItems.length} items'),
+              icon: const Icon(Icons.add),
+            ),
     );
   }
 
