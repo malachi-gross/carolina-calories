@@ -47,7 +47,7 @@ class _SplashScreenState extends State<SplashScreen> {
       }
     } else {
       if (!context.mounted) return;
-      context.go('/login');
+      context.go('/register');
     }
   }
 }

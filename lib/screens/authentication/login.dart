@@ -172,7 +172,7 @@ class _LoginState extends State<Login> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       const Text(
-                        "New to Connect Carolina?",
+                        "New to Carolina Calories?",
                         style: TextStyle(color: Colors.grey),
                       ),
                       TextButton(

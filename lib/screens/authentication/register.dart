@@ -87,7 +87,7 @@ class _RegisterState extends State<Register> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Text(
-                    'Join Connect Carolina',
+                    'Join Carolina Calories',
                     style: TextStyle(
                       fontSize: 32,
                       fontWeight: FontWeight.bold,
