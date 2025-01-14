@@ -411,6 +411,8 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
   }
 
   Widget _buildMacronutrients() {
+    final servingSize = _findValue('Amount Per Serving');
+
     return Card(
       elevation: 4,
       shape: RoundedRectangleBorder(
@@ -421,15 +423,43 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Macronutrients',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.navyBlue,
-              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Macronutrients',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.navyBlue,
+                  ),
+                ),
+                if (servingSize.isNotEmpty)
+                  RichText(
+                    text: TextSpan(
+                      children: [
+                        TextSpan(
+                          text: 'Serving Size: ',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Colors.grey[800],
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        TextSpan(
+                          text: servingSize,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Colors.grey[600],
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
             ),
-            const SizedBox(height: 16),
+            const Divider(height: 24),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
@@ -630,6 +660,7 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
       name: 'NutritionInfoChannel',
       onMessageReceived: (JavascriptMessage message) {
         var data = json.decode(message.message);
+        print(data);
 
         if (data is List) {
           setState(() {
@@ -645,6 +676,7 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
                 nutritionInfo[nutrient] = value;
               }
             }
+            print(nutritionInfo);
           });
         } else {
           setState(() {
