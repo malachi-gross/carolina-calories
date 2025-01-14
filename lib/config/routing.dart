@@ -117,7 +117,7 @@ GoRouter createRouter() {
           final Map<String, dynamic> params =
               state.extra as Map<String, dynamic>;
           return CarolinaMenu(
-            menuUrl: params['menuUrl'] as String,
+            urlIdentifier: params['urlIdentifier'] as String,
             locationName: params['locationName'] as String,
             nutritionTargets:
                 params['nutritionTargets'] as Map<String, dynamic>?,
@@ -147,7 +147,7 @@ GoRouter createRouter() {
               state.extra as Map<String, dynamic>;
           return CarolinaNutritionInfo(
             selectedItem: params['selectedItem'] as String,
-            menuUrl: params['menuUrl'] as String,
+            urlIdentifier: params['urlIdentifier'] as String,
             nutritionTargets:
                 params['nutritionTargets'] as Map<String, dynamic>?,
           );

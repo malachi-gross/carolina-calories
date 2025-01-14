@@ -26,10 +26,8 @@ class _SelectLocationState extends State<SelectLocation> {
     String urlIdentifier,
     String title,
   ) async {
-    final menuUrl =
-        'https://dining.unc.edu/locations/$urlIdentifier/?date=today';
     context.push('/carolina-menu', extra: {
-      'menuUrl': menuUrl,
+      'urlIdentifier': urlIdentifier,
       'locationName': title,
       'nutritionTargets': widget.nutritionTargets,
     });

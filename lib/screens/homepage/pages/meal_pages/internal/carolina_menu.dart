@@ -2,10 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:carolina_calories/models/food_entry.dart';
+import 'package:carolina_calories/utils/void_methods/error_message.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:html/parser.dart' as html;
+import 'package:intl/intl.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 class MealTime {
@@ -34,13 +36,13 @@ class MealTime {
 }
 
 class CarolinaMenu extends StatefulWidget {
-  final String menuUrl;
+  final String urlIdentifier;
   final String locationName;
   final Map<String, dynamic>? nutritionTargets;
 
   const CarolinaMenu({
     super.key,
-    required this.menuUrl,
+    required this.urlIdentifier,
     required this.locationName,
     required this.nutritionTargets,
   });
@@ -50,10 +52,12 @@ class CarolinaMenu extends StatefulWidget {
 }
 
 class _CarolinaMenuState extends State<CarolinaMenu>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
+  String menuUrl = '';
+  late DateTime selectedDate;
   List<MealTime> mealTimes = [];
   Map<String, Map<String, List<String>>> mealItems = {};
-  late TabController _tabController;
+  TabController? _tabController;
   bool _isMultiSelectMode = false;
 
   late WebViewController _controller;
@@ -64,10 +68,51 @@ class _CarolinaMenuState extends State<CarolinaMenu>
   bool _isClosed = false;
   bool _isLoading = true;
 
+  bool get _isSelectedDateToday {
+    final now = DateTime.now();
+    return selectedDate.year == now.year &&
+        selectedDate.month == now.month &&
+        selectedDate.day == now.day;
+  }
+
   @override
   void initState() {
     super.initState();
+    selectedDate = DateTime.now();
+    _updateMenuUrl();
     fetchMenu();
+  }
+
+  @override
+  void dispose() {
+    _tabController?.dispose(); // Safely dispose if exists
+    super.dispose();
+  }
+
+  void _updateMenuUrl() {
+    final dateStr = DateFormat('yyyy-MM-dd').format(selectedDate);
+    menuUrl =
+        'https://dining.unc.edu/locations/${widget.urlIdentifier}/?date=$dateStr';
+  }
+
+  Future<void> _selectDate(BuildContext context) async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: selectedDate,
+      firstDate: DateTime.now().subtract(const Duration(days: 30)),
+      lastDate: DateTime.now().add(const Duration(days: 30)),
+    );
+
+    if (picked != null && picked != selectedDate) {
+      setState(() {
+        selectedDate = picked;
+        _isLoading = true;
+        _selectedItems.clear();
+        _isMultiSelectMode = false;
+      });
+      _updateMenuUrl();
+      await fetchMenu();
+    }
   }
 
   TimeOfDay? _parseTimeString(String timeStr) {
@@ -160,7 +205,7 @@ class _CarolinaMenuState extends State<CarolinaMenu>
   }
 
   Future<void> fetchMenu() async {
-    final response = await http.get(Uri.parse(widget.menuUrl));
+    final response = await http.get(Uri.parse(menuUrl));
 
     if (response.statusCode == 200) {
       var document = html.parse(response.body);
@@ -176,6 +221,8 @@ class _CarolinaMenuState extends State<CarolinaMenu>
           parsedMealTimes.add(mealTime);
         }
       }
+
+      _tabController?.dispose();
 
       setState(() {
         mealTimes = parsedMealTimes;
@@ -318,7 +365,7 @@ class _CarolinaMenuState extends State<CarolinaMenu>
     Navigator.of(context).pop();
 
     final lastMenuParams = {
-      'menuUrl': widget.menuUrl,
+      'menuUrl': menuUrl,
       'locationName': widget.locationName,
       'nutritionTargets': widget.nutritionTargets,
     };
@@ -329,12 +376,6 @@ class _CarolinaMenuState extends State<CarolinaMenu>
       'showMenuReturn': true,
       'lastMenuParams': lastMenuParams,
     });
-  }
-
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
   }
 
   JavascriptChannel _createJavaScriptChannel(BuildContext context) {
@@ -524,6 +565,11 @@ class _CarolinaMenuState extends State<CarolinaMenu>
   }
 
   void _onItemSelected(String itemName) async {
+    if (!_isSelectedDateToday) {
+      showErrorMessage('future-nutrition-info', context);
+      return;
+    }
+
     if (_isMultiSelectMode) {
       _toggleItemSelection(itemName);
       return;
@@ -533,14 +579,14 @@ class _CarolinaMenuState extends State<CarolinaMenu>
       '/carolina-nutrition-info',
       extra: {
         'selectedItem': itemName,
-        'menuUrl': widget.menuUrl,
+        'urlIdentifier': widget.urlIdentifier,
         'nutritionTargets': widget.nutritionTargets,
       },
     );
 
     if (result != null && mounted) {
       final lastMenuParams = {
-        'menuUrl': widget.menuUrl,
+        'urlIdentifier': widget.urlIdentifier,
         'locationName': widget.locationName,
         'nutritionTargets': widget.nutritionTargets,
       };
@@ -595,28 +641,65 @@ class _CarolinaMenuState extends State<CarolinaMenu>
             '${widget.locationName} Menu',
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
-          actions: _isClosed
-              ? []
-              : [
-                  IconButton(
-                    icon: Icon(
-                        _isMultiSelectMode ? Icons.check : Icons.checklist),
-                    onPressed: _toggleMultiSelectMode,
-                    tooltip: 'Toggle multi-select mode',
-                  ),
-                ],
+          actions: [
+            // Calendar Icon Button
+            IconButton(
+              icon: const Icon(Icons.calendar_today),
+              onPressed: () => _selectDate(context),
+              tooltip: 'Select date',
+            ),
+            if (_isClosed == false && _isSelectedDateToday)
+              IconButton(
+                icon: Icon(_isMultiSelectMode ? Icons.check : Icons.checklist),
+                onPressed: _toggleMultiSelectMode,
+                tooltip: 'Toggle multi-select mode',
+              ),
+          ],
           elevation: 0,
-          bottom: (_isClosed || mealTimes.isEmpty)
-              ? null
-              : TabBar(
-                  controller: _tabController,
-                  isScrollable: true,
-                  tabs: mealTimes
-                      .map((meal) => Tab(text: meal.originalText))
-                      .toList(),
-                  labelColor: Colors.white,
-                  unselectedLabelColor: Colors.white70,
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(72),
+            child: Column(
+              children: [
+                // Date display
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        DateFormat('EEEE, MMMM d, yyyy').format(selectedDate),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      if (!_isSelectedDateToday)
+                        const Padding(
+                          padding: EdgeInsets.only(left: 8.0),
+                          child: Icon(
+                            Icons.info_outline,
+                            color: Colors.white70,
+                            size: 16,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
+                if (!_isClosed &&
+                    mealTimes.isNotEmpty &&
+                    _tabController != null)
+                  TabBar(
+                    controller: _tabController,
+                    isScrollable: true,
+                    tabs: mealTimes
+                        .map((meal) => Tab(text: meal.originalText))
+                        .toList(),
+                    labelColor: Colors.white,
+                    unselectedLabelColor: Colors.white70,
+                  ),
+              ],
+            ),
+          ),
         ),
         body: _isLoading
             ? const Center(child: CircularProgressIndicator())
@@ -631,7 +714,7 @@ class _CarolinaMenuState extends State<CarolinaMenu>
                             height: 1,
                             width: 1,
                             child: WebView(
-                              initialUrl: widget.menuUrl,
+                              initialUrl: menuUrl,
                               javascriptMode: JavascriptMode.unrestricted,
                               onWebViewCreated: (controller) {
                                 _controller = controller;
@@ -646,30 +729,33 @@ class _CarolinaMenuState extends State<CarolinaMenu>
                           ),
                         ),
                       ],
-                      TabBarView(
-                        controller: _tabController,
-                        children: mealTimes
-                            .map((meal) => MealView(
-                                  meal: meal.originalText,
-                                  mealItems: mealItems[meal.originalText] ?? {},
-                                  onItemSelected: _isMultiSelectMode
-                                      ? _toggleItemSelection
-                                      : _onItemSelected,
-                                  isMultiSelectMode: _isMultiSelectMode,
-                                  selectedItems: _selectedItems,
-                                ))
-                            .toList(),
-                      ),
+                      if (_tabController != null)
+                        TabBarView(
+                          controller: _tabController,
+                          children: mealTimes
+                              .map((meal) => MealView(
+                                    meal: meal.originalText,
+                                    mealItems:
+                                        mealItems[meal.originalText] ?? {},
+                                    onItemSelected: _onItemSelected,
+                                    isMultiSelectMode: _isMultiSelectMode &&
+                                        _isSelectedDateToday,
+                                    selectedItems: _selectedItems,
+                                  ))
+                              .toList(),
+                        ),
                     ],
                   ),
-        floatingActionButton:
-            (_isClosed || !_isMultiSelectMode || _selectedItems.isEmpty)
-                ? null
-                : FloatingActionButton.extended(
-                    onPressed: _addSelectedItems,
-                    label: Text('Add ${_selectedItems.length} items'),
-                    icon: const Icon(Icons.add),
-                  ),
+        floatingActionButton: (_isClosed ||
+                !_isMultiSelectMode ||
+                _selectedItems.isEmpty ||
+                !_isSelectedDateToday)
+            ? null
+            : FloatingActionButton.extended(
+                onPressed: _addSelectedItems,
+                label: Text('Add ${_selectedItems.length} items'),
+                icon: const Icon(Icons.add),
+              ),
       ),
     );
   }

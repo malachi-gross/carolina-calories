@@ -10,13 +10,13 @@ import '../../../../../config/app_theme.dart';
 
 class CarolinaNutritionInfo extends StatefulWidget {
   final String selectedItem;
-  final String menuUrl;
+  final String urlIdentifier;
   final Map<String, dynamic>? nutritionTargets;
 
   const CarolinaNutritionInfo({
     super.key,
     required this.selectedItem,
-    required this.menuUrl,
+    required this.urlIdentifier,
     required this.nutritionTargets,
   });
 
@@ -25,6 +25,7 @@ class CarolinaNutritionInfo extends StatefulWidget {
 }
 
 class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
+  String menuUrl = '';
   late WebViewController _controller;
   Map<String, String> nutritionInfo = {};
   bool isLoading = true;
@@ -38,6 +39,8 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
   @override
   void initState() {
     super.initState();
+    menuUrl =
+        'https://dining.unc.edu/locations/${widget.urlIdentifier}/?date=today';
     _checkIfFavorite();
   }
 
@@ -118,7 +121,7 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
               height: 1,
               width: 1,
               child: WebView(
-                initialUrl: widget.menuUrl,
+                initialUrl: menuUrl,
                 javascriptMode: JavascriptMode.unrestricted,
                 onWebViewCreated: (controller) {
                   _controller = controller;

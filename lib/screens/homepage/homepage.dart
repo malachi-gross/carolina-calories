@@ -124,7 +124,7 @@ class _HomepageState extends State<Homepage> {
   }
 
   void _returnToLastMenu(Map<String, dynamic> menuParams) {
-    if (menuParams.containsKey('menuUrl')) {
+    if (menuParams.containsKey('urlIdentifier')) {
       context.pushReplacement('/carolina-menu', extra: menuParams);
     } else if (menuParams.containsKey('menuModel')) {
       context.pushReplacement('/external-menu', extra: menuParams);
