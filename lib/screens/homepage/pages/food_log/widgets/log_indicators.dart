@@ -58,11 +58,12 @@ class NutrientIndicator extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 4),
-        Stack(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
+        ClipRRect(
+          // Added ClipRRect around the entire Stack
+          borderRadius: BorderRadius.circular(4),
+          child: Stack(
+            children: [
+              LinearProgressIndicator(
                 value: (value / maxValue).clamp(0.0, 1.0),
                 backgroundColor: color.withOpacity(0.2),
                 valueColor: AlwaysStoppedAnimation<Color>(
@@ -70,18 +71,18 @@ class NutrientIndicator extends StatelessWidget {
                 ),
                 minHeight: 8,
               ),
-            ),
-            if (isOverLimit && label.toLowerCase() != 'protein')
-              Positioned(
-                right: 0,
-                top: 0,
-                bottom: 0,
-                child: Container(
-                  width: 2,
-                  color: Colors.red,
+              if (isOverLimit && label.toLowerCase() != 'protein')
+                Positioned(
+                  right: 0,
+                  top: 0,
+                  bottom: 0,
+                  child: Container(
+                    width: 2,
+                    color: Colors.red,
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ],
     );
