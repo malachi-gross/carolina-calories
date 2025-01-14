@@ -351,8 +351,8 @@ class _NutritionSummaryState extends State<NutritionSummary> {
       {
         'label': 'Vitamin D',
         'current': widget.dailyLog.totalVitaminD,
-        'target': widget.nutritionTargets?['vitaminD'] ?? 600,
-        'unit': 'IU',
+        'target': widget.nutritionTargets?['vitaminD'] ?? 15,
+        'unit': 'mcg',
         'color': Colors.amber,
       },
       {

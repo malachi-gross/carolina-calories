@@ -735,7 +735,7 @@ class _AccountPageState extends State<AccountPage> {
                 child: _buildNutritionTextField(
                   controller: _vitaminDController,
                   label: 'Vitamin D',
-                  suffix: 'IU',
+                  suffix: 'mcg',
                 ),
               ),
             ],

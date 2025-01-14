@@ -33,7 +33,7 @@ class _WeeklySummaryState extends State<WeeklySummary> {
     'totalCalcium': 'Calcium (mg)',
     'totalIron': 'Iron (mg)',
     'totalPotassium': 'Potassium (mg)',
-    'totalVitaminD': 'Vitamin D (IU)',
+    'totalVitaminD': 'Vitamin D (mcg)',
     'totalSodium': 'Sodium (mg)',
   };
 
@@ -55,7 +55,7 @@ class _WeeklySummaryState extends State<WeeklySummary> {
       'totalIron': widget.nutritionTargets?['iron'].toDouble() ?? 18,
       'totalPotassium':
           widget.nutritionTargets?['potassium'].toDouble() ?? 3500,
-      'totalVitaminD': widget.nutritionTargets?['vitaminD'].toDouble() ?? 600,
+      'totalVitaminD': widget.nutritionTargets?['vitaminD'].toDouble() ?? 15,
       'totalSodium': widget.nutritionTargets?['sodium'].toDouble() ?? 2300,
     };
   }

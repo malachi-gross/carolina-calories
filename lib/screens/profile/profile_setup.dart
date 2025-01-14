@@ -569,7 +569,7 @@ class _ProfileSetupState extends State<ProfileSetup> {
     double ironGoal = (_gender == 'Female' && age <= 50) ? 18 : 8;
 
     // Calculate vitamin D based on age
-    double vitaminDGoal = age <= 70 ? 600 : 800;
+    double vitaminDGoal = age <= 70 ? 15 : 20;
 
     // Return flattened nutrition targets
     return {
