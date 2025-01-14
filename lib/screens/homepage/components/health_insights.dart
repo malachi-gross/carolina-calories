@@ -236,7 +236,7 @@ class HealthInsights extends StatelessWidget {
               Colors.purple
             ),
             (
-              'Macro Balance',
+              'Macro Balance (Daily / Weekly)',
               _analyzeMacroBalance(),
               Icons.pie_chart,
               Colors.teal
@@ -472,7 +472,21 @@ class HealthInsights extends StatelessWidget {
     final carbsPct = (carbsCals / totalCals * 100).round();
     final fatPct = (fatCals / totalCals * 100).round();
 
-    return "📊 Protein: $proteinPct% • Carbs: $carbsPct% • Fat: $fatPct%";
+    final weeklyProtein =
+        weeklyLogs.map((log) => log.totalProtein).reduce((a, b) => a + b);
+    final weeklyCarbs =
+        weeklyLogs.map((log) => log.totalCarbs).reduce((a, b) => a + b);
+    final weeklyFat =
+        weeklyLogs.map((log) => log.totalFat).reduce((a, b) => a + b);
+    final weeklyCals =
+        weeklyLogs.map((log) => log.totalCalories).reduce((a, b) => a + b);
+
+    final weeklyProteinPct = (weeklyProtein * 4 / weeklyCals * 100).round();
+    final weeklyCarbsPct = (weeklyCarbs * 4 / weeklyCals * 100).round();
+    final weeklyFatPct = (weeklyFat * 9 / weeklyCals * 100).round();
+
+    return "📅 Protein: $proteinPct% • Carbs: $carbsPct% • Fat: $fatPct%\n"
+        "🗓️ Protein: $weeklyProteinPct% • Carbs: $weeklyCarbsPct% • Fat: $weeklyFatPct%";
   }
 
   String _analyzeGoalProgress() {
