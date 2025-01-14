@@ -7,6 +7,7 @@ class NutrientBreakdown extends StatelessWidget {
   final String unit;
   final Color color;
   final double Function(FoodEntry) getNutrientAmount;
+  final num target;
 
   const NutrientBreakdown({
     super.key,
@@ -15,6 +16,7 @@ class NutrientBreakdown extends StatelessWidget {
     required this.unit,
     required this.color,
     required this.getNutrientAmount,
+    required this.target,
   });
 
   @override
@@ -62,7 +64,7 @@ class NutrientBreakdown extends StatelessWidget {
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
-                        'Total: ${total.toStringAsFixed(1)}$unit',
+                        '${total.toStringAsFixed(1)}$unit of ${target.toStringAsFixed(1)}$unit (${((total / target) * 100).round()}%)',
                         style: TextStyle(
                           color: color,
                           fontWeight: FontWeight.w600,
@@ -97,8 +99,7 @@ class NutrientBreakdown extends StatelessWidget {
                   itemBuilder: (context, index) {
                     final entry = sortedEntries[index];
                     final amount = getNutrientAmount(entry);
-                    final percentage =
-                        total > 0 ? (amount / total * 100).round() : 0;
+                    final percentage = ((amount / target) * 100).round();
 
                     if (amount <= 0) return const SizedBox.shrink();
 
@@ -145,6 +146,8 @@ class NutrientBreakdown extends StatelessWidget {
                           const SizedBox(height: 12),
                           LayoutBuilder(
                             builder: (context, constraints) {
+                              // Cap the percentage at 100% for the progress bar
+                              final barPercentage = percentage.clamp(0, 100);
                               return Stack(
                                 children: [
                                   Container(
@@ -159,7 +162,7 @@ class NutrientBreakdown extends StatelessWidget {
                                     duration: const Duration(milliseconds: 300),
                                     height: 8,
                                     width: constraints.maxWidth *
-                                        (percentage / 100),
+                                        (barPercentage / 100),
                                     decoration: BoxDecoration(
                                       color: color,
                                       borderRadius: BorderRadius.circular(4),

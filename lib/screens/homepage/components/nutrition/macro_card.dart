@@ -47,6 +47,7 @@ class MacroCard extends StatelessWidget {
                   unit: unit,
                   color: cardColor,
                   getNutrientAmount: getNutrientAmount!,
+                  target: target,
                 ),
               );
             }

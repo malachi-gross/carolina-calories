@@ -47,6 +47,7 @@ class ProgressSection extends StatelessWidget {
                   unit: suffix,
                   color: progressColor,
                   getNutrientAmount: getNutrientAmount!,
+                  target: target,
                 ),
               );
             }
