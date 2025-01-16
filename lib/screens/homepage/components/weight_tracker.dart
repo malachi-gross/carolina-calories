@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../../../config/app_theme.dart';
@@ -299,7 +300,12 @@ class _WeightTrackerState extends State<WeightTracker> {
                         autofocus: false, // Add this line
                         onTapOutside: (_) =>
                             FocusManager.instance.primaryFocus?.unfocus(),
-                        keyboardType: TextInputType.number,
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
+                        inputFormatters: <TextInputFormatter>[
+                          FilteringTextInputFormatter.allow(
+                              RegExp(r'^\d+(\.\d*)?')),
+                        ],
                         decoration: InputDecoration(
                           labelText: 'Weight (lbs)',
                           border: OutlineInputBorder(
