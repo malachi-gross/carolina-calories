@@ -460,18 +460,6 @@ class HealthInsights extends StatelessWidget {
   String _analyzeMacroBalance() {
     if (weeklyLogs.isEmpty) return "No macro data available";
 
-    final today = weeklyLogs[0];
-    final totalCals = today.totalCalories;
-    if (totalCals == 0) return "No meals logged today";
-
-    final proteinCals = today.totalProtein * 4;
-    final carbsCals = today.totalCarbs * 4;
-    final fatCals = today.totalFat * 9;
-
-    final proteinPct = (proteinCals / totalCals * 100).round();
-    final carbsPct = (carbsCals / totalCals * 100).round();
-    final fatPct = (fatCals / totalCals * 100).round();
-
     final weeklyProtein =
         weeklyLogs.map((log) => log.totalProtein).reduce((a, b) => a + b);
     final weeklyCarbs =
@@ -484,6 +472,21 @@ class HealthInsights extends StatelessWidget {
     final weeklyProteinPct = (weeklyProtein * 4 / weeklyCals * 100).round();
     final weeklyCarbsPct = (weeklyCarbs * 4 / weeklyCals * 100).round();
     final weeklyFatPct = (weeklyFat * 9 / weeklyCals * 100).round();
+
+    final today = weeklyLogs[0];
+    final totalCals = today.totalCalories;
+    if (totalCals == 0) {
+      return "Today - N/A\n"
+          "Weekly - P: $weeklyProteinPct% • C: $weeklyCarbsPct% • F: $weeklyFatPct%";
+    }
+
+    final proteinCals = today.totalProtein * 4;
+    final carbsCals = today.totalCarbs * 4;
+    final fatCals = today.totalFat * 9;
+
+    final proteinPct = (proteinCals / totalCals * 100).round();
+    final carbsPct = (carbsCals / totalCals * 100).round();
+    final fatPct = (fatCals / totalCals * 100).round();
 
     return "Today - P: $proteinPct% • C: $carbsPct% • F: $fatPct%\n"
         "Weekly - P: $weeklyProteinPct% • C: $weeklyCarbsPct% • F: $weeklyFatPct%";
