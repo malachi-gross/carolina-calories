@@ -660,28 +660,75 @@ class _CarolinaMenuState extends State<CarolinaMenu>
             preferredSize: const Size.fromHeight(72),
             child: Column(
               children: [
-                // Date display
+                // Date display with navigation
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16.0),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text(
-                        DateFormat('EEEE, MMMM d, yyyy').format(selectedDate),
-                        style: const TextStyle(
+                      // Previous Day Button
+                      IconButton(
+                        icon: const Icon(
+                          Icons.chevron_left,
                           color: Colors.white,
-                          fontWeight: FontWeight.bold,
                         ),
+                        onPressed: () {
+                          setState(() {
+                            selectedDate =
+                                selectedDate.subtract(const Duration(days: 1));
+                            _isLoading = true;
+                            _selectedItems.clear();
+                            _isMultiSelectMode = false;
+                          });
+                          _updateMenuUrl();
+                          fetchMenu();
+                        },
+                        tooltip: 'Previous day',
                       ),
-                      if (!_isSelectedDateToday)
-                        const Padding(
-                          padding: EdgeInsets.only(left: 8.0),
-                          child: Icon(
-                            Icons.info_outline,
-                            color: Colors.white70,
-                            size: 16,
+                      // Date Text
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _isSelectedDateToday
+                                ? 'Today'
+                                : DateFormat('EEEE, MMMM d')
+                                    .format(selectedDate),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
+                          if (!_isSelectedDateToday)
+                            const Padding(
+                              padding: EdgeInsets.only(left: 8.0),
+                              child: Icon(
+                                Icons.info_outline,
+                                color: Colors.white70,
+                                size: 16,
+                              ),
+                            ),
+                        ],
+                      ),
+                      // Next Day Button
+                      IconButton(
+                        icon: const Icon(
+                          Icons.chevron_right,
+                          color: Colors.white,
                         ),
+                        onPressed: () {
+                          setState(() {
+                            selectedDate =
+                                selectedDate.add(const Duration(days: 1));
+                            _isLoading = true;
+                            _selectedItems.clear();
+                            _isMultiSelectMode = false;
+                          });
+                          _updateMenuUrl();
+                          fetchMenu();
+                        },
+                        tooltip: 'Next day',
+                      ),
                     ],
                   ),
                 ),
