@@ -266,6 +266,12 @@ class _HomepageState extends State<Homepage> {
               context.push('/select-area', extra: _nutritionTargets);
             },
           ),
+          IconButton(
+            icon: const Icon(Icons.calendar_month),
+            onPressed: () {
+              context.push('/meal-planner', extra: _nutritionTargets);
+            },
+          ),
         ],
       ),
       body: _isLoading
