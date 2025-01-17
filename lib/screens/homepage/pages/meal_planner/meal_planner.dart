@@ -25,6 +25,7 @@ class _MealPlannerState extends State<MealPlanner> {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
+  DateTime _selectedDate = DateTime.now();
   late DateTime _selectedWeekStart;
   Map<String, Map<String, List<FoodEntry>>> _weeklyPlan = {};
   bool _isLoading = true;
@@ -62,7 +63,7 @@ class _MealPlannerState extends State<MealPlanner> {
   }
 
   Future<void> _loadDiningHallMenu(String diningHall) async {
-    final dateStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
+    final dateStr = DateFormat('yyyy-MM-dd').format(_selectedDate);
     final menuUrl =
         'https://dining.unc.edu/locations/$diningHall/?date=$dateStr';
     final displayName = diningHall == 'chase' ? 'Chase' : 'Top of Lenoir';
@@ -150,8 +151,7 @@ class _MealPlannerState extends State<MealPlanner> {
   void _initializeEmptyWeek() {
     _weeklyPlan = {};
     for (int i = 0; i < 7; i++) {
-      final date = _selectedWeekStart.add(Duration(days: i));
-      final dateStr = DateFormat('yyyy-MM-dd').format(date);
+      final dateStr = DateFormat('yyyy-MM-dd').format(_selectedDate);
       _weeklyPlan[dateStr] = {};
       for (var mealTime in _meals) {
         _weeklyPlan[dateStr]![mealTime] = [];
@@ -216,7 +216,15 @@ class _MealPlannerState extends State<MealPlanner> {
                       child: PageView.builder(
                         controller: _pageController,
                         onPageChanged: (index) {
-                          setState(() => _currentPageIndex = index);
+                          setState(() {
+                            _currentPageIndex = index;
+                            Future.delayed(const Duration(milliseconds: 500),
+                                () {
+                              _selectedDate =
+                                  _selectedWeekStart.add(Duration(days: index));
+                              _loadAllDiningHallMenus();
+                            });
+                          });
                         },
                         itemCount: 7,
                         itemBuilder: (context, index) {
@@ -250,7 +258,7 @@ class _MealPlannerState extends State<MealPlanner> {
       flexibleSpace: const FlexibleSpaceBar(
         expandedTitleScale: 1.3,
         titlePadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        title: const Column(
+        title: Column(
           mainAxisAlignment: MainAxisAlignment.end,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -285,8 +293,10 @@ class _MealPlannerState extends State<MealPlanner> {
 
     if (picked != null) {
       setState(() {
+        _selectedDate = picked;
         _selectedWeekStart = _getWeekStart(picked);
         _currentPageIndex = picked.difference(_selectedWeekStart).inDays;
+        _loadAllDiningHallMenus();
       });
       _loadWeeklyPlan();
     }
