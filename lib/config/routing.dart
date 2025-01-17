@@ -19,7 +19,7 @@ import 'package:carolina_calories/screens/splash_screen.dart';
 import 'package:go_router/go_router.dart';
 
 import '../screens/authentication/reset_confirmation.dart';
-import '../screens/homepage/meal_planner.dart';
+import '../screens/homepage/pages/meal_planner/meal_planner.dart';
 
 GoRouter createRouter() {
   return GoRouter(
