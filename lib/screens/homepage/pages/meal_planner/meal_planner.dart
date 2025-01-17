@@ -202,7 +202,7 @@ class _MealPlannerState extends State<MealPlanner> {
         ),
       ),
       child: Scaffold(
-        backgroundColor: Colors.grey.shade50,
+        backgroundColor: Colors.white,
         body: NestedScrollView(
           headerSliverBuilder: (context, innerBoxIsScrolled) => [
             _buildSliverAppBar(innerBoxIsScrolled),
@@ -236,17 +236,21 @@ class _MealPlannerState extends State<MealPlanner> {
 
   Widget _buildSliverAppBar(bool innerBoxIsScrolled) {
     return SliverAppBar(
+      leading: IconButton(
+        icon: const Icon(Icons.arrow_back_ios),
+        onPressed: () => Navigator.pop(context),
+        color: AppTheme.carolinaBlue,
+      ),
       foregroundColor: AppTheme.carolinaBlue,
       pinned: true,
-      //elevation: innerBoxIsScrolled ? 2 : 0,
       forceElevated: innerBoxIsScrolled,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      expandedHeight: 120,
-      collapsedHeight: 65,
+      backgroundColor: Colors.white,
+      expandedHeight: 100,
+      collapsedHeight: 60,
       flexibleSpace: const FlexibleSpaceBar(
         expandedTitleScale: 1.3,
         titlePadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        title: Column(
+        title: const Column(
           mainAxisAlignment: MainAxisAlignment.end,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -264,6 +268,7 @@ class _MealPlannerState extends State<MealPlanner> {
         IconButton(
           icon: const Icon(Icons.calendar_month_outlined),
           onPressed: () => _selectWeek(context),
+          color: AppTheme.carolinaBlue,
         ),
         const SizedBox(width: 8),
       ],
