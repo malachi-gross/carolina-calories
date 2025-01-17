@@ -29,7 +29,6 @@ class _MealPlannerState extends State<MealPlanner> {
   late DateTime _selectedWeekStart;
   Map<String, Map<String, List<FoodEntry>>> _weeklyPlan = {};
   bool _isLoading = true;
-  Map<String, Map<String, List<String>>> _carolinaMenuItems = {};
   final PageController _pageController = PageController();
   int _currentPageIndex = 0;
 
@@ -42,28 +41,32 @@ class _MealPlannerState extends State<MealPlanner> {
     'Late Night'
   ];
 
+  final Map<String, Map<String, Map<String, List<String>>>> _diningHallMenus = {
+    'Chase': {},
+    'Top of Lenoir': {},
+  };
+
   @override
   void initState() {
     super.initState();
     _selectedWeekStart = _getWeekStart(DateTime.now());
     _currentPageIndex = DateTime.now().difference(_selectedWeekStart).inDays;
     _loadWeeklyPlan();
-    _loadCarolinaMenu();
+    _loadAllDiningHallMenus();
   }
 
-  @override
-  void dispose() {
-    _pageController.dispose();
-    super.dispose();
+  Future<void> _loadAllDiningHallMenus() async {
+    await Future.wait([
+      _loadDiningHallMenu('chase'),
+      _loadDiningHallMenu('top-of-lenoir'),
+    ]);
   }
 
-  DateTime _getWeekStart(DateTime date) {
-    return date.subtract(Duration(days: date.weekday - 1));
-  }
-
-  Future<void> _loadCarolinaMenu() async {
+  Future<void> _loadDiningHallMenu(String diningHall) async {
     final dateStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
-    final menuUrl = 'https://dining.unc.edu/locations/chase/?date=$dateStr';
+    final menuUrl =
+        'https://dining.unc.edu/locations/$diningHall/?date=$dateStr';
+    final displayName = diningHall == 'chase' ? 'Chase' : 'Top of Lenoir';
 
     try {
       final response = await http.get(Uri.parse(menuUrl));
@@ -72,9 +75,9 @@ class _MealPlannerState extends State<MealPlanner> {
         var mealSections = document.querySelectorAll('div.c-tab');
 
         setState(() {
-          _carolinaMenuItems = {};
+          _diningHallMenus[displayName] = {};
           for (var mealTime in _meals) {
-            _carolinaMenuItems[mealTime] = {};
+            _diningHallMenus[displayName]![mealTime] = {};
           }
 
           for (var i = 0; i < mealSections.length; i++) {
@@ -92,15 +95,25 @@ class _MealPlannerState extends State<MealPlanner> {
                   mealItemsList.map((item) => item.text.trim()).toList();
 
               if (items.isNotEmpty && i < _meals.length) {
-                _carolinaMenuItems[_meals[i]]![stationName] = items;
+                _diningHallMenus[displayName]![_meals[i]]![stationName] = items;
               }
             }
           }
         });
       }
     } catch (e) {
-      debugPrint('Error loading Carolina menu: $e');
+      debugPrint('Error loading $displayName menu: $e');
     }
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  DateTime _getWeekStart(DateTime date) {
+    return date.subtract(Duration(days: date.weekday - 1));
   }
 
   Future<void> _loadWeeklyPlan() async {
@@ -384,7 +397,7 @@ class _MealPlannerState extends State<MealPlanner> {
                   ),
                 ),
                 Text(
-                  "${totals['calories']?.round()} / ${targets['calories']} cal",
+                  "${totals['calories']?.round()} / ${targets['calories']} kcal",
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
@@ -559,27 +572,32 @@ class _MealPlannerState extends State<MealPlanner> {
             ),
           ),
           if (meals.isEmpty)
-            Card(
-              child: Container(
-                height: 100,
-                alignment: Alignment.center,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.restaurant,
-                      size: 32,
-                      color: Colors.grey.shade400,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'No meals planned',
-                      style: TextStyle(
-                        color: Colors.grey.shade600,
-                        fontSize: 14,
+            GestureDetector(
+              onTap: () {
+                _showAddMealDialog(date, meal);
+              },
+              child: Card(
+                child: Container(
+                  height: 100,
+                  alignment: Alignment.center,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.restaurant,
+                        size: 32,
+                        color: Colors.grey.shade400,
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 8),
+                      Text(
+                        'No meals planned',
+                        style: TextStyle(
+                          color: Colors.grey.shade600,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             )
@@ -755,7 +773,7 @@ class _MealPlannerState extends State<MealPlanner> {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Text(
-              '$totalCalories cal',
+              '$totalCalories kcal',
               style: TextStyle(
                 fontWeight: FontWeight.w600,
                 fontSize: 15,
@@ -817,7 +835,7 @@ class _MealPlannerState extends State<MealPlanner> {
               Expanded(
                 child: CarolinaMealSelector(
                   mealTime: mealTime,
-                  menuItems: _carolinaMenuItems[mealTime] ?? {},
+                  diningHallMenus: _diningHallMenus,
                   onMealSelected: (meal) {
                     setState(() {
                       _weeklyPlan[date]![mealTime]!.add(meal);
@@ -833,35 +851,35 @@ class _MealPlannerState extends State<MealPlanner> {
       ),
     );
   }
+}
 
-  String _getMealTimeBasedOnHour(int hour) {
-    if (7 <= hour && hour < 11) {
-      return 'Breakfast';
-    } else if (11 <= hour && hour < 15) {
-      return 'Lunch';
-    } else if (15 <= hour && hour < 17) {
-      return 'Lite Lunch';
-    } else if (17 <= hour && hour < 20) {
-      return 'Dinner';
-    } else if (20 <= hour && hour < 21) {
-      return 'Lite Dinner';
-    } else if (21 <= hour && hour < 24) {
-      return 'Late Night';
-    } else {
-      return '';
-    }
+String _getMealTimeBasedOnHour(int hour) {
+  if (7 <= hour && hour < 11) {
+    return 'Breakfast';
+  } else if (11 <= hour && hour < 15) {
+    return 'Lunch';
+  } else if (15 <= hour && hour < 17) {
+    return 'Lite Lunch';
+  } else if (17 <= hour && hour < 20) {
+    return 'Dinner';
+  } else if (20 <= hour && hour < 21) {
+    return 'Lite Dinner';
+  } else if (21 <= hour && hour < 24) {
+    return 'Late Night';
+  } else {
+    return '';
   }
 }
 
 class CarolinaMealSelector extends StatefulWidget {
   final String mealTime;
-  final Map<String, List<String>> menuItems;
+  final Map<String, Map<String, Map<String, List<String>>>> diningHallMenus;
   final Function(FoodEntry) onMealSelected;
 
   const CarolinaMealSelector({
     super.key,
     required this.mealTime,
-    required this.menuItems,
+    required this.diningHallMenus,
     required this.onMealSelected,
   });
 
@@ -874,6 +892,7 @@ class _CarolinaMealSelectorState extends State<CarolinaMealSelector> {
   String _searchQuery = '';
   bool _isLoadingNutrition = false;
   late WebViewController _webViewController;
+  String _selectedDiningHall = 'Chase';
 
   @override
   Widget build(BuildContext context) {
@@ -881,6 +900,46 @@ class _CarolinaMealSelectorState extends State<CarolinaMealSelector> {
       children: [
         Column(
           children: [
+            // Dining Hall Selector
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: widget.diningHallMenus.keys.map((diningHall) {
+                  final isSelected = _selectedDiningHall == diningHall;
+                  return Expanded(
+                    child: GestureDetector(
+                      onTap: () {
+                        setState(() {
+                          _selectedDiningHall = diningHall;
+                        });
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        margin: const EdgeInsets.symmetric(horizontal: 4),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? Theme.of(context).primaryColor
+                              : Colors.grey.shade100,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          diningHall,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: isSelected
+                                ? Colors.white
+                                : Colors.grey.shade800,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+            const SizedBox(height: 16),
+            // Search Bar
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: TextField(
@@ -918,13 +977,20 @@ class _CarolinaMealSelectorState extends State<CarolinaMealSelector> {
               ),
             ),
             const SizedBox(height: 16),
+            // Menu Items List
             Expanded(
               child: ListView.builder(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: widget.menuItems.length,
+                itemCount: (widget
+                        .diningHallMenus[_selectedDiningHall]?[widget.mealTime]
+                        ?.length ??
+                    0),
                 itemBuilder: (context, index) {
-                  final station = widget.menuItems.keys.elementAt(index);
-                  final items = widget.menuItems[station]!;
+                  final stations = widget.diningHallMenus[_selectedDiningHall]
+                          ?[widget.mealTime] ??
+                      {};
+                  final station = stations.keys.elementAt(index);
+                  final items = stations[station] ?? [];
                   final filteredItems = items
                       .where(
                           (item) => item.toLowerCase().contains(_searchQuery))
@@ -932,116 +998,189 @@ class _CarolinaMealSelectorState extends State<CarolinaMealSelector> {
 
                   if (filteredItems.isEmpty) return const SizedBox.shrink();
 
-                  return Card(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: ExpansionTile(
-                      shape: const RoundedRectangleBorder(
-                        borderRadius: BorderRadius.zero,
-                      ),
-                      title: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context)
-                                  .primaryColor
-                                  .withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Icon(
-                              Icons.restaurant,
-                              size: 20,
-                              color: Theme.of(context).primaryColor,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Text(
-                            station,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                      children: filteredItems
-                          .map((item) => ListTile(
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 4,
-                                ),
-                                title: Text(
-                                  item,
-                                  style: const TextStyle(
-                                    fontSize: 15,
-                                  ),
-                                ),
-                                trailing: const Icon(
-                                  Icons.add_circle_outline,
-                                  color: Colors.grey,
-                                ),
-                                onTap: () => _fetchNutritionInfo(item),
-                              ))
-                          .toList(),
-                    ),
-                  );
+                  return _buildStationCard(station, filteredItems);
                 },
               ),
             ),
           ],
         ),
-        Opacity(
-          opacity: 0,
-          child: SizedBox(
-            height: 1,
-            width: 1,
-            child: WebView(
-              initialUrl: 'https://dining.unc.edu/locations/chase/?date=today',
-              javascriptMode: JavascriptMode.unrestricted,
-              onWebViewCreated: (controller) {
-                _webViewController = controller;
-              },
-              javascriptChannels: {
-                _createJavaScriptChannel(context),
-              },
-            ),
-          ),
+        if (_isLoadingNutrition) _buildLoadingOverlay(),
+        _buildHiddenWebView(),
+      ],
+    );
+  }
+
+  Widget _buildStationCard(String station, List<String> items) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: ExpansionTile(
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.zero,
         ),
-        if (_isLoadingNutrition)
-          Container(
-            color: Colors.black45,
-            child: Center(
-              child: Card(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 24,
-                    vertical: 16,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const CircularProgressIndicator(),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Loading nutrition information...',
-                        style: TextStyle(
-                          color: Theme.of(context).primaryColor,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Theme.of(context).primaryColor.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Icon(
+                Icons.restaurant,
+                size: 20,
+                color: Theme.of(context).primaryColor,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                station,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
-          ),
-      ],
+          ],
+        ),
+        children: items
+            .map((item) => ListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 4,
+                  ),
+                  title: Text(
+                    item,
+                    style: const TextStyle(
+                      fontSize: 15,
+                    ),
+                  ),
+                  trailing: const Icon(
+                    Icons.add_circle_outline,
+                    color: Colors.grey,
+                  ),
+                  onTap: () => _fetchNutritionInfo(
+                    item,
+                    _selectedDiningHall.toLowerCase().replaceAll(' ', '-'),
+                  ),
+                ))
+            .toList(),
+      ),
     );
+  }
+
+  Widget _buildLoadingOverlay() {
+    return Container(
+      color: Colors.black45,
+      child: Center(
+        child: Card(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 24,
+              vertical: 16,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const CircularProgressIndicator(),
+                const SizedBox(height: 16),
+                Text(
+                  'Loading nutrition information...',
+                  style: TextStyle(
+                    color: Theme.of(context).primaryColor,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHiddenWebView() {
+    return Opacity(
+      opacity: 0,
+      child: SizedBox(
+        height: 1,
+        width: 1,
+        child: WebView(
+          initialUrl: 'https://dining.unc.edu/locations/chase/?date=today',
+          javascriptMode: JavascriptMode.unrestricted,
+          onWebViewCreated: (controller) {
+            _webViewController = controller;
+          },
+          javascriptChannels: {
+            _createJavaScriptChannel(context),
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _fetchNutritionInfo(
+      String selectedItem, String diningHall) async {
+    setState(() {
+      _isLoadingNutrition = true;
+      _searchQuery = selectedItem;
+    });
+
+    final dateStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
+    await _webViewController.loadUrl(
+      'https://dining.unc.edu/locations/$diningHall/?date=$dateStr',
+    );
+
+    // Wait for page to load before executing JavaScript
+    await Future.delayed(const Duration(seconds: 1));
+
+    await _webViewController.runJavascript('''
+      const menuItems = document.querySelectorAll("li.menu-item-li a");
+      let foundItem = null;
+
+      for (let item of menuItems) {
+        if (item.textContent.trim().includes("$selectedItem")) {
+          foundItem = item;
+          break;
+        }
+      }
+
+      if (foundItem) {
+        foundItem.click();
+        
+        setTimeout(() => {
+          const nutritionSlider = document.querySelector("#nutrition-slider");
+          if (nutritionSlider) {
+            const nutritionFacts = [];
+            const nutritionRows = nutritionSlider.querySelectorAll(".nutrition-facts-table tr");
+            
+            nutritionRows.forEach(row => {
+              const label = row.querySelector("th")?.textContent.trim();
+              const value = row.querySelector("td")?.textContent.trim();
+              
+              if (label != null && value != null) {
+                nutritionFacts.push(label + " " + value);
+              }
+            });
+
+            if (nutritionFacts.length === 0) {
+              NutritionInfoChannel.postMessage(JSON.stringify({error: "No nutrition info found."}));
+            } else {
+              NutritionInfoChannel.postMessage(JSON.stringify(nutritionFacts));
+            }
+          } else {
+            NutritionInfoChannel.postMessage(JSON.stringify({error: "Nutrition info not found."}));
+          }
+        }, 1000);
+      } else {
+        NutritionInfoChannel.postMessage(JSON.stringify({error: "Menu item not found."}));
+      }
+    ''');
   }
 
   JavascriptChannel _createJavaScriptChannel(BuildContext context) {
@@ -1102,54 +1241,5 @@ class _CarolinaMealSelectorState extends State<CarolinaMealSelector> {
     );
 
     widget.onMealSelected(foodEntry);
-  }
-
-  Future<void> _fetchNutritionInfo(String selectedItem) async {
-    setState(() {
-      _isLoadingNutrition = true;
-      _searchQuery = selectedItem;
-    });
-
-    await _webViewController.runJavascript('''
-      const menuItems = document.querySelectorAll("li.menu-item-li a");
-      let foundItem = null;
-
-      for (let item of menuItems) {
-        if (item.textContent.trim().includes("$selectedItem")) {
-          foundItem = item;
-          break;
-        }
-      }
-
-      if (foundItem) {
-        foundItem.click();
-        
-        setTimeout(() => {
-          const nutritionSlider = document.querySelector("#nutrition-slider");
-          if (nutritionSlider) {
-            const nutritionFacts = [];
-            const nutritionRows = nutritionSlider.querySelectorAll(".nutrition-facts-table tr");
-            
-            nutritionRows.forEach(row => {
-              const label = row.querySelector("th")?.textContent.trim();
-              
-              if (label != null) {
-                  nutritionFacts.push(label);
-              }
-            });
-
-            if (Object.keys(nutritionFacts).length === 0) {
-              NutritionInfoChannel.postMessage(JSON.stringify({error: "No nutrition info found."}));
-            } else {
-              NutritionInfoChannel.postMessage(JSON.stringify(nutritionFacts));
-            }
-          } else {
-            NutritionInfoChannel.postMessage(JSON.stringify({error: "Nutrition info not found."}));
-          }
-        }, 1000);
-      } else {
-        NutritionInfoChannel.postMessage(JSON.stringify({error: "Menu item not found."}));
-      }
-    ''');
   }
 }
