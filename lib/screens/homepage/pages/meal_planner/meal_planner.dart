@@ -286,6 +286,7 @@ class _MealPlannerState extends State<MealPlanner> {
     if (picked != null) {
       setState(() {
         _selectedWeekStart = _getWeekStart(picked);
+        _currentPageIndex = picked.difference(_selectedWeekStart).inDays;
       });
       _loadWeeklyPlan();
     }
