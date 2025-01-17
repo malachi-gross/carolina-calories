@@ -834,6 +834,7 @@ class _MealPlannerState extends State<MealPlanner> {
               Expanded(
                 child: MealSelector(
                   mealTime: mealTime,
+                  dateStr: DateFormat('yyyy-MM-dd').format(_selectedDate),
                   diningHallMenus: _diningHallMenus,
                   onMealSelected: (meal) {
                     setState(() {

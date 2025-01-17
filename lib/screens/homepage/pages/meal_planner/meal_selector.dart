@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../../../config/app_theme.dart';
@@ -12,12 +11,14 @@ import '../../../../models/menu_models/subway_model.dart';
 
 class MealSelector extends StatefulWidget {
   final String mealTime;
+  final String dateStr;
   final Map<String, Map<String, Map<String, List<String>>>> diningHallMenus;
   final Function(FoodEntry) onMealSelected;
 
   const MealSelector({
     super.key,
     required this.mealTime,
+    required this.dateStr,
     required this.diningHallMenus,
     required this.onMealSelected,
   });
@@ -367,7 +368,8 @@ class _MealSelectorState extends State<MealSelector> {
         height: 1,
         width: 1,
         child: WebView(
-          initialUrl: 'https://dining.unc.edu/locations/chase/?date=today',
+          initialUrl:
+              'https://dining.unc.edu/locations/chase/?date=${widget.dateStr}',
           javascriptMode: JavascriptMode.unrestricted,
           onWebViewCreated: (controller) {
             _webViewController = controller;
@@ -387,9 +389,8 @@ class _MealSelectorState extends State<MealSelector> {
       _searchQuery = selectedItem;
     });
 
-    final dateStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
     await _webViewController.loadUrl(
-      'https://dining.unc.edu/locations/$diningHall/?date=$dateStr',
+      'https://dining.unc.edu/locations/$diningHall/?date=${widget.dateStr}',
     );
 
     // Wait for page to load before executing JavaScript
