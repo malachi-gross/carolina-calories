@@ -540,9 +540,6 @@ class _MealPlannerState extends State<MealPlanner> {
   }
 
   Widget _buildMealTimeCard(String date, String meal, List<FoodEntry> meals) {
-    final isCurrentMeal = _parseMealTimeHour(DateTime.now().hour) == meal;
-    final isToday = _selectedDate.day == DateTime.now().day;
-
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       child: Column(
@@ -557,32 +554,9 @@ class _MealPlannerState extends State<MealPlanner> {
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
-                    color: isCurrentMeal && isToday
-                        ? Theme.of(context).primaryColor
-                        : Colors.grey.shade800,
+                    color: Colors.grey.shade800,
                   ),
                 ),
-                if (isCurrentMeal && isToday) ...[
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).primaryColor.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      'Current',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Theme.of(context).primaryColor,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                ],
                 IconButton(
                     icon: const Icon(
                       Icons.add_circle_outline,
@@ -787,9 +761,9 @@ class _MealPlannerState extends State<MealPlanner> {
 
   Widget _buildNutritionSummary(List<FoodEntry> meals) {
     final totalCalories =
-        meals.fold(0.0, (sum, meal) => sum + meal.calories).round();
+        meals.fold(0.0, (total, meal) => total + meal.calories).round();
     final totalProtein =
-        meals.fold(0.0, (sum, meal) => sum + meal.protein).round();
+        meals.fold(0.0, (total, meal) => total + meal.protein).round();
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -875,23 +849,5 @@ class _MealPlannerState extends State<MealPlanner> {
         ),
       ),
     );
-  }
-}
-
-String _parseMealTimeHour(int hour) {
-  if (7 <= hour && hour < 11) {
-    return 'Breakfast';
-  } else if (11 <= hour && hour < 15) {
-    return 'Lunch';
-  } else if (15 <= hour && hour < 17) {
-    return 'Lite Lunch';
-  } else if (17 <= hour && hour < 20) {
-    return 'Dinner';
-  } else if (20 <= hour && hour < 21) {
-    return 'Lite Dinner';
-  } else if (21 <= hour && hour < 24) {
-    return 'Late Night';
-  } else {
-    return '';
   }
 }
