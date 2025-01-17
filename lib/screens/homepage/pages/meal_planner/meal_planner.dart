@@ -541,6 +541,7 @@ class _MealPlannerState extends State<MealPlanner> {
 
   Widget _buildMealTimeCard(String date, String meal, List<FoodEntry> meals) {
     final isCurrentMeal = _parseMealTimeHour(DateTime.now().hour) == meal;
+    final isToday = _selectedDate.day == DateTime.now().day;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -556,12 +557,12 @@ class _MealPlannerState extends State<MealPlanner> {
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
-                    color: isCurrentMeal
+                    color: isCurrentMeal && isToday
                         ? Theme.of(context).primaryColor
                         : Colors.grey.shade800,
                   ),
                 ),
-                if (isCurrentMeal) ...[
+                if (isCurrentMeal && isToday) ...[
                   const SizedBox(width: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(
