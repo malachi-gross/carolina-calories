@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:carolina_calories/models/menu_models/bojangles_model.dart';
 import 'package:flutter/material.dart';
 import 'package:carolina_calories/models/food_entry.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -9,6 +10,8 @@ import 'package:html/parser.dart' as html;
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../config/app_theme.dart';
+import '../../models/menu_models/chick_fil_a_model.dart';
+import '../../models/menu_models/subway_model.dart';
 
 class MealPlanner extends StatefulWidget {
   final Map<String, dynamic>? nutritionTargets;
@@ -562,7 +565,10 @@ class _MealPlannerState extends State<MealPlanner> {
                   ),
                 ],
                 IconButton(
-                    icon: const Icon(Icons.add_circle_outline),
+                    icon: const Icon(
+                      Icons.add_circle_outline,
+                      color: Colors.grey,
+                    ),
                     onPressed: () {
                       _showAddMealDialog(date, meal);
                     }),
@@ -892,7 +898,12 @@ class _CarolinaMealSelectorState extends State<CarolinaMealSelector> {
   String _searchQuery = '';
   bool _isLoadingNutrition = false;
   late WebViewController _webViewController;
-  String _selectedDiningHall = 'Chase';
+  String _selectedVenue = 'Chase';
+
+  @override
+  void initState() {
+    super.initState();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -900,113 +911,225 @@ class _CarolinaMealSelectorState extends State<CarolinaMealSelector> {
       children: [
         Column(
           children: [
-            // Dining Hall Selector
+            // Venue Selector
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: widget.diningHallMenus.keys.map((diningHall) {
-                  final isSelected = _selectedDiningHall == diningHall;
-                  return Expanded(
-                    child: GestureDetector(
-                      onTap: () {
-                        setState(() {
-                          _selectedDiningHall = diningHall;
-                        });
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        margin: const EdgeInsets.symmetric(horizontal: 4),
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? Theme.of(context).primaryColor
-                              : Colors.grey.shade100,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          diningHall,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: isSelected
-                                ? Colors.white
-                                : Colors.grey.shade800,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                }).toList(),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    ..._buildDiningHallButtons(),
+                    ..._buildExternalVenueButtons(),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 16),
             // Search Bar
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: TextField(
-                controller: _searchController,
-                decoration: InputDecoration(
-                  hintText: 'Search menu items...',
-                  prefixIcon: const Icon(Icons.search),
-                  suffixIcon: _searchQuery.isNotEmpty
-                      ? IconButton(
-                          icon: const Icon(Icons.clear),
-                          onPressed: () {
-                            setState(() {
-                              _searchController.clear();
-                              _searchQuery = '';
-                            });
-                          },
-                        )
-                      : null,
-                  filled: true,
-                  fillColor: Colors.grey.shade100,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
-                  ),
-                ),
-                onChanged: (value) {
-                  setState(() {
-                    _searchQuery = value.toLowerCase();
-                  });
-                },
-              ),
-            ),
+            _buildSearchBar(),
             const SizedBox(height: 16),
             // Menu Items List
             Expanded(
-              child: ListView.builder(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: (widget
-                        .diningHallMenus[_selectedDiningHall]?[widget.mealTime]
-                        ?.length ??
-                    0),
-                itemBuilder: (context, index) {
-                  final stations = widget.diningHallMenus[_selectedDiningHall]
-                          ?[widget.mealTime] ??
-                      {};
-                  final station = stations.keys.elementAt(index);
-                  final items = stations[station] ?? [];
-                  final filteredItems = items
-                      .where(
-                          (item) => item.toLowerCase().contains(_searchQuery))
-                      .toList();
-
-                  if (filteredItems.isEmpty) return const SizedBox.shrink();
-
-                  return _buildStationCard(station, filteredItems);
-                },
-              ),
+              child:
+                  _selectedVenue == 'Chase' || _selectedVenue == 'Top of Lenoir'
+                      ? _buildDiningHallMenu()
+                      : _buildExternalMenu(),
             ),
           ],
         ),
         if (_isLoadingNutrition) _buildLoadingOverlay(),
-        _buildHiddenWebView(),
+        if (_selectedVenue == 'Chase' || _selectedVenue == 'Top of Lenoir')
+          _buildHiddenWebView(),
       ],
+    );
+  }
+
+  List<Widget> _buildDiningHallButtons() {
+    return widget.diningHallMenus.keys.map((venue) {
+      final isSelected = _selectedVenue == venue;
+      return _buildVenueButton(venue, isSelected);
+    }).toList();
+  }
+
+  List<Widget> _buildExternalVenueButtons() {
+    return ['Chick-fil-A', 'Subway', 'Bojangles'].map((venue) {
+      final isSelected = _selectedVenue == venue;
+      return _buildVenueButton(venue, isSelected);
+    }).toList();
+  }
+
+  Widget _buildVenueButton(String venue, bool isSelected) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 4),
+      child: ElevatedButton(
+        onPressed: () => setState(() => _selectedVenue = venue),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: isSelected
+              ? Theme.of(context).primaryColor
+              : Colors.grey.shade100,
+          foregroundColor: isSelected ? Colors.white : Colors.grey.shade800,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        ),
+        child: Text(
+          venue,
+          style: const TextStyle(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSearchBar() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: TextField(
+        controller: _searchController,
+        decoration: InputDecoration(
+          hintText: 'Search menu items...',
+          prefixIcon: const Icon(Icons.search),
+          suffixIcon: _searchQuery.isNotEmpty
+              ? IconButton(
+                  icon: const Icon(Icons.clear),
+                  onPressed: () {
+                    setState(() {
+                      _searchController.clear();
+                      _searchQuery = '';
+                    });
+                  },
+                )
+              : null,
+          filled: true,
+          fillColor: Colors.grey.shade100,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
+          ),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 12,
+          ),
+        ),
+        onChanged: (value) {
+          setState(() {
+            _searchQuery = value.toLowerCase();
+          });
+        },
+      ),
+    );
+  }
+
+  Widget _buildExternalMenu() {
+    Map<String, Map<String, List<FoodEntry>>> currentMenu;
+    switch (_selectedVenue) {
+      case 'Chick-fil-A':
+        currentMenu = chickFilAMenu;
+        break;
+      case 'Subway':
+        currentMenu = subwayMenu;
+        break;
+      case 'Bojangles':
+        currentMenu = bojanglesMenu;
+        break;
+      default:
+        return const Center(child: Text('Menu not available'));
+    }
+
+    return ListView.builder(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      itemCount: currentMenu.length,
+      itemBuilder: (context, index) {
+        final category = currentMenu.keys.elementAt(index);
+        final subcategories = currentMenu[category] ?? {};
+
+        return Card(
+          margin: const EdgeInsets.only(bottom: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: ExpansionTile(
+            shape: const Border(),
+            title: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).primaryColor.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(
+                    Icons.restaurant,
+                    size: 20,
+                    color: Theme.of(context).primaryColor,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  category,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+            children: subcategories.entries.map((subcategory) {
+              final items = subcategory.value;
+              final filteredItems = items
+                  .where((item) =>
+                      item.foodItem.toLowerCase().contains(_searchQuery))
+                  .toList();
+
+              if (filteredItems.isEmpty) return const SizedBox.shrink();
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: filteredItems
+                    .map((item) => ListTile(
+                          title: Text(item.foodItem),
+                          subtitle: Text(
+                            '${item.calories.round()} kcal • ${item.protein.round()}g protein',
+                            style: const TextStyle(
+                              color: AppTheme.carolinaBlue,
+                            ),
+                          ),
+                          trailing: const Icon(
+                            Icons.add_circle_outline,
+                            color: Colors.grey,
+                          ),
+                          onTap: () => widget.onMealSelected(item),
+                        ))
+                    .toList(),
+              );
+            }).toList(),
+          ),
+        );
+      },
+    );
+  }
+
+  // Existing methods remain the same
+  Widget _buildDiningHallMenu() {
+    return ListView.builder(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      itemCount:
+          (widget.diningHallMenus[_selectedVenue]?[widget.mealTime]?.length ??
+              0),
+      itemBuilder: (context, index) {
+        final stations =
+            widget.diningHallMenus[_selectedVenue]?[widget.mealTime] ?? {};
+        final station = stations.keys.elementAt(index);
+        final items = stations[station] ?? [];
+        final filteredItems = items
+            .where((item) => item.toLowerCase().contains(_searchQuery))
+            .toList();
+
+        if (filteredItems.isEmpty) return const SizedBox.shrink();
+
+        return _buildStationCard(station, filteredItems);
+      },
     );
   }
 
@@ -1063,7 +1186,7 @@ class _CarolinaMealSelectorState extends State<CarolinaMealSelector> {
                   ),
                   onTap: () => _fetchNutritionInfo(
                     item,
-                    _selectedDiningHall.toLowerCase().replaceAll(' ', '-'),
+                    _selectedVenue.toLowerCase().replaceAll(' ', '-'),
                   ),
                 ))
             .toList(),
@@ -1161,14 +1284,13 @@ class _CarolinaMealSelectorState extends State<CarolinaMealSelector> {
             
             nutritionRows.forEach(row => {
               const label = row.querySelector("th")?.textContent.trim();
-              const value = row.querySelector("td")?.textContent.trim();
               
-              if (label != null && value != null) {
-                nutritionFacts.push(label + " " + value);
+              if (label != null) {
+                  nutritionFacts.push(label);
               }
             });
 
-            if (nutritionFacts.length === 0) {
+            if (Object.keys(nutritionFacts).length === 0) {
               NutritionInfoChannel.postMessage(JSON.stringify({error: "No nutrition info found."}));
             } else {
               NutritionInfoChannel.postMessage(JSON.stringify(nutritionFacts));
@@ -1187,6 +1309,7 @@ class _CarolinaMealSelectorState extends State<CarolinaMealSelector> {
     return JavascriptChannel(
       name: 'NutritionInfoChannel',
       onMessageReceived: (JavascriptMessage message) {
+        print('Received message: ${message.message}');
         var data = json.decode(message.message);
 
         if (data is List) {
@@ -1202,6 +1325,8 @@ class _CarolinaMealSelectorState extends State<CarolinaMealSelector> {
               nutritionInfo[nutrient] = value;
             }
           }
+
+          print(nutritionInfo);
 
           _createFoodEntryFromNutrition(nutritionInfo);
         }
