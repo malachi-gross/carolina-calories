@@ -286,7 +286,7 @@ class _MealPlannerState extends State<MealPlanner> {
   Future<void> _selectWeek(BuildContext context) async {
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: _selectedWeekStart,
+      initialDate: _selectedDate,
       firstDate: DateTime.now().subtract(const Duration(days: 60)),
       lastDate: DateTime.now().add(const Duration(days: 30)),
     );
