@@ -254,7 +254,7 @@ class _MealPlannerState extends State<MealPlanner> {
       forceElevated: innerBoxIsScrolled,
       backgroundColor: Colors.white,
       expandedHeight: 100,
-      collapsedHeight: 60,
+      collapsedHeight: kToolbarHeight,
       flexibleSpace: const FlexibleSpaceBar(
         expandedTitleScale: 1.3,
         titlePadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
