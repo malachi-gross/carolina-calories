@@ -56,6 +56,12 @@ class _MealPlannerState extends State<MealPlanner> {
     _loadAllDiningHallMenus();
   }
 
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
   Future<void> _loadAllDiningHallMenus() async {
     await Future.wait([
       _loadDiningHallMenu('chase'),
@@ -105,12 +111,6 @@ class _MealPlannerState extends State<MealPlanner> {
     } catch (e) {
       debugPrint('Error loading $displayName menu: $e');
     }
-  }
-
-  @override
-  void dispose() {
-    _pageController.dispose();
-    super.dispose();
   }
 
   DateTime _getWeekStart(DateTime date) {
