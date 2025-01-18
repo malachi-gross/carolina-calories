@@ -397,7 +397,7 @@ class _WeeklySummaryState extends State<WeeklySummary> {
             reservedSize: 40,
             getTitlesWidget: (value, meta) {
               return Padding(
-                padding: const EdgeInsets.only(right: 8),
+                padding: const EdgeInsets.only(right: 4),
                 child: Text(
                   showAsPercentage
                       ? '${value.round()}%'
