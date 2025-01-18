@@ -231,7 +231,19 @@ class _MealPlannerState extends State<MealPlanner> {
                           final date =
                               _selectedWeekStart.add(Duration(days: index));
                           final dateStr = DateFormat('yyyy-MM-dd').format(date);
-                          return _buildDayView(date, dateStr);
+                          return ListView(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 90),
+                            children: [
+                              _buildDailyNutritionSummary(dateStr),
+                              ...List.generate(_meals.length, (index) {
+                                final mealTime = _meals[index];
+                                final meals =
+                                    _weeklyPlan[dateStr]?[mealTime] ?? [];
+                                return _buildMealTimeCard(
+                                    dateStr, mealTime, meals);
+                              }),
+                            ],
+                          );
                         },
                       ),
                     ),
@@ -388,13 +400,7 @@ class _MealPlannerState extends State<MealPlanner> {
 
   Widget _buildDailyNutritionSummary(String dateStr) {
     final totals = _calculateDailyTotals(dateStr);
-    final targets = widget.nutritionTargets ??
-        {
-          'calories': 2000,
-          'protein': 50,
-          'carbs': 275,
-          'fat': 78,
-        };
+    final targets = widget.nutritionTargets!;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
@@ -517,20 +523,6 @@ class _MealPlannerState extends State<MealPlanner> {
               ),
             ),
           ),
-      ],
-    );
-  }
-
-  Widget _buildDayView(DateTime date, String dateStr) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 90),
-      children: [
-        _buildDailyNutritionSummary(dateStr),
-        ...List.generate(_meals.length, (index) {
-          final mealTime = _meals[index];
-          final meals = _weeklyPlan[dateStr]?[mealTime] ?? [];
-          return _buildMealTimeCard(dateStr, mealTime, meals);
-        }),
       ],
     );
   }
