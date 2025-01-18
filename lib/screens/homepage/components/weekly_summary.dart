@@ -21,6 +21,7 @@ class WeeklySummary extends StatefulWidget {
 
 class _WeeklySummaryState extends State<WeeklySummary> {
   String selectedMetric = 'totalCalories';
+  bool showAsPercentage = false;
 
   final Map<String, String> metricLabels = {
     'totalCalories': 'Calories (kcal)',
@@ -61,60 +62,41 @@ class _WeeklySummaryState extends State<WeeklySummary> {
   }
 
   double getMetricValue(DailyLog log) {
-    switch (selectedMetric) {
-      case 'totalCalories':
-        return log.totalCalories;
-      case 'totalProtein':
-        return log.totalProtein;
-      case 'totalCarbs':
-        return log.totalCarbs;
-      case 'totalFat':
-        return log.totalFat;
-      case 'totalCholesterol':
-        return log.totalCholesterol;
-      case 'totalFiber':
-        return log.totalFiber;
-      case 'totalSugar':
-        return log.totalSugar;
-      case 'totalCalcium':
-        return log.totalCalcium;
-      case 'totalIron':
-        return log.totalIron;
-      case 'totalPotassium':
-        return log.totalPotassium;
-      case 'totalVitaminD':
-        return log.totalVitaminD;
-      case 'totalSodium':
-        return log.totalSodium;
-      default:
-        return 0.0;
-    }
+    final absoluteValue = switch (selectedMetric) {
+      'totalCalories' => log.totalCalories,
+      'totalProtein' => log.totalProtein,
+      'totalCarbs' => log.totalCarbs,
+      'totalFat' => log.totalFat,
+      'totalCholesterol' => log.totalCholesterol,
+      'totalFiber' => log.totalFiber,
+      'totalSugar' => log.totalSugar,
+      'totalCalcium' => log.totalCalcium,
+      'totalIron' => log.totalIron,
+      'totalPotassium' => log.totalPotassium,
+      'totalVitaminD' => log.totalVitaminD,
+      'totalSodium' => log.totalSodium,
+      _ => 0.0,
+    };
+
+    if (!showAsPercentage) return absoluteValue;
+
+    final target = recommendedValues[selectedMetric] ?? 1.0;
+    return (absoluteValue / target) * 100;
   }
 
   double getInterval() {
-    switch (selectedMetric) {
-      case 'totalCalories':
-      case 'totalPotassium':
-        return 500;
-      case 'totalProtein':
-      case 'totalFat':
-        return 20;
-      case 'totalCarbs':
-      case 'totalCholesterol':
-        return 50;
-      case 'totalCalcium':
-      case 'totalSodium':
-        return 200;
-      case 'totalIron':
-        return 2;
-      case 'totalFiber':
-      case 'totalSugar':
-        return 5;
-      case 'totalVitaminD':
-        return 100;
-      default:
-        return 100;
-    }
+    if (showAsPercentage) return 25.0; // 25% intervals for percentage view
+
+    return switch (selectedMetric) {
+      'totalCalories' || 'totalPotassium' => 500.0,
+      'totalProtein' || 'totalFat' => 20.0,
+      'totalCarbs' || 'totalCholesterol' => 50.0,
+      'totalCalcium' || 'totalSodium' => 200.0,
+      'totalIron' => 2.0,
+      'totalFiber' || 'totalSugar' => 5.0,
+      'totalVitaminD' => 100.0,
+      _ => 100.0,
+    };
   }
 
   (double, double) getAxisRange() {
@@ -123,8 +105,13 @@ class _WeeklySummaryState extends State<WeeklySummary> {
         .where((value) => value > 0)
         .toList();
 
+    if (showAsPercentage) {
+      double maxValue =
+          values.isEmpty ? 100.0 : values.reduce((a, b) => a > b ? a : b);
+      return (0, (maxValue * 1.2).clamp(100.0, 200.0));
+    }
+
     final recommendedValue = recommendedValues[selectedMetric] ?? 0.0;
-    double minY = 0;
     double maxValue = values.isEmpty
         ? recommendedValue
         : values.reduce((a, b) => a > b ? a : b);
@@ -133,7 +120,7 @@ class _WeeklySummaryState extends State<WeeklySummary> {
     final interval = getInterval();
     maxY = (maxY / interval).ceil() * interval;
 
-    return (minY, maxY);
+    return (0, maxY);
   }
 
   @override
@@ -200,79 +187,86 @@ class _WeeklySummaryState extends State<WeeklySummary> {
           ),
         ],
       ),
-      child: DropdownButtonHideUnderline(
-        child: ButtonTheme(
-          alignedDropdown: true,
-          child: DropdownButton<String>(
-            value: selectedMetric,
-            icon: Container(
-              margin: const EdgeInsets.only(left: 8),
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: AppTheme.carolinaBlue,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Icon(
-                Icons.keyboard_arrow_down_rounded,
-                color: Colors.white,
-                size: 20,
-              ),
-            ),
-            elevation: 16,
-            style: const TextStyle(
-              color: AppTheme.navyBlue,
-              fontSize: 16,
-              fontWeight: FontWeight.w500,
-            ),
-            dropdownColor: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            menuMaxHeight: 300,
-            items: metricLabels.entries.map<DropdownMenuItem<String>>(
-              (MapEntry<String, String> entry) {
-                final isSelected = selectedMetric == entry.key;
-                return DropdownMenuItem<String>(
-                  value: entry.key,
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          entry.value,
-                          style: TextStyle(
-                            color: isSelected
-                                ? AppTheme.carolinaBlue
-                                : AppTheme.navyBlue.withOpacity(0.8),
-                            fontWeight:
-                                isSelected ? FontWeight.w600 : FontWeight.w500,
-                            fontSize: 16,
-                          ),
-                        ),
-                        if (isSelected)
-                          Container(
-                            padding: const EdgeInsets.only(left: 16),
-                            child: const Icon(
-                              Icons.check_circle,
-                              color: AppTheme.carolinaBlue,
-                              size: 20,
-                            ),
-                          ),
-                      ],
+      child: Row(
+        children: [
+          Expanded(
+            child: DropdownButtonHideUnderline(
+              child: ButtonTheme(
+                alignedDropdown: true,
+                child: DropdownButton<String>(
+                  value: selectedMetric,
+                  icon: Container(
+                    margin: const EdgeInsets.only(left: 8),
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: AppTheme.carolinaBlue,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      color: Colors.white,
+                      size: 20,
                     ),
                   ),
-                );
-              },
-            ).toList(),
-            onChanged: (String? newValue) {
-              if (newValue != null) {
-                setState(() {
-                  selectedMetric = newValue;
-                });
-              }
-            },
+                  elevation: 16,
+                  style: const TextStyle(
+                    color: AppTheme.navyBlue,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  dropdownColor: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  menuMaxHeight: 300,
+                  items: metricLabels.entries.map<DropdownMenuItem<String>>(
+                    (MapEntry<String, String> entry) {
+                      final isSelected = selectedMetric == entry.key;
+                      return DropdownMenuItem<String>(
+                        value: entry.key,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              vertical: 12, horizontal: 8),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                entry.value,
+                                style: TextStyle(
+                                  color: isSelected
+                                      ? AppTheme.carolinaBlue
+                                      : AppTheme.navyBlue.withOpacity(0.8),
+                                  fontWeight: isSelected
+                                      ? FontWeight.w600
+                                      : FontWeight.w500,
+                                  fontSize: 16,
+                                ),
+                              ),
+                              if (isSelected)
+                                Container(
+                                  padding: const EdgeInsets.only(left: 16),
+                                  child: const Icon(
+                                    Icons.check_circle,
+                                    color: AppTheme.carolinaBlue,
+                                    size: 20,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ).toList(),
+                  onChanged: (String? newValue) {
+                    if (newValue != null) {
+                      setState(() {
+                        selectedMetric = newValue;
+                      });
+                    }
+                  },
+                ),
+              ),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -292,7 +286,7 @@ class _WeeklySummaryState extends State<WeeklySummary> {
             ),
             const Spacer(),
             Text(
-              'Target: ${recommendedValues[selectedMetric]?.round() ?? 0.0}',
+              'Target: ${showAsPercentage ? '100%' : '${recommendedValues[selectedMetric]?.round() ?? 0.0}'}',
               style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
@@ -306,12 +300,60 @@ class _WeeklySummaryState extends State<WeeklySummary> {
           height: 300,
           child: LineChart(_createChartData()),
         ),
+        const SizedBox(height: 16),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            GestureDetector(
+              onTap: () {
+                setState(() {
+                  showAsPercentage = !showAsPercentage;
+                });
+              },
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: showAsPercentage
+                      ? AppTheme.carolinaBlue
+                      : AppTheme.carolinaBlue.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const SizedBox(width: 4),
+                    Text(
+                      'Show',
+                      style: TextStyle(
+                        color: showAsPercentage
+                            ? Colors.white
+                            : AppTheme.carolinaBlue,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Icon(
+                      Icons.percent_rounded,
+                      size: 16,
+                      color: showAsPercentage
+                          ? Colors.white
+                          : AppTheme.carolinaBlue,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ],
     );
   }
 
   LineChartData _createChartData() {
-    final recommendedValue = recommendedValues[selectedMetric] ?? 0.0;
+    final targetValue =
+        showAsPercentage ? 100.0 : (recommendedValues[selectedMetric] ?? 0.0);
     final (minY, maxY) = getAxisRange();
 
     return LineChartData(
@@ -329,7 +371,7 @@ class _WeeklySummaryState extends State<WeeklySummary> {
       extraLinesData: ExtraLinesData(
         horizontalLines: [
           HorizontalLine(
-            y: recommendedValue,
+            y: targetValue,
             color: AppTheme.navyBlue.withOpacity(0.3),
             strokeWidth: 2,
             dashArray: [8, 4],
@@ -357,7 +399,9 @@ class _WeeklySummaryState extends State<WeeklySummary> {
               return Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: Text(
-                  value.toInt().toString(),
+                  showAsPercentage
+                      ? '${value.round()}%'
+                      : value.toInt().toString(),
                   style: TextStyle(
                     color: AppTheme.navyBlue.withOpacity(0.6),
                     fontSize: 12,
@@ -372,13 +416,13 @@ class _WeeklySummaryState extends State<WeeklySummary> {
           sideTitles: SideTitles(
             showTitles: true,
             interval: 1,
-            reservedSize: 32, // Add reserved space for bottom titles
+            reservedSize: 32,
             getTitlesWidget: (value, meta) {
               final date =
                   DateTime.now().subtract(Duration(days: (6 - value).toInt()));
               return SideTitleWidget(
                 axisSide: meta.axisSide,
-                space: 16, // Add space between the axis and the labels
+                space: 16,
                 child: Text(
                   DateFormat('E').format(date),
                   style: TextStyle(
@@ -456,8 +500,9 @@ class _WeeklySummaryState extends State<WeeklySummary> {
                 ),
                 children: [
                   TextSpan(
-                    text:
-                        '${barSpot.y.toStringAsFixed(1)} ${metricLabels[selectedMetric]?.replaceAll(RegExp(r'.*\(|\)'), '')}',
+                    text: showAsPercentage
+                        ? '${barSpot.y.toStringAsFixed(1)}%'
+                        : '${barSpot.y.toStringAsFixed(1)} ${metricLabels[selectedMetric]?.replaceAll(RegExp(r'.*\(|\)'), '')}',
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 14,
@@ -486,9 +531,13 @@ class _WeeklySummaryState extends State<WeeklySummary> {
     final avgValue = values.reduce((a, b) => a + b) / values.length;
     final maxValue = values.reduce((a, b) => a > b ? a : b);
     final recommendedValue = recommendedValues[selectedMetric] ?? 0.0;
-    final unit =
-        metricLabels[selectedMetric]?.replaceAll(RegExp(r'.*\(|\)'), '') ?? '';
-    final progressPercentage = ((avgValue / recommendedValue) * 100).round();
+    final unit = showAsPercentage
+        ? '%'
+        : metricLabels[selectedMetric]?.replaceAll(RegExp(r'.*\(|\)'), '') ??
+            '';
+    final progressPercentage =
+        ((avgValue / (showAsPercentage ? 100 : recommendedValue)) * 100)
+            .round();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -633,7 +682,7 @@ class _WeeklySummaryState extends State<WeeklySummary> {
                 : Colors.red;
 
     return Container(
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
