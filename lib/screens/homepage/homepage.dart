@@ -1,4 +1,5 @@
 import 'package:carolina_calories/screens/homepage/components/health_insights.dart';
+import 'package:carolina_calories/screens/homepage/components/menu_drawer.dart';
 import 'package:carolina_calories/screens/homepage/components/nutrition/nutrition_summary.dart';
 import 'package:carolina_calories/screens/homepage/components/weekly_summary.dart';
 import 'package:carolina_calories/models/daily_log.dart';
@@ -247,33 +248,16 @@ class _HomepageState extends State<Homepage> {
         foregroundColor: Colors.white,
         title: const Text('Carolina Calories'),
         backgroundColor: AppTheme.carolinaBlue,
-        leading: IconButton(
-          icon: const Icon(Icons.history),
-          onPressed: () {
-            context.push('/food-log', extra: _nutritionTargets);
-          },
-        ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.favorite),
-            onPressed: () {
-              context.push('/favorites-page', extra: _nutritionTargets);
-            },
-          ),
           IconButton(
             icon: const Icon(Icons.add),
             onPressed: () {
               context.push('/select-area', extra: _nutritionTargets);
             },
           ),
-          IconButton(
-            icon: const Icon(Icons.calendar_month),
-            onPressed: () {
-              context.push('/meal-planner', extra: _nutritionTargets);
-            },
-          ),
         ],
       ),
+      drawer: MenuDrawer(nutritionTargets: _nutritionTargets),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : GestureDetector(
