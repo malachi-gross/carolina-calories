@@ -29,7 +29,7 @@ class _MealPlannerState extends State<MealPlanner> {
   late DateTime _selectedWeekStart;
   Map<String, Map<String, List<FoodEntry>>> _weeklyPlan = {};
   bool _isLoading = true;
-  final PageController _pageController = PageController();
+  late PageController _pageController;
   int _currentPageIndex = 0;
 
   final List<String> _meals = [
@@ -51,6 +51,7 @@ class _MealPlannerState extends State<MealPlanner> {
     super.initState();
     _selectedWeekStart = _getWeekStart(DateTime.now());
     _currentPageIndex = DateTime.now().difference(_selectedWeekStart).inDays;
+    _pageController = PageController(initialPage: _currentPageIndex);
     _loadWeeklyPlan();
     _loadAllDiningHallMenus();
   }
@@ -216,15 +217,14 @@ class _MealPlannerState extends State<MealPlanner> {
                       child: PageView.builder(
                         controller: _pageController,
                         onPageChanged: (index) {
-                          setState(() {
-                            _currentPageIndex = index;
-                            Future.delayed(const Duration(milliseconds: 500),
-                                () {
+                          if (mounted) {
+                            setState(() {
+                              _currentPageIndex = index;
                               _selectedDate =
                                   _selectedWeekStart.add(Duration(days: index));
-                              _loadAllDiningHallMenus();
                             });
-                          });
+                            _loadAllDiningHallMenus();
+                          }
                         },
                         itemCount: 7,
                         itemBuilder: (context, index) {
@@ -318,11 +318,7 @@ class _MealPlannerState extends State<MealPlanner> {
 
           return GestureDetector(
             onTap: () {
-              _pageController.animateToPage(
-                index,
-                duration: const Duration(milliseconds: 400),
-                curve: Curves.easeInOut,
-              );
+              _pageController.jumpToPage(index);
             },
             child: Container(
               width: 50,
