@@ -185,6 +185,7 @@ class _MealSelectorState extends State<MealSelector> {
             borderRadius: BorderRadius.circular(12),
           ),
           child: ExpansionTile(
+            key: ValueKey('$_selectedVenue-$category'),
             shape: const Border(),
             title: Row(
               children: [
@@ -274,9 +275,8 @@ class _MealSelectorState extends State<MealSelector> {
         borderRadius: BorderRadius.circular(12),
       ),
       child: ExpansionTile(
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.zero,
-        ),
+        key: ValueKey('$_selectedVenue-$station'),
+        shape: const Border(),
         title: Row(
           children: [
             Container(
