@@ -5,23 +5,26 @@ import 'package:carolina_calories/models/daily_log.dart';
 
 import '../../../config/app_theme.dart';
 
-class WeeklySummary extends StatefulWidget {
+class NutritionTrends extends StatefulWidget {
   final List<DailyLog> weeklyLogs;
+  final List<DailyLog> monthlyLogs;
   final Map<String, dynamic>? nutritionTargets;
 
-  const WeeklySummary({
+  const NutritionTrends({
     super.key,
     required this.weeklyLogs,
+    required this.monthlyLogs,
     required this.nutritionTargets,
   });
 
   @override
-  State<WeeklySummary> createState() => _WeeklySummaryState();
+  State<NutritionTrends> createState() => _NutritionTrendsState();
 }
 
-class _WeeklySummaryState extends State<WeeklySummary> {
+class _NutritionTrendsState extends State<NutritionTrends> {
   String selectedMetric = 'totalCalories';
   bool showAsPercentage = false;
+  bool showWeekly = true;
 
   final Map<String, String> metricLabels = {
     'totalCalories': 'Calories (kcal)',
@@ -85,22 +88,28 @@ class _WeeklySummaryState extends State<WeeklySummary> {
   }
 
   double getInterval() {
-    if (showAsPercentage) return 25.0; // 25% intervals for percentage view
+    if (showAsPercentage) return 25.0;
 
     return switch (selectedMetric) {
-      'totalCalories' || 'totalPotassium' => 500.0,
-      'totalProtein' || 'totalFat' => 20.0,
-      'totalCarbs' || 'totalCholesterol' => 50.0,
-      'totalCalcium' || 'totalSodium' => 200.0,
+      'totalCalories' => 500.0,
+      'totalProtein' => 20.0,
+      'totalCarbs' => 50.0,
+      'totalFat' => 20.0,
+      'totalCholesterol' => 50.0,
+      'totalFiber' => 5.0,
+      'totalSugar' => 5.0,
+      'totalCalcium' => 200.0,
       'totalIron' => 2.0,
-      'totalFiber' || 'totalSugar' => 5.0,
-      'totalVitaminD' => 100.0,
+      'totalPotassium' => 500.0,
+      'totalVitaminD' => 5.0,
+      'totalSodium' => 200.0,
       _ => 100.0,
     };
   }
 
   (double, double) getAxisRange() {
-    final values = widget.weeklyLogs
+    final logs = showWeekly ? widget.weeklyLogs : widget.monthlyLogs;
+    final values = logs
         .map((log) => getMetricValue(log))
         .where((value) => value > 0)
         .toList();
@@ -136,20 +145,25 @@ class _WeeklySummaryState extends State<WeeklySummary> {
           const SizedBox(height: 32),
           _buildChartCard(),
           const SizedBox(height: 24),
-          _buildWeeklyStats(),
+          _buildStats(),
         ],
       ),
     );
   }
 
   Widget _buildHeader() {
+    final startDate = DateTime.now().subtract(
+      Duration(days: showWeekly ? 6 : 29),
+    );
+    final endDate = DateTime.now();
+
     return Row(
       children: [
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Weekly Summary',
+              'Nutrition Trends',
               style: TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.bold,
@@ -159,7 +173,7 @@ class _WeeklySummaryState extends State<WeeklySummary> {
             ),
             const SizedBox(height: 4),
             Text(
-              '${DateFormat('MMM d').format(DateTime.now().subtract(const Duration(days: 6)))} - ${DateFormat('MMM d').format(DateTime.now())}',
+              '${DateFormat('MMM d').format(startDate)} - ${DateFormat('MMM d').format(endDate)}',
               style: TextStyle(
                 fontSize: 16,
                 color: AppTheme.navyBlue.withOpacity(0.6),
@@ -307,6 +321,41 @@ class _WeeklySummaryState extends State<WeeklySummary> {
             GestureDetector(
               onTap: () {
                 setState(() {
+                  showWeekly = !showWeekly;
+                });
+              },
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: AppTheme.carolinaBlue.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.calendar_today,
+                      size: 16,
+                      color: AppTheme.carolinaBlue,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      showWeekly ? 'Weekly' : 'Monthly',
+                      style: const TextStyle(
+                        color: AppTheme.carolinaBlue,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            GestureDetector(
+              onTap: () {
+                setState(() {
                   showAsPercentage = !showAsPercentage;
                 });
               },
@@ -352,6 +401,8 @@ class _WeeklySummaryState extends State<WeeklySummary> {
   }
 
   LineChartData _createChartData() {
+    final logs = showWeekly ? widget.weeklyLogs : widget.monthlyLogs;
+    final daysToShow = showWeekly ? 7 : 30;
     final targetValue =
         showAsPercentage ? 100.0 : (recommendedValues[selectedMetric] ?? 0.0);
     final (minY, maxY) = getAxisRange();
@@ -415,16 +466,18 @@ class _WeeklySummaryState extends State<WeeklySummary> {
         bottomTitles: AxisTitles(
           sideTitles: SideTitles(
             showTitles: true,
-            interval: 1,
+            interval: showWeekly ? 1 : 5,
             reservedSize: 32,
             getTitlesWidget: (value, meta) {
-              final date =
-                  DateTime.now().subtract(Duration(days: (6 - value).toInt()));
+              final date = DateTime.now()
+                  .subtract(Duration(days: (daysToShow - 1 - value).toInt()));
               return SideTitleWidget(
                 axisSide: meta.axisSide,
                 space: 16,
                 child: Text(
-                  DateFormat('E').format(date),
+                  showWeekly
+                      ? DateFormat('E').format(date)
+                      : DateFormat('MMM d').format(date),
                   style: TextStyle(
                     color: AppTheme.navyBlue.withOpacity(0.8),
                     fontSize: 14,
@@ -445,10 +498,10 @@ class _WeeklySummaryState extends State<WeeklySummary> {
       borderData: FlBorderData(show: false),
       lineBarsData: [
         LineChartBarData(
-          spots: List.generate(widget.weeklyLogs.length, (index) {
+          spots: List.generate(logs.length, (index) {
             return FlSpot(
-              6 - index.toDouble(),
-              getMetricValue(widget.weeklyLogs[index]),
+              (daysToShow - 1 - index).toDouble(),
+              getMetricValue(logs[index]),
             );
           }),
           isCurved: true,
@@ -479,7 +532,7 @@ class _WeeklySummaryState extends State<WeeklySummary> {
         ),
       ],
       minX: 0,
-      maxX: 6,
+      maxX: daysToShow - 1.0,
       minY: minY,
       maxY: maxY,
       lineTouchData: LineTouchData(
@@ -489,8 +542,8 @@ class _WeeklySummaryState extends State<WeeklySummary> {
           tooltipPadding: const EdgeInsets.all(12),
           getTooltipItems: (List<LineBarSpot> touchedBarSpots) {
             return touchedBarSpots.map((barSpot) {
-              final date = DateTime.now()
-                  .subtract(Duration(days: (6 - barSpot.x).toInt()));
+              final date = DateTime.now().subtract(
+                  Duration(days: (daysToShow - 1 - barSpot.x).toInt()));
               return LineTooltipItem(
                 '${DateFormat('MMM d').format(date)}\n',
                 const TextStyle(
@@ -521,8 +574,9 @@ class _WeeklySummaryState extends State<WeeklySummary> {
     );
   }
 
-  Widget _buildWeeklyStats() {
-    final values = widget.weeklyLogs
+  Widget _buildStats() {
+    final logs = showWeekly ? widget.weeklyLogs : widget.monthlyLogs;
+    final values = logs
         .where((log) => getMetricValue(log) > 0)
         .map((log) => getMetricValue(log));
 
@@ -542,9 +596,9 @@ class _WeeklySummaryState extends State<WeeklySummary> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Weekly Overview',
-          style: TextStyle(
+        Text(
+          '${showWeekly ? 'Weekly' : 'Monthly'} Overview',
+          style: const TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.bold,
             color: AppTheme.navyBlue,
