@@ -32,7 +32,7 @@ class _MealPlannerState extends State<MealPlanner> {
   late PageController _pageController;
   int _currentPageIndex = 0;
 
-  final List<String> _meals = [
+  final List<String> _weekdayMeals = [
     'Breakfast',
     'Lunch',
     'Lite Lunch',
@@ -40,6 +40,46 @@ class _MealPlannerState extends State<MealPlanner> {
     'Lite Dinner',
     'Late Night'
   ];
+
+  final List<String> _fridayMeals = [
+    'Breakfast',
+    'Lunch',
+    'Lite Lunch',
+    'Dinner',
+  ];
+
+  final List<String> _saturdayMeals = [
+    'Continental',
+    'Brunch',
+    'Lite Lunch',
+    'Dinner',
+  ];
+
+  final List<String> _sundayMeals = [
+    'Continental',
+    'Brunch',
+    'Lite Lunch',
+    'Dinner',
+    'Lite Dinner',
+    'Late Night'
+  ];
+
+  List<String> _getMealsForDay(DateTime date) {
+    final dayOfWeek = date.weekday; // Monday = 1, Sunday = 7
+    if (dayOfWeek >= 1 && dayOfWeek <= 4) {
+      // Monday-Thursday
+      return _weekdayMeals;
+    } else if (dayOfWeek == 5) {
+      // Friday
+      return _fridayMeals;
+    } else if (dayOfWeek == 6) {
+      // Saturday
+      return _saturdayMeals;
+    } else {
+      // Sunday
+      return _sundayMeals;
+    }
+  }
 
   final Map<String, Map<String, Map<String, List<String>>>> _diningHallMenus = {
     'Chase': {},
@@ -83,7 +123,12 @@ class _MealPlannerState extends State<MealPlanner> {
 
         setState(() {
           _diningHallMenus[displayName] = {};
-          for (var mealTime in _meals) {
+          for (var mealTime in {
+            ..._weekdayMeals,
+            ..._fridayMeals,
+            ..._saturdayMeals,
+            ..._sundayMeals
+          }) {
             _diningHallMenus[displayName]![mealTime] = {};
           }
 
@@ -101,8 +146,10 @@ class _MealPlannerState extends State<MealPlanner> {
               List<String> items =
                   mealItemsList.map((item) => item.text.trim()).toList();
 
-              if (items.isNotEmpty && i < _meals.length) {
-                _diningHallMenus[displayName]![_meals[i]]![stationName] = items;
+              final currentDayMeals = _getMealsForDay(_selectedDate);
+              if (items.isNotEmpty && i < currentDayMeals.length) {
+                _diningHallMenus[displayName]![currentDayMeals[i]]![
+                    stationName] = items;
               }
             }
           }
@@ -152,9 +199,12 @@ class _MealPlannerState extends State<MealPlanner> {
   void _initializeEmptyWeek() {
     _weeklyPlan = {};
     for (int i = 0; i < 7; i++) {
+      final date = _selectedWeekStart.add(Duration(days: i));
       final dateStr = DateFormat('yyyy-MM-dd').format(_selectedDate);
       _weeklyPlan[dateStr] = {};
-      for (var mealTime in _meals) {
+
+      final mealsForDay = _getMealsForDay(date);
+      for (var mealTime in mealsForDay) {
         _weeklyPlan[dateStr]![mealTime] = [];
       }
     }
@@ -231,12 +281,13 @@ class _MealPlannerState extends State<MealPlanner> {
                           final date =
                               _selectedWeekStart.add(Duration(days: index));
                           final dateStr = DateFormat('yyyy-MM-dd').format(date);
+                          final mealsForDay = _getMealsForDay(date);
+
                           return ListView(
                             padding: const EdgeInsets.fromLTRB(16, 0, 16, 90),
                             children: [
                               _buildDailyNutritionSummary(dateStr),
-                              ...List.generate(_meals.length, (index) {
-                                final mealTime = _meals[index];
+                              ...mealsForDay.map((mealTime) {
                                 final meals =
                                     _weeklyPlan[dateStr]?[mealTime] ?? [];
                                 return _buildMealTimeCard(
