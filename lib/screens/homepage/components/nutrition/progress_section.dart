@@ -10,6 +10,7 @@ class ProgressSection extends StatelessWidget {
   final String suffix;
   final Color? color;
   final bool warnOnExcess;
+  final double? warningThreshold;
   final List<FoodEntry>? entries;
   final double Function(FoodEntry)? getNutrientAmount;
 
@@ -21,6 +22,7 @@ class ProgressSection extends StatelessWidget {
     this.suffix = '',
     this.color,
     this.warnOnExcess = true,
+    this.warningThreshold,
     this.entries,
     this.getNutrientAmount,
   });
@@ -28,12 +30,13 @@ class ProgressSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final progress = current / target;
-    final isExceeded = progress > 1.0;
-    final progressColor = isExceeded && warnOnExcess
+    final isExceededThreshold =
+        warningThreshold != null && progress > warningThreshold!;
+    final progressColor = isExceededThreshold && warnOnExcess
         ? Colors.red
         : (color ?? AppTheme.carolinaBlue);
     final textColor =
-        isExceeded && warnOnExcess ? Colors.red : AppTheme.navyBlue;
+        isExceededThreshold && warnOnExcess ? Colors.red : AppTheme.navyBlue;
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,

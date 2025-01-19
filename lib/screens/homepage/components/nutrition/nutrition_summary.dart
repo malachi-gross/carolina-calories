@@ -240,6 +240,8 @@ class _NutritionSummaryState extends State<NutritionSummary> {
         'unit': 'g',
         'color': AppTheme.carbs,
         'icon': Icons.grain,
+        'warnOnExcess': true,
+        'warningThreshold': 1.5,
       },
       {
         'label': 'Fat',
@@ -248,6 +250,8 @@ class _NutritionSummaryState extends State<NutritionSummary> {
         'unit': 'g',
         'color': AppTheme.fats,
         'icon': Icons.water_drop,
+        'warnOnExcess': true,
+        'warningThreshold': 1.5,
       },
     ];
 
@@ -264,6 +268,7 @@ class _NutritionSummaryState extends State<NutritionSummary> {
               color: macro['color'] as Color,
               icon: macro['icon'] as IconData,
               warnOnExcess: macro['warnOnExcess'] as bool? ?? true,
+              warningThreshold: macro['warningThreshold'] as double?,
               entries: widget.dailyLog.entries,
               getNutrientAmount: (entry) =>
                   getNutrientAmount(entry, macro['label'] as String),
@@ -282,6 +287,8 @@ class _NutritionSummaryState extends State<NutritionSummary> {
         'target': widget.nutritionTargets?['sodium'] ?? 2300,
         'unit': 'mg',
         'color': Colors.blue,
+        'warnOnExcess': true,
+        'warningThreshold': 1.0,
       },
       {
         'label': 'Fiber',
@@ -289,6 +296,7 @@ class _NutritionSummaryState extends State<NutritionSummary> {
         'target': widget.nutritionTargets?['fiber'] ?? 25,
         'unit': 'g',
         'color': Colors.teal,
+        'warnOnExcess': false,
       },
       {
         'label': 'Sugar',
@@ -296,6 +304,8 @@ class _NutritionSummaryState extends State<NutritionSummary> {
         'target': widget.nutritionTargets?['sugar'] ?? 36,
         'unit': 'g',
         'color': Colors.pink,
+        'warnOnExcess': true,
+        'warningThreshold': 1.0,
       },
       {
         'label': 'Cholesterol',
@@ -303,6 +313,8 @@ class _NutritionSummaryState extends State<NutritionSummary> {
         'target': widget.nutritionTargets?['cholesterol'] ?? 300,
         'unit': 'mg',
         'color': Colors.deepOrange,
+        'warnOnExcess': true,
+        'warningThreshold': 1.5,
       }
     ];
 
@@ -324,6 +336,8 @@ class _NutritionSummaryState extends State<NutritionSummary> {
           target: micro['target'].toDouble(),
           suffix: micro['unit'] as String,
           color: micro['color'] as Color,
+          warnOnExcess: micro['warnOnExcess'] as bool,
+          warningThreshold: micro['warningThreshold'] as double?,
           entries: widget.dailyLog.entries,
           getNutrientAmount: (entry) =>
               getNutrientAmount(entry, micro['label'] as String),
@@ -340,6 +354,8 @@ class _NutritionSummaryState extends State<NutritionSummary> {
         'target': widget.nutritionTargets?['calcium'] ?? 1000,
         'unit': 'mg',
         'color': Colors.purple,
+        'warnOnExcess': true,
+        'warningThreshold': 2.5,
       },
       {
         'label': 'Iron',
@@ -347,6 +363,8 @@ class _NutritionSummaryState extends State<NutritionSummary> {
         'target': widget.nutritionTargets?['iron'] ?? 18,
         'unit': 'mg',
         'color': Colors.red,
+        'warnOnExcess': true,
+        'warningThreshold': 5.5,
       },
       {
         'label': 'Vitamin D',
@@ -354,6 +372,7 @@ class _NutritionSummaryState extends State<NutritionSummary> {
         'target': widget.nutritionTargets?['vitaminD'] ?? 15,
         'unit': 'mcg',
         'color': Colors.amber,
+        'warnOnExcess': false,
       },
       {
         'label': 'Potassium',
@@ -361,6 +380,8 @@ class _NutritionSummaryState extends State<NutritionSummary> {
         'target': widget.nutritionTargets?['potassium'] ?? 3500,
         'unit': 'mg',
         'color': Colors.green,
+        'warnOnExcess': true,
+        'warningThreshold': 1.5,
       },
     ];
 
@@ -382,6 +403,8 @@ class _NutritionSummaryState extends State<NutritionSummary> {
           target: vitMin['target'].toDouble(),
           suffix: vitMin['unit'] as String,
           color: vitMin['color'] as Color,
+          warnOnExcess: vitMin['warnOnExcess'] as bool,
+          warningThreshold: vitMin['warningThreshold'] as double?,
           entries: widget.dailyLog.entries,
           getNutrientAmount: (entry) =>
               getNutrientAmount(entry, vitMin['label'] as String),

@@ -232,7 +232,7 @@ class _AccountPageState extends State<AccountPage> {
 
           double calciumGoal = age <= 50 ? 1000 : 1200;
           double ironGoal = (_gender == 'Female' && age <= 50) ? 18 : 8;
-          double vitaminDGoal = age <= 70 ? 600 : 800;
+          double vitaminDGoal = age <= 70 ? 15 : 20;
 
           nutritionTargets = {
             'calories': targetCalories.round(),
@@ -351,7 +351,7 @@ class _AccountPageState extends State<AccountPage> {
 
       double calciumGoal = age <= 50 ? 1000 : 1200;
       double ironGoal = (_gender == 'Female' && age <= 50) ? 18 : 8;
-      double vitaminDGoal = age <= 70 ? 600 : 800;
+      double vitaminDGoal = age <= 70 ? 15 : 20;
 
       setState(() {
         _caloriesController.text = targetCalories.round().toString();

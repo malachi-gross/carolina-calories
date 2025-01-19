@@ -1,8 +1,9 @@
 import 'package:carolina_calories/screens/homepage/components/health_insights.dart';
+import 'package:carolina_calories/screens/homepage/components/menu_drawer.dart';
 import 'package:carolina_calories/screens/homepage/components/nutrition/nutrition_summary.dart';
-import 'package:carolina_calories/screens/homepage/components/weekly_summary.dart';
 import 'package:carolina_calories/models/daily_log.dart';
 import 'package:carolina_calories/models/food_entry.dart';
+import 'package:carolina_calories/screens/homepage/components/nutrition_trends.dart';
 import 'package:carolina_calories/screens/homepage/components/weight_tracker.dart';
 import 'package:carolina_calories/utils/void_methods/error_message.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -33,6 +34,7 @@ class _HomepageState extends State<Homepage> {
 
   Map<String, dynamic>? _nutritionTargets;
   final List<DailyLog> _weeklyLogs = [];
+  final List<DailyLog> _monthlyLogs = [];
   bool _isLoading = true;
   bool _isWeightGain = false;
   StreamSubscription<DocumentSnapshot>? _todayLogSubscription;
@@ -153,6 +155,24 @@ class _HomepageState extends State<Homepage> {
         }
       }
 
+      for (int i = 1; i < 30; i++) {
+        final date = now.subtract(Duration(days: i));
+        final dateStr = DateFormat('yyyy-MM-dd').format(date);
+
+        final logDoc = await _firestore
+            .collection('users')
+            .doc(_auth.currentUser!.uid)
+            .collection('logs')
+            .doc(dateStr)
+            .get();
+
+        if (logDoc.exists) {
+          _monthlyLogs.add(DailyLog.fromJson(logDoc.data()!));
+        } else {
+          _monthlyLogs.add(DailyLog());
+        }
+      }
+
       // Set up real-time listener for today's log
       final today = DateFormat('yyyy-MM-dd').format(now);
       _todayLogSubscription = _firestore
@@ -247,19 +267,7 @@ class _HomepageState extends State<Homepage> {
         foregroundColor: Colors.white,
         title: const Text('Carolina Calories'),
         backgroundColor: AppTheme.carolinaBlue,
-        leading: IconButton(
-          icon: const Icon(Icons.history),
-          onPressed: () {
-            context.push('/food-log', extra: _nutritionTargets);
-          },
-        ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.favorite),
-            onPressed: () {
-              context.push('/favorites-page', extra: _nutritionTargets);
-            },
-          ),
           IconButton(
             icon: const Icon(Icons.add),
             onPressed: () {
@@ -267,6 +275,10 @@ class _HomepageState extends State<Homepage> {
             },
           ),
         ],
+      ),
+      drawer: MenuDrawer(
+        nutritionTargets: _nutritionTargets,
+        isWeightGain: _isWeightGain,
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -288,8 +300,9 @@ class _HomepageState extends State<Homepage> {
                         isWeightGain: _isWeightGain,
                       ),
                       const SizedBox(height: 24),
-                      WeeklySummary(
+                      NutritionTrends(
                         weeklyLogs: _weeklyLogs,
+                        monthlyLogs: _monthlyLogs,
                         nutritionTargets: _nutritionTargets,
                       ),
                       const SizedBox(height: 24),
