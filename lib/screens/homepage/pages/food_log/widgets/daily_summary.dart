@@ -9,6 +9,7 @@ class DailySummary extends StatelessWidget {
   final DailyLog? dailyLog;
   final DateTime selectedDate;
   final Map<String, dynamic>? nutritionTargets;
+  final bool isWeightGain;
   final VoidCallback onDateSelect;
 
   const DailySummary({
@@ -16,6 +17,7 @@ class DailySummary extends StatelessWidget {
     required this.dailyLog,
     required this.selectedDate,
     required this.nutritionTargets,
+    required this.isWeightGain,
     required this.onDateSelect,
   });
 
@@ -26,6 +28,11 @@ class DailySummary extends StatelessWidget {
     final caloriePercentage =
         (totalCals / targetCals * 100).clamp(0.0, double.infinity);
     final isOverCalories = totalCals > targetCals;
+    Color progressColor = AppTheme.carolinaBlue;
+
+    if (isOverCalories) {
+      progressColor = isWeightGain ? Colors.green : Colors.red;
+    }
 
     return Card(
       elevation: 4,
@@ -41,6 +48,7 @@ class DailySummary extends StatelessWidget {
               targetCals,
               caloriePercentage,
               isOverCalories,
+              progressColor,
               context,
             ),
             const SizedBox(height: 24),
@@ -84,8 +92,13 @@ class DailySummary extends StatelessWidget {
     );
   }
 
-  Widget _buildCalorieCircle(double totalCals, double targetCals,
-      double percentage, bool isOverCalories, BuildContext context) {
+  Widget _buildCalorieCircle(
+      double totalCals,
+      double targetCals,
+      double percentage,
+      bool isOverCalories,
+      Color progressColor,
+      BuildContext context) {
     return Stack(
       alignment: Alignment.center,
       children: [
@@ -95,9 +108,7 @@ class DailySummary extends StatelessWidget {
           child: CircularProgressIndicator(
             value: (totalCals / targetCals).clamp(0.0, 1.0),
             backgroundColor: Colors.grey[200],
-            valueColor: AlwaysStoppedAnimation<Color>(
-              isOverCalories ? Colors.red : Theme.of(context).primaryColor,
-            ),
+            valueColor: AlwaysStoppedAnimation<Color>(progressColor),
             strokeWidth: 12,
           ),
         ),
@@ -108,14 +119,14 @@ class DailySummary extends StatelessWidget {
               style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
-                color: isOverCalories ? Colors.red : null,
+                color: progressColor,
               ),
             ),
             Text(
               '${percentage.toStringAsFixed(1)}%',
               style: TextStyle(
                 fontSize: 14,
-                color: isOverCalories ? Colors.red : Colors.grey,
+                color: progressColor,
               ),
             ),
           ],

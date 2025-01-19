@@ -17,7 +17,7 @@ class NutrientIndicator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final percentage = (value / maxValue * 100).clamp(0.0, double.infinity);
-    final isOverLimit = value > maxValue;
+    final isOverLimit = value > 1.5 * maxValue;
     // Only show red for carbs and fats when over limit
     final shouldShowRed = isOverLimit && label.toLowerCase() != 'protein';
 
@@ -106,7 +106,7 @@ class MacroIndicator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final percentage = (value / maxValue * 100).clamp(0.0, double.infinity);
-    final isOverLimit = value > maxValue;
+    final isOverLimit = value > 1.5 * maxValue;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -161,6 +161,7 @@ class NutrientDetail extends StatelessWidget {
   final String label;
   final double value;
   final double target;
+  final double? threshold;
   final String unit;
   final IconData icon;
   final Color color;
@@ -170,6 +171,7 @@ class NutrientDetail extends StatelessWidget {
     required this.label,
     required this.value,
     required this.target,
+    this.threshold,
     required this.unit,
     required this.icon,
     required this.color,
@@ -178,13 +180,13 @@ class NutrientDetail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final percentage = (value / target * 100).clamp(0.0, double.infinity);
-    final isOverLimit = value > target;
+    final isOverThreshold = threshold != null && value > target * threshold!;
 
     return Column(
       children: [
         Icon(
           icon,
-          color: isOverLimit ? Colors.red : color,
+          color: isOverThreshold ? Colors.red : color,
           size: 20,
         ),
         const SizedBox(height: 4),
@@ -201,14 +203,14 @@ class NutrientDetail extends StatelessWidget {
           style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.bold,
-            color: isOverLimit ? Colors.red : null,
+            color: isOverThreshold ? Colors.red : null,
           ),
         ),
         Text(
           '${percentage.toStringAsFixed(0)}%',
           style: TextStyle(
             fontSize: 10,
-            color: isOverLimit ? Colors.red : Colors.grey[600],
+            color: isOverThreshold ? Colors.red : Colors.grey[600],
           ),
         ),
       ],

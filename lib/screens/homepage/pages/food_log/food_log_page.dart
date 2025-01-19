@@ -11,8 +11,13 @@ import 'widgets/empty_food_log.dart';
 
 class FoodLog extends StatefulWidget {
   final Map<String, dynamic>? nutritionTargets;
+  final bool isWeightGain;
 
-  const FoodLog({super.key, required this.nutritionTargets});
+  const FoodLog({
+    super.key,
+    required this.nutritionTargets,
+    required this.isWeightGain,
+  });
 
   @override
   State<FoodLog> createState() => _FoodLogState();
@@ -182,6 +187,7 @@ class _FoodLogState extends State<FoodLog> {
                           dailyLog: _dailyLog,
                           selectedDate: _selectedDate,
                           nutritionTargets: widget.nutritionTargets,
+                          isWeightGain: widget.isWeightGain,
                           onDateSelect: () => _selectDate(context),
                         ),
                       ),

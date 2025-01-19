@@ -276,7 +276,10 @@ class _HomepageState extends State<Homepage> {
           ),
         ],
       ),
-      drawer: MenuDrawer(nutritionTargets: _nutritionTargets),
+      drawer: MenuDrawer(
+        nutritionTargets: _nutritionTargets,
+        isWeightGain: _isWeightGain,
+      ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : GestureDetector(

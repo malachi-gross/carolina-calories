@@ -74,11 +74,15 @@ GoRouter createRouter() {
 
       // Food and Meal Related Routes
       GoRoute(
-        path: '/food-log',
-        builder: (context, state) => FoodLog(
-          nutritionTargets: state.extra as Map<String, dynamic>?,
-        ),
-      ),
+          path: '/food-log',
+          builder: (context, state) {
+            final Map<String, dynamic> params =
+                state.extra as Map<String, dynamic>;
+            return FoodLog(
+              nutritionTargets: params['nutritionTargets'],
+              isWeightGain: params['isWeightGain'] as bool,
+            );
+          }),
       GoRoute(
         path: '/favorites-page',
         builder: (context, state) => FavoritesPage(

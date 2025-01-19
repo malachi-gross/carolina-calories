@@ -6,10 +6,12 @@ import '../../../config/app_theme.dart';
 
 class MenuDrawer extends StatefulWidget {
   final Map<String, dynamic>? nutritionTargets;
+  final bool isWeightGain;
 
   const MenuDrawer({
     super.key,
     required this.nutritionTargets,
+    required this.isWeightGain,
   });
 
   @override
@@ -99,7 +101,10 @@ class _MenuDrawerState extends State<MenuDrawer> {
             ),
             onTap: () {
               Navigator.pop(context);
-              context.push('/food-log', extra: widget.nutritionTargets);
+              context.push('/food-log', extra: {
+                'nutritionTargets': widget.nutritionTargets,
+                'isWeightGain': widget.isWeightGain,
+              });
             },
           ),
           ListTile(

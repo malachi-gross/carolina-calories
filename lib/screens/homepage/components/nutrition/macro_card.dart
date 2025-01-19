@@ -11,6 +11,7 @@ class MacroCard extends StatelessWidget {
   final Color? color;
   final IconData icon;
   final bool warnOnExcess;
+  final double? warningThreshold;
   final List<FoodEntry>? entries;
   final double Function(FoodEntry)? getNutrientAmount;
 
@@ -23,6 +24,7 @@ class MacroCard extends StatelessWidget {
     this.color,
     required this.icon,
     this.warnOnExcess = true,
+    this.warningThreshold,
     this.entries,
     this.getNutrientAmount,
   });
@@ -30,8 +32,9 @@ class MacroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final progress = current / target;
-    final isExceeded = progress > 1.0;
-    final cardColor = (isExceeded && warnOnExcess)
+    final isExceededThreshold =
+        warningThreshold != null && progress > warningThreshold!;
+    final cardColor = (isExceededThreshold && warnOnExcess)
         ? Colors.red
         : (color ?? AppTheme.darkGray);
 
@@ -70,7 +73,7 @@ class MacroCard extends StatelessWidget {
             Text(
               label,
               style: TextStyle(
-                color: (isExceeded && warnOnExcess)
+                color: (isExceededThreshold && warnOnExcess)
                     ? Colors.red
                     : AppTheme.darkGray,
                 fontWeight: FontWeight.w600,
@@ -110,7 +113,7 @@ class MacroCard extends StatelessWidget {
             Text(
               '${current.toStringAsFixed(1)} / $target$unit',
               style: TextStyle(
-                color: (isExceeded && warnOnExcess)
+                color: (isExceededThreshold && warnOnExcess)
                     ? Colors.red
                     : AppTheme.darkGray.withOpacity(0.8),
                 fontSize: 10,
