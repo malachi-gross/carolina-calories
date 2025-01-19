@@ -425,22 +425,36 @@ class HealthInsights extends StatelessWidget {
     final targets = nutritionTargets;
     if (targets == null) return "Nutrient targets not set";
 
-    Map<String, double> nutrientProgress = {
-      'calcium': today.totalCalcium / targets['calcium'],
-      'iron': today.totalIron / targets['iron'],
+    // Focus on most critical nutrients
+    Map<String, (double value, double target, String emoji)> nutrients = {
+      'Protein': (today.totalProtein, targets['protein'].toDouble(), '💪'),
+      'Fiber': (today.totalFiber, targets['fiber'].toDouble(), '🌾'),
+      'Iron': (today.totalIron, targets['iron'].toDouble(), '🔴'),
+      'Calcium': (today.totalCalcium, targets['calcium'].toDouble(), '🦴'),
+      'Potassium': (
+        today.totalPotassium,
+        targets['potassium'].toDouble(),
+        '🍌'
+      ),
     };
 
     List<String> insights = [];
-    nutrientProgress.forEach((nutrient, progress) {
+
+    nutrients.forEach((nutrient, details) {
+      final (value, target, emoji) = details;
+      final progress = value / target;
+
       if (progress < 0.7) {
-        insights.add("$nutrient (${(progress * 100).round()}%)");
+        insights.add('$emoji $nutrient (${(progress * 100).round()}%)');
       }
     });
 
     if (insights.isEmpty) {
-      return "🌟 Great balance! All nutrients above 70% of targets";
+      return "🌟 Great balance! Key nutrients on track";
+    } else if (insights.length == 5) {
+      return "Need more: Protein • Fiber • Iron • Calcium • Potassium";
     } else {
-      return "💪 Need more: ${insights.join(', ')}";
+      return "Need more: ${insights.join(' • ')}";
     }
   }
 
