@@ -117,7 +117,10 @@ class _NutritionTrendsState extends State<NutritionTrends> {
     if (showAsPercentage) {
       double maxValue =
           values.isEmpty ? 100.0 : values.reduce((a, b) => a > b ? a : b);
-      return (0, (maxValue * 1.2).clamp(100.0, 200.0));
+      maxValue = (maxValue * 1.2).clamp(100.0, 500.0);
+      final interval = getInterval();
+      maxValue = (maxValue / interval).ceil() * interval;
+      return (0, maxValue);
     }
 
     final recommendedValue = recommendedValues[selectedMetric] ?? 0.0;
