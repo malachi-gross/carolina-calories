@@ -295,12 +295,10 @@ class _CarolinaMenuState extends State<CarolinaMenu>
       } else {
         _selectedItems.add(itemName);
       }
-      print('Total selected items: ${_selectedItems.length}');
     });
   }
 
   Future<void> _addSelectedItems() async {
-    print('Starting to add ${_selectedItems.length} selected items');
     setState(() {
       _isAddingItems = true;
     });
@@ -308,56 +306,59 @@ class _CarolinaMenuState extends State<CarolinaMenu>
 
     // Create a Set to track original selected items
     final itemsToProcess = Set<String>.from(_selectedItems);
-    print('Items to process: $itemsToProcess');
 
-    // Wait for WebView to be ready
     setState(() {
       foodEntries = []; // Reset food entries for new batch
     });
 
     final completer = Completer<void>();
+    var checkCount = 0;
 
     // Create a periodic timer to check if all items are processed
     Timer.periodic(const Duration(milliseconds: 500), (timer) {
-      // Check if we've processed all items
-      if (_selectedItems.isEmpty &&
-          foodEntries.length == itemsToProcess.length) {
-        print('All items processed successfully');
+      checkCount++;
+
+      // Check if we've processed all items OR if we've hit the timeout
+      if (_selectedItems.isEmpty || checkCount > 60) {
         timer.cancel();
         completer.complete();
       }
     });
 
     // Show loading indicator
-    if (mounted) {
-      showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (BuildContext context) {
-          return Center(
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(20.0),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const CircularProgressIndicator(),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Processing ${itemsToProcess.length} items...',
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                  ],
-                ),
+    if (!mounted) return;
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return Center(
+          child: Card(
+            child: Padding(
+              padding: const EdgeInsets.all(20.0),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const CircularProgressIndicator(),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Processing ${itemsToProcess.length} items...',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ],
               ),
             ),
-          );
-        },
-      );
-    }
+          ),
+        );
+      },
+    );
 
     // Wait for all items to be processed
     await completer.future;
+
+    // Clean up and navigate
+    setState(() {
+      _isAddingItems = false;
+    });
 
     if (!mounted) return;
 
@@ -371,6 +372,8 @@ class _CarolinaMenuState extends State<CarolinaMenu>
     };
 
     if (!mounted) return;
+
+    // Navigate back to homepage
     context.pushReplacement('/homepage', extra: {
       'foodEntries': foodEntries,
       'showMenuReturn': true,
@@ -382,12 +385,10 @@ class _CarolinaMenuState extends State<CarolinaMenu>
     return JavascriptChannel(
       name: 'NutritionInfoChannel',
       onMessageReceived: (JavascriptMessage message) {
-        print('Received nutrition info message');
         try {
           final data = json.decode(message.message);
 
           if (data is Map && data.containsKey('error')) {
-            print('Received error: ${data['error']}');
             _handleFailedItem();
             return;
           }
@@ -406,9 +407,7 @@ class _CarolinaMenuState extends State<CarolinaMenu>
     );
   }
 
-// Helper method to process nutrition data
   void _processNutritionData(List data) {
-    print('Processing nutrition data list');
     setState(() {
       String dataString = data.join(', ');
       List<String> entries = dataString.split(', ');
@@ -426,15 +425,72 @@ class _CarolinaMenuState extends State<CarolinaMenu>
     });
   }
 
-// Helper method to create and add food entry
+  // Helper method to check if items are from deli section
+  bool _isFromDeliSection(String itemName) {
+    for (var mealTime in mealTimes) {
+      var mealItems = this.mealItems[mealTime.originalText];
+      if (mealItems != null) {
+        // Check if the item exists in a station that contains "Deli" in its name
+        for (var station in mealItems.keys) {
+          if (station.toLowerCase().contains('deli') &&
+              mealItems[station]?.contains(itemName) == true) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+
+  // Helper method to get all selected deli items
+  List<String> _getSelectedDeliItems() {
+    return _selectedItems.where(_isFromDeliSection).toList();
+  }
+
+  // Helper method to create and add food entry
   void _createAndAddFoodEntry() {
     if (_selectedItems.isEmpty) return;
 
-    print('Selected items: $_selectedItems');
-
     final currentItem = _selectedItems.first;
-    final foodEntry = FoodEntry(
-      foodItem: currentItem,
+    final isDeliItem = _isFromDeliSection(currentItem);
+    final deliItems = _getSelectedDeliItems();
+
+    // Handle deli items
+    if (isDeliItem) {
+      // Find existing sandwich entry or create new one
+      final existingSandwichIndex = foodEntries
+          .indexWhere((entry) => entry.foodItem.startsWith('Custom Sandwich'));
+
+      if (existingSandwichIndex == -1) {
+        // Create new sandwich entry
+        final sandwichName = 'Custom Sandwich (${deliItems.join(', ')})';
+        final foodEntry = _createFoodEntryFromNutrition(sandwichName);
+        foodEntries.add(foodEntry);
+      } else {
+        // Update existing sandwich entry
+        final existingEntry = foodEntries[existingSandwichIndex];
+        foodEntries[existingSandwichIndex] = _updateFoodEntry(existingEntry);
+      }
+    } else {
+      // Handle non-deli items
+      final foodEntry = _createFoodEntryFromNutrition(currentItem);
+      foodEntries.add(foodEntry);
+    }
+
+    // Remove processed item
+    _selectedItems.remove(currentItem);
+
+    // Process next item if available
+    if (_selectedItems.isNotEmpty) {
+      nutritionInfo.clear();
+      _fetchNutritionInfo(_selectedItems.first);
+    }
+  }
+
+// Helper method to create a new FoodEntry from nutrition info
+  FoodEntry _createFoodEntryFromNutrition(String name) {
+    return FoodEntry(
+      foodItem: name,
       calories: double.tryParse(_findValue('Calories')) ?? 0,
       protein: double.tryParse(_findValue('Protein').split(' ').first) ?? 0,
       carbs:
@@ -451,19 +507,38 @@ class _CarolinaMenuState extends State<CarolinaMenu>
       vitaminD: double.tryParse(_findValue('Vitamin D').split(' ').first) ?? 0,
       sodium: double.tryParse(_findValue('Sodium').split(' ').first) ?? 0,
     );
+  }
 
-    foodEntries.add(foodEntry);
-    _selectedItems.remove(currentItem);
-
-    print('Adding food entry: $foodEntry');
-    print('Nutrition info: $nutritionInfo');
-    print('Selected items: $_selectedItems');
-
-    // Process next item if available
-    if (_selectedItems.isNotEmpty) {
-      nutritionInfo.clear();
-      _fetchNutritionInfo(_selectedItems.first);
-    }
+// Helper method to update an existing FoodEntry with additional nutrition values
+  FoodEntry _updateFoodEntry(FoodEntry existing) {
+    return FoodEntry(
+      foodItem: existing.foodItem,
+      calories:
+          existing.calories + (double.tryParse(_findValue('Calories')) ?? 0),
+      protein: existing.protein +
+          (double.tryParse(_findValue('Protein').split(' ').first) ?? 0),
+      carbs: existing.carbs +
+          (double.tryParse(_findValue('Total Carbohydrate').split(' ').first) ??
+              0),
+      fat: existing.fat +
+          (double.tryParse(_findValue('Total Fat').split(' ').first) ?? 0),
+      cholesterol: existing.cholesterol +
+          (double.tryParse(_findValue('Cholesterol').split(' ').first) ?? 0),
+      fiber: existing.fiber +
+          (double.tryParse(_findValue('Dietary Fiber').split(' ').first) ?? 0),
+      sugar: existing.sugar +
+          (double.tryParse(_findValue('Sugars').split(' ').first) ?? 0),
+      calcium: existing.calcium +
+          (double.tryParse(_findValue('Calcium').split(' ').first) ?? 0),
+      iron: existing.iron +
+          (double.tryParse(_findValue('Iron').split(' ').first) ?? 0),
+      potassium: existing.potassium +
+          (double.tryParse(_findValue('Potassium').split(' ').first) ?? 0),
+      vitaminD: existing.vitaminD +
+          (double.tryParse(_findValue('Vitamin D').split(' ').first) ?? 0),
+      sodium: existing.sodium +
+          (double.tryParse(_findValue('Sodium').split(' ').first) ?? 0),
+    );
   }
 
 // Helper method to handle failed items
@@ -482,12 +557,10 @@ class _CarolinaMenuState extends State<CarolinaMenu>
 
   String _findValue(String nutrient) {
     final value = nutritionInfo[nutrient] ?? '';
-    print('Looking up $nutrient: $value');
     return value;
   }
 
   void _fetchNutritionInfo(String selectedItem) async {
-    print('Fetching nutrition info for: $selectedItem');
     try {
       // Escape special characters in the item name
       final escapedItem =
