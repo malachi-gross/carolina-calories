@@ -52,7 +52,7 @@ class _MenuDrawerState extends State<MenuDrawer> {
                 ),
                 const SizedBox(height: 12),
                 const Text(
-                  'Menu',
+                  'Carolina Calories',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 20,
