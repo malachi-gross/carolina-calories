@@ -785,55 +785,59 @@ class _MealPlannerState extends State<MealPlanner> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom,
-        ),
-        child: DraggableScrollableSheet(
-          initialChildSize: 0.7,
-          maxChildSize: 0.9,
-          minChildSize: 0.5,
-          expand: false,
-          builder: (context, scrollController) => Column(
-            children: [
-              Container(
-                width: 40,
-                height: 4,
-                margin: const EdgeInsets.symmetric(vertical: 12),
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(
-                  'Add $mealTime Item',
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
+      builder: (context) => GestureDetector(
+        onTap: () => FocusScope.of(context).unfocus(),
+        behavior: HitTestBehavior.translucent,
+        child: Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(context).viewInsets.bottom,
+          ),
+          child: DraggableScrollableSheet(
+            initialChildSize: 0.7,
+            maxChildSize: 0.9,
+            minChildSize: 0.5,
+            expand: false,
+            builder: (context, scrollController) => Column(
+              children: [
+                Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.symmetric(vertical: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade300,
+                    borderRadius: BorderRadius.circular(2),
                   ),
                 ),
-              ),
-              Expanded(
-                child: MealSelector(
-                  mealTime: mealTime,
-                  dateStr: DateFormat('yyyy-MM-dd').format(_selectedDate),
-                  diningHallMenus: _diningHallMenus,
-                  onMealSelected: (meal) {
-                    setState(() {
-                      _weeklyPlan[date]![mealTime]!.add(meal);
-                    });
-                    _saveWeeklyPlan();
-                    Navigator.pop(context);
-                  },
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(
+                    'Add $mealTime Item',
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
-              ),
-            ],
+                Expanded(
+                  child: MealSelector(
+                    mealTime: mealTime,
+                    dateStr: DateFormat('yyyy-MM-dd').format(_selectedDate),
+                    diningHallMenus: _diningHallMenus,
+                    onMealSelected: (meal) {
+                      setState(() {
+                        _weeklyPlan[date]![mealTime]!.add(meal);
+                      });
+                      _saveWeeklyPlan();
+                      Navigator.pop(context);
+                    },
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

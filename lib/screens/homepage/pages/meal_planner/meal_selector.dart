@@ -41,40 +41,45 @@ class _MealSelectorState extends State<MealSelector> {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        Column(
-          children: [
-            // Venue Selector
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    ..._buildDiningHallButtons(),
-                    ..._buildExternalVenueButtons(),
-                  ],
-                ),
+    // Move the GestureDetector to wrap the entire widget
+    return GestureDetector(
+      onTap: () => FocusScope.of(context).unfocus(),
+      behavior: HitTestBehavior.translucent,
+      child: Column(
+        children: [
+          // Venue Selector
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  ..._buildDiningHallButtons(),
+                  ..._buildExternalVenueButtons(),
+                ],
               ),
             ),
-            const SizedBox(height: 16),
-            // Search Bar
-            _buildSearchBar(),
-            const SizedBox(height: 16),
-            // Menu Items List
-            Expanded(
-              child:
-                  _selectedVenue == 'Chase' || _selectedVenue == 'Top of Lenoir'
-                      ? _buildDiningHallMenu()
-                      : _buildExternalMenu(),
+          ),
+          const SizedBox(height: 16),
+          // Search Bar
+          _buildSearchBar(),
+          const SizedBox(height: 16),
+          // Menu Items List
+          Expanded(
+            child: Stack(
+              children: [
+                _selectedVenue == 'Chase' || _selectedVenue == 'Top of Lenoir'
+                    ? _buildDiningHallMenu()
+                    : _buildExternalMenu(),
+                if (_isLoadingNutrition) _buildLoadingOverlay(),
+                if (_selectedVenue == 'Chase' ||
+                    _selectedVenue == 'Top of Lenoir')
+                  _buildHiddenWebView(),
+              ],
             ),
-          ],
-        ),
-        if (_isLoadingNutrition) _buildLoadingOverlay(),
-        if (_selectedVenue == 'Chase' || _selectedVenue == 'Top of Lenoir')
-          _buildHiddenWebView(),
-      ],
+          ),
+        ],
+      ),
     );
   }
 
