@@ -447,6 +447,11 @@ class _CarolinaMenuState extends State<CarolinaMenu>
     return _selectedItems.where(_isFromDeliSection).toList();
   }
 
+// Helper method to check if an item is bread
+  bool _isBreadItem(String itemName) {
+    return itemName.toLowerCase().contains('bread');
+  }
+
   // Helper method to create and add food entry
   void _createAndAddFoodEntry() {
     if (_selectedItems.isEmpty) return;
@@ -464,12 +469,34 @@ class _CarolinaMenuState extends State<CarolinaMenu>
       if (existingSandwichIndex == -1) {
         // Create new sandwich entry
         final sandwichName = 'Custom Sandwich (${deliItems.join(', ')})';
-        final foodEntry = _createFoodEntryFromNutrition(sandwichName);
+        var foodEntry = _createFoodEntryFromNutrition(sandwichName);
+
+        // Double the nutrition values for bread items
+        if (_isBreadItem(currentItem)) {
+          foodEntry = FoodEntry(
+            foodItem: foodEntry.foodItem,
+            calories: foodEntry.calories * 2,
+            protein: foodEntry.protein * 2,
+            carbs: foodEntry.carbs * 2,
+            fat: foodEntry.fat * 2,
+            cholesterol: foodEntry.cholesterol * 2,
+            fiber: foodEntry.fiber * 2,
+            sugar: foodEntry.sugar * 2,
+            calcium: foodEntry.calcium * 2,
+            iron: foodEntry.iron * 2,
+            potassium: foodEntry.potassium * 2,
+            vitaminD: foodEntry.vitaminD * 2,
+            sodium: foodEntry.sodium * 2,
+          );
+        }
+
         foodEntries.add(foodEntry);
       } else {
         // Update existing sandwich entry
         final existingEntry = foodEntries[existingSandwichIndex];
-        foodEntries[existingSandwichIndex] = _updateFoodEntry(existingEntry);
+        final multiplier = _isBreadItem(currentItem) ? 2 : 1;
+        foodEntries[existingSandwichIndex] =
+            _updateFoodEntry(existingEntry, multiplier);
       }
     } else {
       // Handle non-deli items
@@ -509,35 +536,46 @@ class _CarolinaMenuState extends State<CarolinaMenu>
     );
   }
 
-// Helper method to update an existing FoodEntry with additional nutrition values
-  FoodEntry _updateFoodEntry(FoodEntry existing) {
+  // Helper method to update an existing FoodEntry with additional nutrition values
+  FoodEntry _updateFoodEntry(FoodEntry existing, int multiplier) {
     return FoodEntry(
       foodItem: existing.foodItem,
-      calories:
-          existing.calories + (double.tryParse(_findValue('Calories')) ?? 0),
+      calories: existing.calories +
+          (double.tryParse(_findValue('Calories')) ?? 0) * multiplier,
       protein: existing.protein +
-          (double.tryParse(_findValue('Protein').split(' ').first) ?? 0),
+          (double.tryParse(_findValue('Protein').split(' ').first) ?? 0) *
+              multiplier,
       carbs: existing.carbs +
           (double.tryParse(_findValue('Total Carbohydrate').split(' ').first) ??
-              0),
+                  0) *
+              multiplier,
       fat: existing.fat +
-          (double.tryParse(_findValue('Total Fat').split(' ').first) ?? 0),
+          (double.tryParse(_findValue('Total Fat').split(' ').first) ?? 0) *
+              multiplier,
       cholesterol: existing.cholesterol +
-          (double.tryParse(_findValue('Cholesterol').split(' ').first) ?? 0),
+          (double.tryParse(_findValue('Cholesterol').split(' ').first) ?? 0) *
+              multiplier,
       fiber: existing.fiber +
-          (double.tryParse(_findValue('Dietary Fiber').split(' ').first) ?? 0),
+          (double.tryParse(_findValue('Dietary Fiber').split(' ').first) ?? 0) *
+              multiplier,
       sugar: existing.sugar +
-          (double.tryParse(_findValue('Sugars').split(' ').first) ?? 0),
+          (double.tryParse(_findValue('Sugars').split(' ').first) ?? 0) *
+              multiplier,
       calcium: existing.calcium +
-          (double.tryParse(_findValue('Calcium').split(' ').first) ?? 0),
+          (double.tryParse(_findValue('Calcium').split(' ').first) ?? 0) *
+              multiplier,
       iron: existing.iron +
-          (double.tryParse(_findValue('Iron').split(' ').first) ?? 0),
+          (double.tryParse(_findValue('Iron').split(' ').first) ?? 0) *
+              multiplier,
       potassium: existing.potassium +
-          (double.tryParse(_findValue('Potassium').split(' ').first) ?? 0),
+          (double.tryParse(_findValue('Potassium').split(' ').first) ?? 0) *
+              multiplier,
       vitaminD: existing.vitaminD +
-          (double.tryParse(_findValue('Vitamin D').split(' ').first) ?? 0),
+          (double.tryParse(_findValue('Vitamin D').split(' ').first) ?? 0) *
+              multiplier,
       sodium: existing.sodium +
-          (double.tryParse(_findValue('Sodium').split(' ').first) ?? 0),
+          (double.tryParse(_findValue('Sodium').split(' ').first) ?? 0) *
+              multiplier,
     );
   }
 
