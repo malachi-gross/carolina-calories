@@ -220,11 +220,12 @@ class _ManualEntryState extends State<ManualEntry> {
       padding: const EdgeInsets.symmetric(vertical: 8.0),
       child: TextFormField(
         controller: controller,
-        keyboardType:
-            label == 'Food Item' ? TextInputType.text : TextInputType.number,
+        keyboardType: label == 'Food Item'
+            ? TextInputType.text
+            : const TextInputType.numberWithOptions(decimal: true),
         inputFormatters: label == 'Food Item'
             ? null
-            : [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*'))],
+            : [FilteringTextInputFormatter.allow(RegExp(r'^\d+(\.\d*)?'))],
         style: const TextStyle(fontSize: 16),
         decoration: InputDecoration(
           labelText: label,
@@ -276,9 +277,9 @@ class _ManualEntryState extends State<ManualEntry> {
 
     return TextFormField(
       controller: _controllers[fieldName]!,
-      keyboardType: TextInputType.number,
-      inputFormatters: [
-        FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      inputFormatters: <TextInputFormatter>[
+        FilteringTextInputFormatter.allow(RegExp(r'^\d+(\.\d*)?')),
       ],
       style: const TextStyle(fontSize: 16),
       decoration: InputDecoration(
