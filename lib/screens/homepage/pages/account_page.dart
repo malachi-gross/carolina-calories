@@ -51,6 +51,10 @@ class _AccountPageState extends State<AccountPage> {
   late TextEditingController _vitaminDController;
   late TextEditingController _sodiumController;
 
+  late TextEditingController _targetWeightController;
+  late TextEditingController _targetWeeksController;
+  bool _showWeightTargetFields = false;
+
   String _gender = 'Male';
   String _activityLevel = 'Sedentary';
   String _goal = 'Maintain Weight';
@@ -75,6 +79,8 @@ class _AccountPageState extends State<AccountPage> {
     _potassiumController = TextEditingController();
     _vitaminDController = TextEditingController();
     _sodiumController = TextEditingController();
+    _targetWeightController = TextEditingController();
+    _targetWeeksController = TextEditingController();
     _loadUserData();
   }
 
@@ -94,6 +100,8 @@ class _AccountPageState extends State<AccountPage> {
     _potassiumController.dispose();
     _vitaminDController.dispose();
     _sodiumController.dispose();
+    _targetWeightController.dispose();
+    _targetWeeksController.dispose();
     super.dispose();
   }
 
@@ -107,6 +115,7 @@ class _AccountPageState extends State<AccountPage> {
       final userData = userDoc.data();
       if (userData != null) {
         final nutritionTargets = userData['nutritionTargets'] ?? {};
+        final weightGoal = userData['weightGoal'] ?? {};
 
         setState(() {
           _nameController.text = userData['name'] ?? '';
@@ -134,6 +143,12 @@ class _AccountPageState extends State<AccountPage> {
               nutritionTargets['vitaminD']?.toString() ?? '';
           _sodiumController.text = nutritionTargets['sodium']?.toString() ?? '';
 
+          _showWeightTargetFields = _goal != 'Maintain Weight';
+          _targetWeightController.text =
+              weightGoal['targetWeight']?.toString() ?? '';
+          _targetWeeksController.text =
+              weightGoal['targetWeeks']?.toString() ?? '';
+
           _isLoading = false;
         });
       }
@@ -148,6 +163,9 @@ class _AccountPageState extends State<AccountPage> {
 
       try {
         Map<String, dynamic> nutritionTargets;
+        double weight = double.parse(_weightController.text);
+        double height = double.parse(_heightController.text);
+        int age = int.parse(_ageController.text);
 
         if (_manualGoals) {
           // Use manually entered values in flattened structure
@@ -168,10 +186,6 @@ class _AccountPageState extends State<AccountPage> {
         } else {
           // Calculate targets automatically
           double bmr;
-          double weight = double.parse(_weightController.text);
-          double height = double.parse(_heightController.text);
-          int age = int.parse(_ageController.text);
-
           if (_gender == 'Male') {
             bmr = 66.47 + (6.24 * weight) + (12.7 * height) - (6.75 * age);
           } else {
@@ -200,17 +214,41 @@ class _AccountPageState extends State<AccountPage> {
           }
 
           double maintenanceCalories = bmr * activityMultiplier;
-          double targetCalories;
+          double targetCalories = maintenanceCalories;
 
-          switch (_goal) {
-            case 'Lose Weight':
-              targetCalories = maintenanceCalories - 500;
-              break;
-            case 'Gain Weight':
-              targetCalories = maintenanceCalories + 500;
-              break;
-            default:
-              targetCalories = maintenanceCalories;
+          // Calculate target calories based on weight goals
+          if (_showWeightTargetFields &&
+              _targetWeightController.text.isNotEmpty &&
+              _targetWeeksController.text.isNotEmpty) {
+            double targetWeight = double.parse(_targetWeightController.text);
+            int targetWeeks = int.parse(_targetWeeksController.text);
+
+            // Calculate required weekly weight change
+            double totalWeightChange = targetWeight - weight;
+            double weeklyWeightChange = totalWeightChange / targetWeeks;
+
+            // Each pound of weight change requires approximately 3500 calories
+            double dailyCalorieAdjustment = (weeklyWeightChange * 3500) / 7;
+
+            // Adjust target calories based on weight goal
+            targetCalories = maintenanceCalories + dailyCalorieAdjustment;
+
+            // Ensure minimum safe calories (1200 for women, 1500 for men)
+            double minSafeCalories = _gender == 'Male' ? 1500 : 1200;
+            targetCalories =
+                targetCalories.clamp(minSafeCalories, double.infinity);
+          } else {
+            // Default adjustments if no specific target is set
+            switch (_goal) {
+              case 'Lose Weight':
+                targetCalories = maintenanceCalories - 500;
+                break;
+              case 'Gain Weight':
+                targetCalories = maintenanceCalories + 500;
+                break;
+              default:
+                targetCalories = maintenanceCalories;
+            }
           }
 
           // Calculate all targets in a flattened structure
@@ -250,7 +288,20 @@ class _AccountPageState extends State<AccountPage> {
           };
         }
 
-        // Save to Firestore with flattened structure
+        Map<String, dynamic> weightGoalData = {};
+        if (_showWeightTargetFields &&
+            _targetWeightController.text.isNotEmpty &&
+            _targetWeeksController.text.isNotEmpty) {
+          weightGoalData = {
+            'startWeight': weight,
+            'targetWeight': double.parse(_targetWeightController.text),
+            'targetWeeks': int.parse(_targetWeeksController.text),
+            'startDate': FieldValue.serverTimestamp(),
+            'weeklyWeightLogs': [],
+          };
+        }
+
+        // Save to Firestore
         await _firestore
             .collection('users')
             .doc(_auth.currentUser!.uid)
@@ -263,6 +314,7 @@ class _AccountPageState extends State<AccountPage> {
           'activityLevel': _activityLevel,
           'goal': _goal,
           'nutritionTargets': nutritionTargets,
+          'weightGoal': weightGoalData,
           'updatedAt': FieldValue.serverTimestamp(),
         });
 
@@ -841,10 +893,58 @@ class _AccountPageState extends State<AccountPage> {
             onChanged: (value) {
               setState(() {
                 _goal = value!;
+                _showWeightTargetFields = value != 'Maintain Weight';
+                if (!_showWeightTargetFields) {
+                  _targetWeightController.clear();
+                  _targetWeeksController.clear();
+                }
                 _updateCalculatedGoals();
               });
             },
           ),
+          if (_showWeightTargetFields) ...[
+            const SizedBox(height: 16),
+            _buildTextField(
+              controller: _targetWeightController,
+              label: 'Target Weight (Optional)',
+              icon: Icons.monitor_weight_outlined,
+              suffix: 'lbs',
+              keyboardType: TextInputType.number,
+              validator: (value) {
+                if (value?.isEmpty ?? true) return null; // Optional field
+                final targetWeight = double.tryParse(value!);
+                final currentWeight = double.tryParse(_weightController.text);
+                if (targetWeight == null ||
+                    targetWeight < 50 ||
+                    targetWeight > 500) {
+                  return 'Invalid weight';
+                }
+                if (_goal == 'Lose Weight' && targetWeight >= currentWeight!) {
+                  return 'Target weight must be less than current weight';
+                }
+                if (_goal == 'Gain Weight' && targetWeight <= currentWeight!) {
+                  return 'Target weight must be greater than current weight';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 16),
+            _buildTextField(
+              controller: _targetWeeksController,
+              label: 'Target Timeframe (Optional)',
+              icon: Icons.calendar_today_outlined,
+              suffix: 'weeks',
+              keyboardType: TextInputType.number,
+              validator: (value) {
+                if (value?.isEmpty ?? true) return null; // Optional field
+                final weeks = int.tryParse(value!);
+                if (weeks == null || weeks < 1 || weeks > 52) {
+                  return 'Please enter 1-52 weeks';
+                }
+                return null;
+              },
+            ),
+          ],
           const SizedBox(height: 16),
           SwitchListTile(
             title: const Text(

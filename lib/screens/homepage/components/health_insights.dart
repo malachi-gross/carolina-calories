@@ -483,12 +483,18 @@ class HealthInsights extends StatelessWidget {
     final weeklyCals =
         weeklyLogs.map((log) => log.totalCalories).reduce((a, b) => a + b);
 
+    final today = weeklyLogs[0];
+    final totalCals = today.totalCalories;
+
+    if (weeklyCals == 0) {
+      return "Today - N/A\n"
+          "Weekly - N/A\n";
+    }
+
     final weeklyProteinPct = (weeklyProtein * 4 / weeklyCals * 100).round();
     final weeklyCarbsPct = (weeklyCarbs * 4 / weeklyCals * 100).round();
     final weeklyFatPct = (weeklyFat * 9 / weeklyCals * 100).round();
 
-    final today = weeklyLogs[0];
-    final totalCals = today.totalCalories;
     if (totalCals == 0) {
       return "Today - N/A\n"
           "Weekly - P: $weeklyProteinPct% • C: $weeklyCarbsPct% • F: $weeklyFatPct%";

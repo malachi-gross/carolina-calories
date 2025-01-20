@@ -23,9 +23,13 @@ class _ProfileSetupState extends State<ProfileSetup> {
   final TextEditingController _ageController = TextEditingController();
   final TextEditingController _weightController = TextEditingController();
   final TextEditingController _heightController = TextEditingController();
+  final TextEditingController _targetWeightController = TextEditingController();
+  final TextEditingController _targetWeeksController = TextEditingController();
+
   String _gender = 'Male';
   String _activityLevel = 'Sedentary';
   String _goal = 'Maintain Weight';
+  bool _showWeightTargetFields = false;
 
   final List<String> _activityLevels = [
     'Sedentary',
@@ -43,6 +47,17 @@ class _ProfileSetupState extends State<ProfileSetup> {
 
   bool _isLoading = false;
   int _currentStep = 0;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _ageController.dispose();
+    _weightController.dispose();
+    _heightController.dispose();
+    _targetWeightController.dispose();
+    _targetWeeksController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -238,7 +253,7 @@ class _ProfileSetupState extends State<ProfileSetup> {
               const SizedBox(height: 24),
               _buildTextField(
                 controller: _weightController,
-                label: 'Weight',
+                label: 'Current Weight',
                 icon: Icons.monitor_weight_outlined,
                 suffix: 'lbs',
                 keyboardType: TextInputType.number,
@@ -308,8 +323,63 @@ class _ProfileSetupState extends State<ProfileSetup> {
                 label: 'Goal',
                 icon: Icons.track_changes_outlined,
                 items: _goals,
-                onChanged: (value) => setState(() => _goal = value!),
+                onChanged: (value) {
+                  setState(() {
+                    _goal = value!;
+                    _showWeightTargetFields = value != 'Maintain Weight';
+                    if (!_showWeightTargetFields) {
+                      _targetWeightController.clear();
+                      _targetWeeksController.clear();
+                    }
+                  });
+                },
               ),
+              if (_showWeightTargetFields) ...[
+                const SizedBox(height: 16),
+                _buildTextField(
+                  controller: _targetWeightController,
+                  label: 'Target Weight (Optional)',
+                  icon: Icons.monitor_weight_outlined,
+                  suffix: 'lbs',
+                  keyboardType: TextInputType.number,
+                  validator: (value) {
+                    if (value?.isEmpty ?? true) return 'Required';
+                    final targetWeight = double.tryParse(value!);
+                    final currentWeight =
+                        double.tryParse(_weightController.text);
+                    if (targetWeight == null ||
+                        targetWeight < 50 ||
+                        targetWeight > 500) {
+                      return 'Invalid weight';
+                    }
+                    if (_goal == 'Lose Weight' &&
+                        targetWeight >= currentWeight!) {
+                      return 'Target weight must be less than current weight';
+                    }
+                    if (_goal == 'Gain Weight' &&
+                        targetWeight <= currentWeight!) {
+                      return 'Target weight must be greater than current weight';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+                _buildTextField(
+                  controller: _targetWeeksController,
+                  label: 'Target Timeframe (Optional)',
+                  icon: Icons.calendar_today_outlined,
+                  suffix: 'weeks',
+                  keyboardType: TextInputType.number,
+                  validator: (value) {
+                    if (value?.isEmpty ?? true) return 'Required';
+                    final weeks = int.tryParse(value!);
+                    if (weeks == null || weeks < 1 || weeks > 52) {
+                      return 'Please enter 1-52 weeks';
+                    }
+                    return null;
+                  },
+                ),
+              ],
             ],
           ),
         ),
@@ -458,6 +528,7 @@ class _ProfileSetupState extends State<ProfileSetup> {
         double age = double.parse(_ageController.text);
         double weight = double.parse(_weightController.text);
         double height = double.parse(_heightController.text);
+
         if (_gender == 'Male') {
           bmr = 66.47 + (6.24 * weight) + (12.7 * height) - (6.75 * age);
         } else {
@@ -488,25 +559,59 @@ class _ProfileSetupState extends State<ProfileSetup> {
 
         double maintenanceCalories = bmr * activityMultiplier;
 
-        // Adjust calories based on goal
-        double targetCalories;
-        switch (_goal) {
-          case 'Lose Weight':
-            targetCalories = maintenanceCalories - 500;
-            break;
-          case 'Gain Weight':
-            targetCalories = maintenanceCalories + 500;
-            break;
-          default:
-            targetCalories = maintenanceCalories;
+        // Calculate target calories based on weight goals
+        double targetCalories = maintenanceCalories;
+
+        if (_showWeightTargetFields) {
+          double targetWeight = double.parse(_targetWeightController.text);
+          int targetWeeks = int.parse(_targetWeeksController.text);
+
+          // Calculate required weekly weight change
+          double totalWeightChange = targetWeight - weight;
+          double weeklyWeightChange = totalWeightChange / targetWeeks;
+
+          // Each pound of weight change requires approximately 3500 calories
+          double dailyCalorieAdjustment = (weeklyWeightChange * 3500) / 7;
+
+          // Adjust target calories based on weight goal
+          targetCalories = maintenanceCalories + dailyCalorieAdjustment;
+
+          // Ensure minimum safe calories (1200 for women, 1500 for men)
+          double minSafeCalories = _gender == 'Male' ? 1500 : 1200;
+          targetCalories =
+              targetCalories.clamp(minSafeCalories, double.infinity);
+        } else {
+          // Default adjustments if no specific target is set
+          switch (_goal) {
+            case 'Lose Weight':
+              targetCalories = maintenanceCalories - 500;
+              break;
+            case 'Gain Weight':
+              targetCalories = maintenanceCalories + 500;
+              break;
+            default:
+              targetCalories = maintenanceCalories;
+          }
         }
 
-        // Calculate all nutrition targets
+        // Calculate nutrition targets
         Map<String, dynamic> nutritionTargets = _calculateNutritionTargets(
           targetCalories: targetCalories,
           weight: weight,
           age: age,
         );
+
+        // Prepare weight goal data
+        Map<String, dynamic> weightGoalData = {};
+        if (_showWeightTargetFields) {
+          weightGoalData = {
+            'startWeight': weight,
+            'targetWeight': double.parse(_targetWeightController.text),
+            'targetWeeks': int.parse(_targetWeeksController.text),
+            'startDate': FieldValue.serverTimestamp(),
+            'weeklyWeightLogs': [],
+          };
+        }
 
         // Save to Firestore
         await _firestore.collection('users').doc(_auth.currentUser!.uid).set({
@@ -518,6 +623,7 @@ class _ProfileSetupState extends State<ProfileSetup> {
           'activityLevel': _activityLevel,
           'goal': _goal,
           'nutritionTargets': nutritionTargets,
+          'weightGoal': weightGoalData,
           'setupComplete': true,
           'createdAt': FieldValue.serverTimestamp(),
           'accountSetup': true,
@@ -527,7 +633,8 @@ class _ProfileSetupState extends State<ProfileSetup> {
         if (!mounted) return;
         context.go('/homepage');
       } catch (e) {
-        showErrorMessage('', context);
+        showErrorMessage(
+            'Error setting up profile. Please try again.', context);
       } finally {
         if (mounted) {
           setState(() => _isLoading = false);
@@ -562,16 +669,7 @@ class _ProfileSetupState extends State<ProfileSetup> {
       fiberGoal = 21.0;
     }
 
-    // Calculate calcium based on age
-    double calciumGoal = age <= 50 ? 1000 : 1200;
-
-    // Calculate iron based on gender and age
-    double ironGoal = (_gender == 'Female' && age <= 50) ? 18 : 8;
-
-    // Calculate vitamin D based on age
-    double vitaminDGoal = age <= 70 ? 15 : 20;
-
-    // Return flattened nutrition targets
+    // Return nutrition targets
     return {
       'calories': targetCalories.round(),
       'protein': proteinGoal.round(),
@@ -580,10 +678,10 @@ class _ProfileSetupState extends State<ProfileSetup> {
       'cholesterol': 300,
       'fiber': fiberGoal.round(),
       'sugar': (carbGoal * 0.1).round(),
-      'calcium': calciumGoal.round(),
-      'iron': ironGoal.round(),
+      'calcium': age <= 50 ? 1000 : 1200,
+      'iron': (_gender == 'Female' && age <= 50) ? 18 : 8,
       'potassium': 3500,
-      'vitaminD': vitaminDGoal.round(),
+      'vitaminD': age <= 70 ? 15 : 20,
       'sodium': 2300,
     };
   }
