@@ -296,7 +296,7 @@ class _RegisterState extends State<Register> {
                           ),
                           _FeatureIcon(
                             icon: Icons.calendar_month,
-                            label: 'Food Logger',
+                            label: 'Meal Planner',
                           ),
                         ],
                       ),
