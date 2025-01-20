@@ -36,6 +36,7 @@ class _HomepageState extends State<Homepage> {
   final List<DailyLog> _weeklyLogs = [];
   final List<DailyLog> _monthlyLogs = [];
   bool _isLoading = true;
+  bool _isLoadingMonthly = true;
   bool _isWeightGain = false;
   StreamSubscription<DocumentSnapshot>? _todayLogSubscription;
   StreamSubscription<DocumentSnapshot>? _userSubscription;
@@ -50,6 +51,110 @@ class _HomepageState extends State<Homepage> {
         _handleNavigationArgs(widget.navigationArgs!);
       });
     }
+  }
+
+  Future<void> _loadUserData() async {
+    try {
+      // Load weekly logs first
+      await _loadWeeklyLogs();
+
+      // Then load monthly logs in the background
+      _loadMonthlyLogs();
+
+      // Set up real-time listener for user data
+      _userSubscription = _firestore
+          .collection('users')
+          .doc(_auth.currentUser!.uid)
+          .snapshots()
+          .listen((snapshot) {
+        setState(() {
+          _nutritionTargets = snapshot.data()?['nutritionTargets'];
+          _isWeightGain = snapshot.data()?['goal'] == 'Gain Weight';
+        });
+      });
+    } catch (e) {
+      setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _loadWeeklyLogs() async {
+    final now = DateTime.now();
+
+    // Load the last 6 days
+    for (int i = 1; i < 7; i++) {
+      final date = now.subtract(Duration(days: i));
+      final dateStr = DateFormat('yyyy-MM-dd').format(date);
+
+      final logDoc = await _firestore
+          .collection('users')
+          .doc(_auth.currentUser!.uid)
+          .collection('logs')
+          .doc(dateStr)
+          .get();
+
+      if (logDoc.exists) {
+        _weeklyLogs.add(DailyLog.fromJson(logDoc.data()!));
+      } else {
+        _weeklyLogs.add(DailyLog());
+      }
+    }
+
+    // Set up real-time listener for today's log
+    final today = DateFormat('yyyy-MM-dd').format(now);
+    _todayLogSubscription = _firestore
+        .collection('users')
+        .doc(_auth.currentUser!.uid)
+        .collection('logs')
+        .doc(today)
+        .snapshots()
+        .listen((snapshot) {
+      setState(() {
+        if (_weeklyLogs.length == 6) {
+          _weeklyLogs.insert(
+              0,
+              snapshot.exists
+                  ? DailyLog.fromJson(snapshot.data()!)
+                  : DailyLog());
+        } else if (_weeklyLogs.isNotEmpty) {
+          _weeklyLogs[0] = snapshot.exists
+              ? DailyLog.fromJson(snapshot.data()!)
+              : DailyLog();
+        } else {
+          _weeklyLogs.add(snapshot.exists
+              ? DailyLog.fromJson(snapshot.data()!)
+              : DailyLog());
+        }
+        _isLoading = false;
+      });
+    });
+  }
+
+  Future<void> _loadMonthlyLogs() async {
+    final now = DateTime.now();
+
+    for (int i = 7; i < 30; i++) {
+      final date = now.subtract(Duration(days: i));
+      final dateStr = DateFormat('yyyy-MM-dd').format(date);
+
+      final logDoc = await _firestore
+          .collection('users')
+          .doc(_auth.currentUser!.uid)
+          .collection('logs')
+          .doc(dateStr)
+          .get();
+
+      if (logDoc.exists) {
+        _monthlyLogs.add(DailyLog.fromJson(logDoc.data()!));
+      } else {
+        _monthlyLogs.add(DailyLog());
+      }
+    }
+
+    _monthlyLogs.insertAll(0, _weeklyLogs);
+
+    setState(() {
+      _isLoadingMonthly = false;
+    });
   }
 
   Future<void> _handleNavigationArgs(Map<String, dynamic> args) async {
@@ -130,91 +235,6 @@ class _HomepageState extends State<Homepage> {
       context.pushReplacement('/carolina-menu', extra: menuParams);
     } else if (menuParams.containsKey('menuModel')) {
       context.pushReplacement('/external-menu', extra: menuParams);
-    }
-  }
-
-  Future<void> _loadUserData() async {
-    try {
-      // Load historical logs (last 6 days)
-      final now = DateTime.now();
-      for (int i = 1; i < 7; i++) {
-        final date = now.subtract(Duration(days: i));
-        final dateStr = DateFormat('yyyy-MM-dd').format(date);
-
-        final logDoc = await _firestore
-            .collection('users')
-            .doc(_auth.currentUser!.uid)
-            .collection('logs')
-            .doc(dateStr)
-            .get();
-
-        if (logDoc.exists) {
-          _weeklyLogs.add(DailyLog.fromJson(logDoc.data()!));
-        } else {
-          _weeklyLogs.add(DailyLog());
-        }
-      }
-
-      for (int i = 1; i < 30; i++) {
-        final date = now.subtract(Duration(days: i));
-        final dateStr = DateFormat('yyyy-MM-dd').format(date);
-
-        final logDoc = await _firestore
-            .collection('users')
-            .doc(_auth.currentUser!.uid)
-            .collection('logs')
-            .doc(dateStr)
-            .get();
-
-        if (logDoc.exists) {
-          _monthlyLogs.add(DailyLog.fromJson(logDoc.data()!));
-        } else {
-          _monthlyLogs.add(DailyLog());
-        }
-      }
-
-      // Set up real-time listener for today's log
-      final today = DateFormat('yyyy-MM-dd').format(now);
-      _todayLogSubscription = _firestore
-          .collection('users')
-          .doc(_auth.currentUser!.uid)
-          .collection('logs')
-          .doc(today)
-          .snapshots()
-          .listen((snapshot) {
-        setState(() {
-          if (_weeklyLogs.length == 6) {
-            _weeklyLogs.insert(
-                0,
-                snapshot.exists
-                    ? DailyLog.fromJson(snapshot.data()!)
-                    : DailyLog());
-          } else if (_weeklyLogs.isNotEmpty) {
-            _weeklyLogs[0] = snapshot.exists
-                ? DailyLog.fromJson(snapshot.data()!)
-                : DailyLog();
-          } else {
-            _weeklyLogs.add(snapshot.exists
-                ? DailyLog.fromJson(snapshot.data()!)
-                : DailyLog());
-          }
-          _isLoading = false;
-        });
-      });
-
-      // Set up real-time listener for user data
-      _userSubscription = _firestore
-          .collection('users')
-          .doc(_auth.currentUser!.uid)
-          .snapshots()
-          .listen((snapshot) {
-        setState(() {
-          _nutritionTargets = snapshot.data()?['nutritionTargets'];
-          _isWeightGain = snapshot.data()?['goal'] == 'Gain Weight';
-        });
-      });
-    } catch (e) {
-      setState(() => _isLoading = false);
     }
   }
 
@@ -304,6 +324,7 @@ class _HomepageState extends State<Homepage> {
                         weeklyLogs: _weeklyLogs,
                         monthlyLogs: _monthlyLogs,
                         nutritionTargets: _nutritionTargets,
+                        isLoadingMonthly: _isLoadingMonthly,
                       ),
                       const SizedBox(height: 24),
                       WeightTracker(

@@ -488,7 +488,7 @@ class HealthInsights extends StatelessWidget {
 
     if (weeklyCals == 0) {
       return "Today - N/A\n"
-          "Weekly - N/A\n";
+          "Weekly - N/A";
     }
 
     final weeklyProteinPct = (weeklyProtein * 4 / weeklyCals * 100).round();

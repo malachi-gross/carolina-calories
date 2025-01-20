@@ -9,12 +9,14 @@ class NutritionTrends extends StatefulWidget {
   final List<DailyLog> weeklyLogs;
   final List<DailyLog> monthlyLogs;
   final Map<String, dynamic>? nutritionTargets;
+  final bool isLoadingMonthly;
 
   const NutritionTrends({
     super.key,
     required this.weeklyLogs,
     required this.monthlyLogs,
     required this.nutritionTargets,
+    required this.isLoadingMonthly,
   });
 
   @override
@@ -323,30 +325,38 @@ class _NutritionTrendsState extends State<NutritionTrends> {
           children: [
             GestureDetector(
               onTap: () {
-                setState(() {
-                  showWeekly = !showWeekly;
-                });
+                if (!widget.isLoadingMonthly) {
+                  setState(() {
+                    showWeekly = !showWeekly;
+                  });
+                }
               },
               child: Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
-                  color: AppTheme.carolinaBlue.withOpacity(0.1),
+                  color: widget.isLoadingMonthly
+                      ? Colors.grey[300]
+                      : AppTheme.carolinaBlue.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.calendar_today,
                       size: 16,
-                      color: AppTheme.carolinaBlue,
+                      color: widget.isLoadingMonthly
+                          ? Colors.grey
+                          : AppTheme.carolinaBlue,
                     ),
                     const SizedBox(width: 4),
                     Text(
                       showWeekly ? 'Weekly' : 'Monthly',
-                      style: const TextStyle(
-                        color: AppTheme.carolinaBlue,
+                      style: TextStyle(
+                        color: widget.isLoadingMonthly
+                            ? Colors.grey
+                            : AppTheme.carolinaBlue,
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
                       ),
