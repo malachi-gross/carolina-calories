@@ -9,7 +9,6 @@ import 'package:intl/intl.dart';
 
 import '../../../config/app_theme.dart';
 
-// Time range option model
 class TimeRangeOption {
   final String label;
   final String value;
@@ -38,7 +37,6 @@ class _WeightTrackerState extends State<WeightTracker> {
   String _selectedTimeRange = '30';
   bool _isLoading = true;
 
-  // Updated time range options to include All Time
   final List<TimeRangeOption> _timeRangeOptions = [
     TimeRangeOption(label: '7D', value: '7'),
     TimeRangeOption(label: '30D', value: '30'),
@@ -117,6 +115,60 @@ class _WeightTrackerState extends State<WeightTracker> {
     }
   }
 
+  Future<void> _deleteWeightEntry(WeightEntry entry) async {
+    try {
+      await _firestore
+          .collection('users')
+          .doc(_auth.currentUser!.uid)
+          .collection('weight_logs')
+          .doc(entry.id)
+          .delete();
+
+      await _loadWeightData();
+
+      if (!mounted) return;
+      showSuccessMessage('weight-entry-deleted', context);
+    } catch (e) {
+      if (!mounted) return;
+      showErrorMessage('delete-failed', context);
+    }
+  }
+
+  Future<void> _showDeleteConfirmation(WeightEntry entry) async {
+    return showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: const Text('Delete Entry?'),
+          content: Text(
+            'Are you sure you want to delete the weight entry for ${DateFormat('MMM d, yyyy').format(entry.date)}?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                _deleteWeightEntry(entry);
+              },
+              child: Text(
+                'Delete',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.error,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   String _getWeightTrend() {
     if (_weightEntries.length < 2) return 'N/A';
 
@@ -129,7 +181,6 @@ class _WeightTrackerState extends State<WeightTracker> {
     return difference > 0 ? 'Trending Up' : 'Trending Down';
   }
 
-  // Updated filtering logic to handle "all" option
   List<WeightEntry> _getFilteredEntries() {
     if (_selectedTimeRange == 'all') {
       return _weightEntries.reversed.toList();
@@ -165,6 +216,162 @@ class _WeightTrackerState extends State<WeightTracker> {
       default:
         return Icons.trending_flat_rounded;
     }
+  }
+
+  Widget _buildWeightList() {
+    final filteredEntries = _getFilteredEntries();
+
+    return ExpansionTile(
+      initiallyExpanded: false,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.zero,
+      ),
+      title: Row(
+        children: [
+          const Icon(Icons.history_rounded),
+          const SizedBox(width: 12),
+          Text(
+            'Weight History',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 8,
+              vertical: 2,
+            ),
+            decoration: BoxDecoration(
+              color: Theme.of(context).primaryColor.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              '${filteredEntries.length} entries',
+              style: TextStyle(
+                color: Theme.of(context).primaryColor,
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
+      ),
+      childrenPadding: EdgeInsets.zero,
+      children: [
+        ListView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: filteredEntries.length,
+          itemBuilder: (context, index) {
+            final entry = filteredEntries[index];
+            return Dismissible(
+              key: Key(entry.id),
+              direction: DismissDirection.endToStart,
+              background: Container(
+                alignment: Alignment.centerRight,
+                padding: const EdgeInsets.only(right: 24),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.error,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.delete_outline_rounded,
+                  color: Colors.white,
+                ),
+              ),
+              confirmDismiss: (direction) async {
+                await _showDeleteConfirmation(entry);
+                return false;
+              },
+              child: Card(
+                margin: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: BorderSide(
+                    color: Theme.of(context).dividerColor.withOpacity(0.5),
+                  ),
+                ),
+                child: ListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  title: Row(
+                    children: [
+                      Text(
+                        '${entry.weight.toStringAsFixed(1)} lbs',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      if (index > 0) ...[
+                        const SizedBox(width: 8),
+                        _buildWeightDifference(
+                            entry, filteredEntries[index - 1]),
+                      ],
+                    ],
+                  ),
+                  subtitle: Text(
+                    DateFormat('MMMM d, yyyy').format(entry.date),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.outline,
+                    ),
+                  ),
+                  trailing: Icon(
+                    Icons.chevron_left_rounded,
+                    color: Theme.of(context).colorScheme.outline,
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildWeightDifference(WeightEntry current, WeightEntry previous) {
+    final difference = current.weight - previous.weight;
+    final isPositive = difference > 0;
+    final color = widget.isWeightGain
+        ? (isPositive ? Colors.green : Colors.red)
+        : (isPositive ? Colors.red : Colors.green);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 8,
+        vertical: 4,
+      ),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            isPositive
+                ? Icons.arrow_upward_rounded
+                : Icons.arrow_downward_rounded,
+            size: 16,
+            color: color,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            '${difference.abs().toStringAsFixed(1)} lbs',
+            style: TextStyle(
+              color: color,
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -297,7 +504,7 @@ class _WeightTrackerState extends State<WeightTracker> {
                     Expanded(
                       child: TextField(
                         controller: _weightController,
-                        autofocus: false, // Add this line
+                        autofocus: false,
                         onTapOutside: (_) =>
                             FocusManager.instance.primaryFocus?.unfocus(),
                         keyboardType: const TextInputType.numberWithOptions(
@@ -523,6 +730,11 @@ class _WeightTrackerState extends State<WeightTracker> {
                         ),
                       ),
           ),
+
+          // Weight Entries List
+          if (filteredEntries.isNotEmpty) _buildWeightList(),
+
+          const SizedBox(height: 16),
         ],
       ),
     );

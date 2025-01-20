@@ -573,7 +573,7 @@ class _CarolinaMenuState extends State<CarolinaMenu>
           // Find the menu item
           const menuItems = Array.from(document.querySelectorAll("li.menu-item-li a"));
           const foundItem = menuItems.find(item => 
-            item.textContent.trim().includes("${escapedItem}")
+            item.textContent.trim().includes("$escapedItem")
           );
           
           if (!foundItem) {

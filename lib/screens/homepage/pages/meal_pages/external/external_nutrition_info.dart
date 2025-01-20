@@ -446,7 +446,7 @@ class _ExternalNutritionInfoState extends State<ExternalNutritionInfo> {
           children: [
             const Text(
               'Vitamins & Minerals',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
                 color: AppTheme.navyBlue,
