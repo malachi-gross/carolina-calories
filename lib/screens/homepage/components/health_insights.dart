@@ -208,7 +208,7 @@ class HealthInsights extends StatelessWidget {
           crossAxisSpacing: 16,
           mainAxisSpacing: crossAxisCount == 1 ? 12 : 16,
         ),
-        itemCount: 6,
+        itemCount: 5,
         itemBuilder: (context, index) {
           final insights = [
             (
@@ -224,18 +224,6 @@ class HealthInsights extends StatelessWidget {
               Colors.orange
             ),
             (
-              'Nutrient Balance',
-              _analyzeNutrientBalance(),
-              Icons.balance,
-              Colors.green
-            ),
-            (
-              'Consistency',
-              _analyzeConsistency(),
-              Icons.calendar_today,
-              Colors.purple
-            ),
-            (
               'Macro Balance',
               _analyzeMacroBalance(),
               Icons.pie_chart,
@@ -246,6 +234,12 @@ class HealthInsights extends StatelessWidget {
               _analyzeGoalProgress(),
               Icons.track_changes,
               Colors.indigo
+            ),
+            (
+              'Consistency',
+              _analyzeConsistency(),
+              Icons.calendar_today,
+              Colors.purple
             ),
           ];
 
@@ -415,46 +409,6 @@ class HealthInsights extends StatelessWidget {
       return "🎯 ${avgProtein}g/day ($percentOfGoal% of ${target}g goal)";
     } else {
       return "🥩 ${avgProtein}g/day (need ${target - avgProtein}g more)";
-    }
-  }
-
-  String _analyzeNutrientBalance() {
-    if (weeklyLogs.isEmpty) return "No recent nutrient data";
-
-    final today = weeklyLogs[0];
-    final targets = nutritionTargets;
-    if (targets == null) return "Nutrient targets not set";
-
-    // Focus on most critical nutrients
-    Map<String, (double value, double target, String emoji)> nutrients = {
-      'Protein': (today.totalProtein, targets['protein'].toDouble(), '💪'),
-      'Fiber': (today.totalFiber, targets['fiber'].toDouble(), '🌾'),
-      'Iron': (today.totalIron, targets['iron'].toDouble(), '🔴'),
-      'Calcium': (today.totalCalcium, targets['calcium'].toDouble(), '🦴'),
-      'Potassium': (
-        today.totalPotassium,
-        targets['potassium'].toDouble(),
-        '🍌'
-      ),
-    };
-
-    List<String> insights = [];
-
-    nutrients.forEach((nutrient, details) {
-      final (value, target, emoji) = details;
-      final progress = value / target;
-
-      if (progress < 0.7) {
-        insights.add('$emoji $nutrient (${(progress * 100).round()}%)');
-      }
-    });
-
-    if (insights.isEmpty) {
-      return "🌟 Great balance! Key nutrients on track";
-    } else if (insights.length == 5) {
-      return "Need more: Protein • Fiber • Iron • Calcium • Potassium";
-    } else {
-      return "Need more: ${insights.join(' • ')}";
     }
   }
 
