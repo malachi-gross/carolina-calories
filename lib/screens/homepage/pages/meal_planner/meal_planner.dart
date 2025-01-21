@@ -1,3 +1,4 @@
+import 'package:carolina_calories/screens/homepage/pages/meal_planner/daily_summary.dart';
 import 'package:flutter/material.dart';
 import 'package:carolina_calories/models/food_entry.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -286,7 +287,11 @@ class _MealPlannerState extends State<MealPlanner> {
                           return ListView(
                             padding: const EdgeInsets.fromLTRB(16, 0, 16, 90),
                             children: [
-                              _buildDailyNutritionSummary(dateStr),
+                              DailySummary(
+                                nutritionTargets: widget.nutritionTargets!,
+                                dateStr: dateStr,
+                                weeklyPlan: _weeklyPlan,
+                              ),
                               ...mealsForDay.map((mealTime) {
                                 final meals =
                                     _weeklyPlan[dateStr]?[mealTime] ?? [];
@@ -423,158 +428,6 @@ class _MealPlannerState extends State<MealPlanner> {
           );
         },
       ),
-    );
-  }
-
-  Map<String, double> _calculateDailyTotals(String dateStr) {
-    double totalCalories = 0;
-    double totalProtein = 0;
-    double totalCarbs = 0;
-    double totalFat = 0;
-
-    _weeklyPlan[dateStr]?.forEach((mealTime, meals) {
-      for (var meal in meals) {
-        totalCalories += meal.calories;
-        totalProtein += meal.protein;
-        totalCarbs += meal.carbs;
-        totalFat += meal.fat;
-      }
-    });
-
-    return {
-      'calories': totalCalories,
-      'protein': totalProtein,
-      'carbs': totalCarbs,
-      'fat': totalFat,
-    };
-  }
-
-  Widget _buildDailyNutritionSummary(String dateStr) {
-    final totals = _calculateDailyTotals(dateStr);
-    final targets = widget.nutritionTargets!;
-
-    return Card(
-      margin: const EdgeInsets.only(bottom: 16),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  "Daily Summary",
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                Text(
-                  "${totals['calories']?.round()} / ${targets['calories']} kcal",
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: Theme.of(context).primaryColor,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            _buildNutrientProgressBar(
-              "Protein",
-              totals['protein']!.toDouble(),
-              targets['protein']!.toDouble(),
-              AppTheme.protein,
-              "g",
-            ),
-            const SizedBox(height: 12),
-            _buildNutrientProgressBar(
-              "Carbs",
-              totals['carbs']!.toDouble(),
-              targets['carbs']!.toDouble(),
-              AppTheme.carbs,
-              "g",
-            ),
-            const SizedBox(height: 12),
-            _buildNutrientProgressBar(
-              "Fat",
-              totals['fat']!.toDouble(),
-              targets['fat']!.toDouble(),
-              AppTheme.fats,
-              "g",
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildNutrientProgressBar(
-    String label,
-    double current,
-    double target,
-    Color color,
-    String unit,
-  ) {
-    final percentage = (current / target).clamp(0.0, 1.0);
-    final remaining = (target - current).round();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              label,
-              style: const TextStyle(
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            Text(
-              "${current.round()}/$target$unit",
-              style: TextStyle(
-                color: color,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        Stack(
-          children: [
-            Container(
-              height: 8,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade100,
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-            FractionallySizedBox(
-              widthFactor: percentage,
-              child: Container(
-                height: 8,
-                decoration: BoxDecoration(
-                  color: color.withOpacity(0.7),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
-            ),
-          ],
-        ),
-        if (remaining > 0)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              "$remaining$unit remaining",
-              style: TextStyle(
-                fontSize: 12,
-                color: Colors.grey.shade600,
-              ),
-            ),
-          ),
-      ],
     );
   }
 
