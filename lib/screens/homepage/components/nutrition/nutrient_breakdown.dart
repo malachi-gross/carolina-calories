@@ -21,13 +21,31 @@ class NutrientBreakdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Calculate total across all entries
     final total = entries.fold<double>(
       0,
       (sum, entry) => sum + getNutrientAmount(entry),
     );
 
-    final sortedEntries = [...entries]
-      ..sort((a, b) => getNutrientAmount(b).compareTo(getNutrientAmount(a)));
+    // Combine duplicate entries and calculate their totals and counts
+    final Map<String, ({double amount, int count})> aggregatedEntries = {};
+    for (final entry in entries) {
+      final amount = getNutrientAmount(entry);
+      if (amount <= 0) continue;
+
+      aggregatedEntries.update(
+        entry.foodItem,
+        (value) => (
+          amount: value.amount + amount,
+          count: value.count + 1,
+        ),
+        ifAbsent: () => (amount: amount, count: 1),
+      );
+    }
+
+    // Convert to list and sort by amount
+    final sortedAggregatedEntries = aggregatedEntries.entries.toList()
+      ..sort((a, b) => b.value.amount.compareTo(a.value.amount));
 
     return Dialog(
       shape: RoundedRectangleBorder(
@@ -84,7 +102,7 @@ class NutrientBreakdown extends StatelessWidget {
             ),
             const SizedBox(height: 24),
 
-            // List of entries with Scrollbar
+            // List of aggregated entries with Scrollbar
             Flexible(
               child: Scrollbar(
                 thickness: 4,
@@ -93,15 +111,15 @@ class NutrientBreakdown extends StatelessWidget {
                 child: ListView.separated(
                   padding: const EdgeInsets.only(right: 16),
                   shrinkWrap: true,
-                  itemCount: sortedEntries.length,
+                  itemCount: sortedAggregatedEntries.length,
                   separatorBuilder: (context, index) =>
                       const SizedBox(height: 16),
                   itemBuilder: (context, index) {
-                    final entry = sortedEntries[index];
-                    final amount = getNutrientAmount(entry);
+                    final entry = sortedAggregatedEntries[index];
+                    final foodName = entry.key;
+                    final amount = entry.value.amount;
+                    final count = entry.value.count;
                     final percentage = ((amount / target) * 100).round();
-
-                    if (amount <= 0) return const SizedBox.shrink();
 
                     return Container(
                       decoration: BoxDecoration(
@@ -116,14 +134,42 @@ class NutrientBreakdown extends StatelessWidget {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Expanded(
-                                child: Text(
-                                  entry.foodItem,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 16,
-                                  ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        foodName,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 16,
+                                        ),
+                                      ),
+                                    ),
+                                    if (count > 1)
+                                      Container(
+                                        margin: const EdgeInsets.only(left: 8),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: Colors.grey.shade200,
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                        ),
+                                        child: Text(
+                                          '×$count',
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            color: Colors.grey.shade700,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
                                 ),
                               ),
+                              const SizedBox(width: 8),
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 10,
