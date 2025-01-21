@@ -598,10 +598,8 @@ class _NutritionTrendsState extends State<NutritionTrends> {
     final avgValue = values.reduce((a, b) => a + b) / values.length;
     final maxValue = values.reduce((a, b) => a > b ? a : b);
     final recommendedValue = recommendedValues[selectedMetric] ?? 0.0;
-    final unit = showAsPercentage
-        ? '%'
-        : metricLabels[selectedMetric]?.replaceAll(RegExp(r'.*\(|\)'), '') ??
-            '';
+    final unit =
+        metricLabels[selectedMetric]?.replaceAll(RegExp(r'.*\(|\)'), '') ?? '';
     final progressPercentage =
         ((avgValue / (showAsPercentage ? 100 : recommendedValue)) * 100)
             .round();
@@ -620,45 +618,54 @@ class _NutritionTrendsState extends State<NutritionTrends> {
         const SizedBox(height: 16),
         Column(
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: _buildStatCard(
-                    icon: Icons.analytics_outlined,
-                    label: 'Average Daily',
-                    value: avgValue.round().toString(),
-                    unit: unit,
+            IntrinsicHeight(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _buildStatCard(
+                      icon: Icons.analytics_outlined,
+                      label: 'Average Daily',
+                      value: avgValue.round().toString(),
+                      unit: unit,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _buildStatCard(
-                    icon: Icons.arrow_upward_rounded,
-                    label: 'Peak Day',
-                    value: maxValue.round().toString(),
-                    unit: unit,
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: _buildStatCard(
+                      icon: Icons.arrow_upward_rounded,
+                      label: 'Peak Day',
+                      value: maxValue.round().toString(),
+                      unit: unit,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
             const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: _buildStatCard(
-                    icon: Icons.calendar_today_outlined,
-                    label: 'Days Logged',
-                    value: values.length.toString(),
-                    unit: 'days',
+            IntrinsicHeight(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _buildStatCard(
+                      icon: Icons.calendar_today_outlined,
+                      label: 'Days Logged',
+                      value: values.length.toString(),
+                      unit: 'days',
+                    ),
                   ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _buildProgressCard(
-                    progressPercentage: progressPercentage,
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: _buildStatCard(
+                      icon: Icons.track_changes_outlined,
+                      label: 'Target Progress',
+                      value: progressPercentage.toString(),
+                      unit: '%',
+                      isProgress: true,
+                      progressPercentage: progressPercentage,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),
@@ -671,9 +678,21 @@ class _NutritionTrendsState extends State<NutritionTrends> {
     required String label,
     required String value,
     required String unit,
+    bool isProgress = false,
+    int? progressPercentage,
   }) {
+    final Color progressColor = progressPercentage != null
+        ? progressPercentage >= 100
+            ? Colors.green
+            : progressPercentage >= 80
+                ? AppTheme.carolinaBlue
+                : progressPercentage >= 50
+                    ? Colors.orange
+                    : Colors.red
+        : AppTheme.carolinaBlue;
+
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -691,16 +710,17 @@ class _NutritionTrendsState extends State<NutritionTrends> {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: AppTheme.carolinaBlue.withOpacity(0.1),
+              color: (isProgress ? progressColor : AppTheme.carolinaBlue)
+                  .withOpacity(0.1),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(
               icon,
               size: 20,
-              color: AppTheme.carolinaBlue,
+              color: isProgress ? progressColor : AppTheme.carolinaBlue,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           Text(
             label,
             style: TextStyle(
@@ -709,126 +729,59 @@ class _NutritionTrendsState extends State<NutritionTrends> {
               fontWeight: FontWeight.w500,
             ),
           ),
+          if (isProgress && progressPercentage != null) ...[
+            const SizedBox(height: 8),
+            Stack(
+              children: [
+                Container(
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: progressColor.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+                FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor:
+                      (progressPercentage > 100 ? 100 : progressPercentage) /
+                          100,
+                  child: Container(
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: progressColor,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 4),
-          RichText(
-            text: TextSpan(
-              children: [
-                TextSpan(
-                  text: value,
-                  style: const TextStyle(
-                    color: AppTheme.navyBlue,
-                    fontSize: 24,
-                    fontWeight: FontWeight.w700,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: RichText(
+              text: TextSpan(
+                children: [
+                  TextSpan(
+                    text: value,
+                    style: TextStyle(
+                      color: isProgress ? progressColor : AppTheme.navyBlue,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-                TextSpan(
-                  text: ' $unit',
-                  style: TextStyle(
-                    color: AppTheme.navyBlue.withOpacity(0.6),
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
+                  TextSpan(
+                    text: ' $unit',
+                    style: TextStyle(
+                      color: (isProgress ? progressColor : AppTheme.navyBlue)
+                          .withOpacity(0.6),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildProgressCard({
-    required int progressPercentage,
-  }) {
-    final Color progressColor = progressPercentage >= 100
-        ? Colors.green
-        : progressPercentage >= 80
-            ? AppTheme.carolinaBlue
-            : progressPercentage >= 50
-                ? Colors.orange
-                : Colors.red;
-
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.navyBlue.withOpacity(0.05),
-            blurRadius: 20,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: progressColor.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(
-              Icons.track_changes_outlined,
-              size: 20,
-              color: progressColor,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Target Progress',
-            style: TextStyle(
-              color: AppTheme.navyBlue.withOpacity(0.6),
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Stack(
-            children: [
-              Container(
-                height: 8,
-                decoration: BoxDecoration(
-                  color: progressColor.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(4),
-                ),
+                ],
               ),
-              Container(
-                height: 8,
-                width: (progressPercentage > 100 ? 100 : progressPercentage) *
-                    0.01 *
-                    MediaQuery.of(context).size.width *
-                    0.35,
-                decoration: BoxDecoration(
-                  color: progressColor,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          RichText(
-            text: TextSpan(
-              children: [
-                TextSpan(
-                  text: '$progressPercentage',
-                  style: TextStyle(
-                    color: progressColor,
-                    fontSize: 24,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                TextSpan(
-                  text: '%',
-                  style: TextStyle(
-                    color: progressColor.withOpacity(0.6),
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
             ),
           ),
         ],
