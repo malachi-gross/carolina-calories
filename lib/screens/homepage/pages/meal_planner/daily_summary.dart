@@ -98,6 +98,7 @@ class _DailySummaryState extends State<DailySummary> {
   ) {
     final percentage = (current / target).clamp(0.0, 1.0);
     final remaining = (target - current).round();
+    final percentageText = (percentage * 100).round();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -142,17 +143,30 @@ class _DailySummaryState extends State<DailySummary> {
             ),
           ],
         ),
-        if (remaining > 0)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              "$remaining$unit remaining",
-              style: TextStyle(
-                fontSize: 12,
-                color: Colors.grey.shade600,
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              if (remaining > 0)
+                Text(
+                  "$remaining$unit remaining",
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Colors.grey.shade600,
+                  ),
+                ),
+              Text(
+                "$percentageText%",
+                style: TextStyle(
+                  fontSize: 12,
+                  color: color,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
-            ),
+            ],
           ),
+        ),
       ],
     );
   }
