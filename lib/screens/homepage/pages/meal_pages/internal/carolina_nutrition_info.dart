@@ -278,43 +278,43 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
     // Map nutrient names to their corresponding keys in nutritionTargets
     switch (nutrient) {
       case 'Total Fat':
-        target = widget.nutritionTargets?['fat']?.toDouble();
+        target = widget.nutritionTargets?['fat']?.toDouble() ?? 65;
         break;
       case 'Protein':
-        target = widget.nutritionTargets?['protein']?.toDouble();
+        target = widget.nutritionTargets?['protein']?.toDouble() ?? 50;
         break;
       case 'Total Carbohydrate':
-        target = widget.nutritionTargets?['carbs']?.toDouble();
+        target = widget.nutritionTargets?['carbs']?.toDouble() ?? 300;
         break;
       case 'Saturated Fat':
-        target = widget.nutritionTargets?['saturatedFat']?.toDouble();
+        target = widget.nutritionTargets?['saturatedFat']?.toDouble() ?? 20;
         break;
       case 'Trans Fat':
-        target = widget.nutritionTargets?['transFat']?.toDouble();
+        target = widget.nutritionTargets?['transFat']?.toDouble() ?? 2;
         break;
       case 'Cholesterol':
-        target = widget.nutritionTargets?['cholesterol']?.toDouble();
+        target = widget.nutritionTargets?['cholesterol']?.toDouble() ?? 300;
         break;
       case 'Sodium':
-        target = widget.nutritionTargets?['sodium']?.toDouble();
+        target = widget.nutritionTargets?['sodium']?.toDouble() ?? 2300;
         break;
       case 'Dietary Fiber':
-        target = widget.nutritionTargets?['fiber']?.toDouble();
+        target = widget.nutritionTargets?['fiber']?.toDouble() ?? 25;
         break;
       case 'Sugars':
-        target = widget.nutritionTargets?['sugar']?.toDouble();
+        target = widget.nutritionTargets?['sugar']?.toDouble() ?? 50;
         break;
       case 'Calcium':
-        target = widget.nutritionTargets?['calcium']?.toDouble();
+        target = widget.nutritionTargets?['calcium']?.toDouble() ?? 1000;
         break;
       case 'Iron':
-        target = widget.nutritionTargets?['iron']?.toDouble();
+        target = widget.nutritionTargets?['iron']?.toDouble() ?? 8;
         break;
       case 'Potassium':
-        target = widget.nutritionTargets?['potassium']?.toDouble();
+        target = widget.nutritionTargets?['potassium']?.toDouble() ?? 3500;
         break;
       case 'Vitamin D':
-        target = widget.nutritionTargets?['vitaminD']?.toDouble();
+        target = widget.nutritionTargets?['vitaminD']?.toDouble() ?? 20;
         break;
     }
 
