@@ -474,6 +474,7 @@ class _MealPlannerState extends State<MealPlanner> {
                     color: Colors.grey.shade600,
                   ),
                 ),
+              if (remaining <= 0) const Spacer(),
               Text(
                 "$percentageText%",
                 style: TextStyle(
