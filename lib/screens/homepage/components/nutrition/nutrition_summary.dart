@@ -384,7 +384,7 @@ class _NutritionSummaryState extends State<NutritionSummary> {
         'current': widget.dailyLog.totalIron,
         'target': widget.nutritionTargets?['iron'] ?? 18,
         'unit': 'mg',
-        'color': Colors.red,
+        'color': Colors.cyan,
         'warnOnExcess': true,
         'warningThreshold': 5.5,
       },
