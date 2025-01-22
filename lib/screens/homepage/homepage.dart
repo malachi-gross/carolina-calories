@@ -132,7 +132,11 @@ class _HomepageState extends State<Homepage> {
   Future<void> _loadMonthlyLogs() async {
     final now = DateTime.now();
 
+    if (!mounted) return;
+
     for (int i = 7; i < 30; i++) {
+      if (!mounted) return;
+
       final date = now.subtract(Duration(days: i));
       final dateStr = DateFormat('yyyy-MM-dd').format(date);
 
@@ -149,6 +153,8 @@ class _HomepageState extends State<Homepage> {
         _monthlyLogs.add(DailyLog());
       }
     }
+
+    if (!mounted) return;
 
     _monthlyLogs.insertAll(0, _weeklyLogs);
 
