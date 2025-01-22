@@ -5,6 +5,8 @@ class FoodEntry {
   final double protein;
   final double carbs;
   final double fat;
+  final double saturatedFat;
+  final double transFat;
   final double cholesterol;
   final double fiber;
   final double sugar;
@@ -21,6 +23,8 @@ class FoodEntry {
     required this.protein,
     required this.carbs,
     required this.fat,
+    this.saturatedFat = 0,
+    this.transFat = 0,
     this.cholesterol = 0,
     this.fiber = 0,
     this.sugar = 0,
@@ -38,6 +42,8 @@ class FoodEntry {
       'protein': protein,
       'carbs': carbs,
       'fat': fat,
+      'saturatedFat': saturatedFat,
+      'transFat': transFat,
       'cholesterol': cholesterol,
       'fiber': fiber,
       'sugar': sugar,
@@ -56,6 +62,8 @@ class FoodEntry {
       protein: (json['protein'] as num).toDouble(),
       carbs: (json['carbs'] as num).toDouble(),
       fat: (json['fat'] as num).toDouble(),
+      saturatedFat: (json['saturatedFat'] as num?)?.toDouble() ?? 0,
+      transFat: (json['transFat'] as num?)?.toDouble() ?? 0,
       cholesterol: (json['cholesterol'] as num?)?.toDouble() ?? 0,
       fiber: (json['fiber'] as num?)?.toDouble() ?? 0,
       sugar: (json['sugar'] as num?)?.toDouble() ?? 0,

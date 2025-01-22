@@ -215,6 +215,33 @@ class EntryCard extends StatelessWidget {
             ),
           ],
         ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: NutrientDetail(
+                label: 'Saturated Fat',
+                value: entry.saturatedFat * count,
+                target: nutritionTargets?['saturatedFat']?.toDouble() ?? 20,
+                threshold: 1.0,
+                unit: 'g',
+                icon: Icons.oil_barrel_outlined,
+                color: Colors.red[400]!,
+              ),
+            ),
+            Expanded(
+              child: NutrientDetail(
+                label: 'Trans Fat',
+                value: entry.transFat * count,
+                target: nutritionTargets?['transFat']?.toDouble() ?? 2,
+                unit: 'g',
+                icon: Icons.fastfood_outlined,
+                color: Colors.green,
+              ),
+            ),
+            const Expanded(child: SizedBox()),
+          ],
+        ),
       ],
     );
   }
@@ -293,7 +320,7 @@ class EntryCard extends StatelessWidget {
                 color: Colors.blue,
               ),
             ),
-            const Expanded(child: SizedBox()), // Empty space for alignment
+            const Expanded(child: SizedBox()),
           ],
         ),
       ],

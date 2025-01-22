@@ -253,6 +253,9 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
           double.tryParse(_findValue('Total Carbohydrate').split(' ').first) ??
               0,
       fat: double.tryParse(_findValue('Total Fat').split(' ').first) ?? 0,
+      saturatedFat:
+          double.tryParse(_findValue('Saturated Fat').split(' ').first) ?? 0,
+      transFat: double.tryParse(_findValue('Trans Fat').split(' ').first) ?? 0,
       cholesterol:
           double.tryParse(_findValue('Cholesterol').split(' ').first) ?? 0,
       fiber: double.tryParse(_findValue('Dietary Fiber').split(' ').first) ?? 0,
@@ -282,6 +285,12 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
         break;
       case 'Total Carbohydrate':
         target = widget.nutritionTargets?['carbs']?.toDouble();
+        break;
+      case 'Saturated Fat':
+        target = widget.nutritionTargets?['saturatedFat']?.toDouble();
+        break;
+      case 'Trans Fat':
+        target = widget.nutritionTargets?['transFat']?.toDouble();
         break;
       case 'Cholesterol':
         target = widget.nutritionTargets?['cholesterol']?.toDouble();
@@ -558,6 +567,8 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
               ),
             ),
             const Divider(height: 24),
+            _buildNutrientRow('Saturated Fat'),
+            _buildNutrientRow('Trans Fat'),
             _buildNutrientRow('Cholesterol'),
             _buildNutrientRow('Sodium'),
             _buildNutrientRow('Dietary Fiber'),

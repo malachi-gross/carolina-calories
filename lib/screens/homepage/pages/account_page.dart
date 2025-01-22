@@ -44,6 +44,8 @@ class _AccountPageState extends State<AccountPage> {
   late TextEditingController _proteinController;
   late TextEditingController _carbsController;
   late TextEditingController _fatController;
+  late TextEditingController _saturatedFatController;
+  late TextEditingController _transFatController;
   late TextEditingController _fiberController;
   late TextEditingController _calciumController;
   late TextEditingController _ironController;
@@ -73,6 +75,8 @@ class _AccountPageState extends State<AccountPage> {
     _proteinController = TextEditingController();
     _carbsController = TextEditingController();
     _fatController = TextEditingController();
+    _saturatedFatController = TextEditingController();
+    _transFatController = TextEditingController();
     _fiberController = TextEditingController();
     _calciumController = TextEditingController();
     _ironController = TextEditingController();
@@ -94,6 +98,8 @@ class _AccountPageState extends State<AccountPage> {
     _proteinController.dispose();
     _carbsController.dispose();
     _fatController.dispose();
+    _saturatedFatController.dispose();
+    _transFatController.dispose();
     _fiberController.dispose();
     _calciumController.dispose();
     _ironController.dispose();
@@ -133,6 +139,10 @@ class _AccountPageState extends State<AccountPage> {
               nutritionTargets['protein']?.toString() ?? '';
           _carbsController.text = nutritionTargets['carbs']?.toString() ?? '';
           _fatController.text = nutritionTargets['fat']?.toString() ?? '';
+          _saturatedFatController.text =
+              nutritionTargets['saturatedFat']?.toString() ?? '';
+          _transFatController.text =
+              nutritionTargets['transFat']?.toString() ?? '';
           _fiberController.text = nutritionTargets['fiber']?.toString() ?? '';
           _calciumController.text =
               nutritionTargets['calcium']?.toString() ?? '';
@@ -174,6 +184,8 @@ class _AccountPageState extends State<AccountPage> {
             'protein': int.parse(_proteinController.text),
             'carbs': int.parse(_carbsController.text),
             'fat': int.parse(_fatController.text),
+            'saturatedFat': int.parse(_saturatedFatController.text),
+            'transFat': int.parse(_transFatController.text),
             'fiber': int.parse(_fiberController.text),
             'calcium': int.parse(_calciumController.text),
             'iron': int.parse(_ironController.text),
@@ -272,11 +284,16 @@ class _AccountPageState extends State<AccountPage> {
           double ironGoal = (_gender == 'Female' && age <= 50) ? 18 : 8;
           double vitaminDGoal = age <= 70 ? 15 : 20;
 
+          double saturatedFatGoal = (targetCalories * 0.08) / 9;
+          double transFatGoal = (targetCalories * 0.01) / 9;
+
           nutritionTargets = {
             'calories': targetCalories.round(),
             'protein': proteinGoal.round(),
             'carbs': carbGoal.round(),
             'fat': fatGoal.round(),
+            'saturatedFat': saturatedFatGoal.round(),
+            'transFat': transFatGoal.round(),
             'fiber': fiberGoal.round(),
             'sugar': (carbGoal * 0.1).round(),
             'cholesterol': 300,
@@ -390,6 +407,9 @@ class _AccountPageState extends State<AccountPage> {
       double carbGoal =
           (targetCalories - (proteinGoal * 4) - (fatGoal * 9)) / 4;
 
+      double saturatedFatGoal = (targetCalories * 0.08) / 9;
+      double transFatGoal = (targetCalories * 0.01) / 9;
+
       double fiberGoal = 25.0;
       if (_gender == 'Male' && age <= 50) {
         fiberGoal = 38.0;
@@ -410,6 +430,8 @@ class _AccountPageState extends State<AccountPage> {
         _proteinController.text = proteinGoal.round().toString();
         _carbsController.text = carbGoal.round().toString();
         _fatController.text = fatGoal.round().toString();
+        _saturatedFatController.text = saturatedFatGoal.round().toString();
+        _transFatController.text = transFatGoal.round().toString();
         _fiberController.text = fiberGoal.round().toString();
         _calciumController.text = calciumGoal.round().toString();
         _ironController.text = ironGoal.round().toString();
@@ -733,11 +755,23 @@ class _AccountPageState extends State<AccountPage> {
                   suffix: 'g',
                 ),
               ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: _buildNutritionTextField(
+                  controller: _saturatedFatController,
+                  label: 'Saturated Fat',
+                  suffix: 'g',
+                ),
+              ),
               const SizedBox(width: 16),
               Expanded(
                 child: _buildNutritionTextField(
-                  controller: _fiberController,
-                  label: 'Fiber',
+                  controller: _transFatController,
+                  label: 'Trans Fat',
                   suffix: 'g',
                 ),
               ),
@@ -793,10 +827,24 @@ class _AccountPageState extends State<AccountPage> {
             ],
           ),
           const SizedBox(height: 16),
-          _buildNutritionTextField(
-            controller: _sodiumController,
-            label: 'Sodium',
-            suffix: 'mg',
+          Row(
+            children: [
+              Expanded(
+                child: _buildNutritionTextField(
+                  controller: _sodiumController,
+                  label: 'Sodium',
+                  suffix: 'mg',
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: _buildNutritionTextField(
+                  controller: _fiberController,
+                  label: 'Fiber',
+                  suffix: 'g',
+                ),
+              ),
+            ],
           ),
         ],
       ),

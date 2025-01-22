@@ -669,12 +669,17 @@ class _ProfileSetupState extends State<ProfileSetup> {
       fiberGoal = 21.0;
     }
 
+    double saturatedFatGoal = (targetCalories * 0.08) / 9;
+    double transFatGoal = (targetCalories * 0.01) / 9;
+
     // Return nutrition targets
     return {
       'calories': targetCalories.round(),
       'protein': proteinGoal.round(),
       'carbs': carbGoal.round(),
       'fat': fatGoal.round(),
+      'saturatedFat': saturatedFatGoal.round(),
+      'transFat': transFatGoal.round(),
       'cholesterol': 300,
       'fiber': fiberGoal.round(),
       'sugar': (carbGoal * 0.1).round(),

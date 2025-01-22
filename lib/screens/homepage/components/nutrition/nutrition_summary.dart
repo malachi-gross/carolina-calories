@@ -315,7 +315,25 @@ class _NutritionSummaryState extends State<NutritionSummary> {
         'color': Colors.deepOrange,
         'warnOnExcess': true,
         'warningThreshold': 1.5,
-      }
+      },
+      {
+        'label': 'Saturated Fat',
+        'current': widget.dailyLog.totalSaturatedFat,
+        'target': widget.nutritionTargets?['saturatedFats'] ?? 22,
+        'unit': 'g',
+        'color': Colors.indigoAccent,
+        'warnOnExcess': true,
+        'warningThreshold': 1.0,
+      },
+      {
+        'label': 'Trans Fat',
+        'current': widget.dailyLog.totalTransFat,
+        'target': widget.nutritionTargets?['transFat'] ?? 2.2,
+        'unit': 'g',
+        'color': Colors.deepPurple,
+        'warnOnExcess': true,
+        'warningThreshold': 1.0,
+      },
     ];
 
     return GridView.builder(

@@ -14,6 +14,10 @@ class DailyLog {
       entries.fold(0, (sum, entry) => sum + entry.protein);
   double get totalCarbs => entries.fold(0, (sum, entry) => sum + entry.carbs);
   double get totalFat => entries.fold(0, (sum, entry) => sum + entry.fat);
+  double get totalSaturatedFat =>
+      entries.fold(0, (sum, entry) => sum + entry.saturatedFat);
+  double get totalTransFat =>
+      entries.fold(0, (sum, entry) => sum + entry.transFat);
   double get totalCholesterol =>
       entries.fold(0, (sum, entry) => sum + entry.cholesterol);
   double get totalFiber => entries.fold(0, (sum, entry) => sum + entry.fiber);
@@ -46,6 +50,8 @@ class DailyLog {
       'totalProtein': totalProtein,
       'totalCarbs': totalCarbs,
       'totalFat': totalFat,
+      'totalSaturatedFat': totalSaturatedFat,
+      'totalTransFat': totalTransFat,
       'totalCholesterol': totalCholesterol,
       'totalFiber': totalFiber,
       'totalSugar': totalSugar,
