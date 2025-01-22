@@ -27,11 +27,17 @@ class MealTime {
     final now = TimeOfDay.now();
     final currentMinutes = now.hour * 60 + now.minute;
     final startMinutes = startTime.hour * 60 + startTime.minute;
-    final endMinutes = endTime.hour * 60 + endTime.minute;
+    var endMinutes = endTime.hour * 60 + endTime.minute;
 
-    final isActive =
-        currentMinutes >= startMinutes && currentMinutes <= endMinutes;
-    return isActive;
+    if (endMinutes == 0) {
+      endMinutes = 24 * 60;
+    }
+
+    if (endMinutes < startMinutes) {
+      return currentMinutes >= startMinutes || currentMinutes <= endMinutes;
+    }
+
+    return currentMinutes >= startMinutes && currentMinutes <= endMinutes;
   }
 }
 
