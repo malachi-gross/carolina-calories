@@ -432,6 +432,17 @@ class _MealPlannerState extends State<MealPlanner> {
   }
 
   Widget _buildMealTimeCard(String date, String meal, List<FoodEntry> meals) {
+    // Get unique meals by foodItem
+    final uniqueMeals = meals
+        .fold<Map<String, FoodEntry>>({}, (map, meal) {
+          if (!map.containsKey(meal.foodItem)) {
+            map[meal.foodItem] = meal;
+          }
+          return map;
+        })
+        .values
+        .toList();
+
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       child: Column(
@@ -496,16 +507,28 @@ class _MealPlannerState extends State<MealPlanner> {
             ListView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              itemCount: meals.length,
+              itemCount: uniqueMeals.length,
               itemBuilder: (context, index) =>
-                  _buildEnhancedMealItem(date, meal, meals[index]),
+                  _buildMealItem(date, meal, uniqueMeals[index]),
             ),
         ],
       ),
     );
   }
 
-  Widget _buildEnhancedMealItem(String date, String mealTime, FoodEntry meal) {
+  Widget _buildMealItem(String date, String mealTime, FoodEntry meal) {
+    // Count how many duplicate entries of this meal exist
+    final duplicateCount = _weeklyPlan[date]![mealTime]!
+        .where((m) => m.foodItem == meal.foodItem)
+        .length;
+
+    // Only show this item if it's the first occurrence
+    if (_weeklyPlan[date]![mealTime]!.indexOf(meal) !=
+        _weeklyPlan[date]![mealTime]!
+            .indexWhere((m) => m.foodItem == meal.foodItem)) {
+      return const SizedBox.shrink();
+    }
+
     return Dismissible(
       key: Key('${date}_${mealTime}_${meal.foodItem}'),
       direction: DismissDirection.endToStart,
@@ -524,7 +547,9 @@ class _MealPlannerState extends State<MealPlanner> {
       ),
       onDismissed: (direction) {
         setState(() {
-          _weeklyPlan[date]![mealTime]!.remove(meal);
+          // Remove all instances of this meal
+          _weeklyPlan[date]![mealTime]!
+              .removeWhere((m) => m.foodItem == meal.foodItem);
         });
         _saveWeeklyPlan();
       },
@@ -546,15 +571,83 @@ class _MealPlannerState extends State<MealPlanner> {
               color: Theme.of(context).primaryColor,
             ),
           ),
-          title: Text(
-            meal.foodItem,
-            style: const TextStyle(
-              fontWeight: FontWeight.w500,
-              fontSize: 16,
-            ),
+          title: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  meal.foodItem,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w500,
+                    fontSize: 16,
+                  ),
+                ),
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    icon: Icon(
+                      Icons.remove_circle_outline,
+                      color: duplicateCount > 1
+                          ? Theme.of(context).primaryColor
+                          : Colors.grey.shade400,
+                      size: 20,
+                    ),
+                    constraints: const BoxConstraints(
+                      minWidth: 32,
+                      minHeight: 32,
+                    ),
+                    padding: EdgeInsets.zero,
+                    onPressed: duplicateCount > 1
+                        ? () {
+                            setState(() {
+                              final index = _weeklyPlan[date]![mealTime]!
+                                  .lastIndexWhere(
+                                      (m) => m.foodItem == meal.foodItem);
+                              if (index != -1) {
+                                _weeklyPlan[date]![mealTime]!.removeAt(index);
+                              }
+                            });
+                            _saveWeeklyPlan();
+                          }
+                        : null,
+                  ),
+                  Container(
+                    constraints: const BoxConstraints(minWidth: 16),
+                    alignment: Alignment.center,
+                    child: Text(
+                      '$duplicateCount×',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
+                        color: Colors.grey.shade800,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: Icon(
+                      Icons.add_circle_outline,
+                      color: Theme.of(context).primaryColor,
+                      size: 20,
+                    ),
+                    constraints: const BoxConstraints(
+                      minWidth: 32,
+                      minHeight: 32,
+                    ),
+                    padding: EdgeInsets.zero,
+                    onPressed: () {
+                      setState(() {
+                        _weeklyPlan[date]![mealTime]!.add(meal);
+                      });
+                      _saveWeeklyPlan();
+                    },
+                  ),
+                ],
+              )
+            ],
           ),
           subtitle: Text(
-            '${meal.calories.round()} calories',
+            '${(meal.calories * duplicateCount).round()} calories',
             style: TextStyle(
               color: Theme.of(context).primaryColor,
               fontWeight: FontWeight.w500,
@@ -566,21 +659,21 @@ class _MealPlannerState extends State<MealPlanner> {
               children: [
                 _buildNutrientRow(
                   'Protein',
-                  meal.protein,
+                  meal.protein * duplicateCount,
                   'g',
                   AppTheme.protein,
                 ),
                 const SizedBox(height: 12),
                 _buildNutrientRow(
                   'Carbs',
-                  meal.carbs,
+                  meal.carbs * duplicateCount,
                   'g',
                   AppTheme.carbs,
                 ),
                 const SizedBox(height: 12),
                 _buildNutrientRow(
                   'Fat',
-                  meal.fat,
+                  meal.fat * duplicateCount,
                   'g',
                   AppTheme.fats,
                 ),
