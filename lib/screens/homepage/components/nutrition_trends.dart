@@ -51,23 +51,23 @@ class _NutritionTrendsState extends State<NutritionTrends> {
   void initState() {
     super.initState();
     recommendedValues = {
-      'totalCalories': widget.nutritionTargets?['calories'].toDouble() ?? 2000,
-      'totalProtein': widget.nutritionTargets?['protein'].toDouble() ?? 50,
-      'totalCarbs': widget.nutritionTargets?['carbs'].toDouble() ?? 275,
-      'totalFat': widget.nutritionTargets?['fat'].toDouble() ?? 60,
+      'totalCalories': widget.nutritionTargets?['calories']?.toDouble() ?? 2000,
+      'totalProtein': widget.nutritionTargets?['protein']?.toDouble() ?? 50,
+      'totalCarbs': widget.nutritionTargets?['carbs']?.toDouble() ?? 275,
+      'totalFat': widget.nutritionTargets?['fat']?.toDouble() ?? 60,
       'totalSaturatedFat':
-          widget.nutritionTargets?['saturatedFat'].toDouble() ?? 20,
-      'totalTransFat': widget.nutritionTargets?['transFat'].toDouble() ?? 2,
+          widget.nutritionTargets?['saturatedFat']?.toDouble() ?? 20,
+      'totalTransFat': widget.nutritionTargets?['transFat']?.toDouble() ?? 2,
       'totalCholesterol':
-          widget.nutritionTargets?['cholesterol'].toDouble() ?? 60,
-      'totalFiber': widget.nutritionTargets?['fiber'].toDouble() ?? 28,
-      'totalSugar': widget.nutritionTargets?['sugar'].toDouble() ?? 50,
-      'totalCalcium': widget.nutritionTargets?['calcium'].toDouble() ?? 1000,
-      'totalIron': widget.nutritionTargets?['iron'].toDouble() ?? 18,
+          widget.nutritionTargets?['cholesterol']?.toDouble() ?? 60,
+      'totalFiber': widget.nutritionTargets?['fiber']?.toDouble() ?? 28,
+      'totalSugar': widget.nutritionTargets?['sugar']?.toDouble() ?? 50,
+      'totalCalcium': widget.nutritionTargets?['calcium']?.toDouble() ?? 1000,
+      'totalIron': widget.nutritionTargets?['iron']?.toDouble() ?? 18,
       'totalPotassium':
-          widget.nutritionTargets?['potassium'].toDouble() ?? 3500,
-      'totalVitaminD': widget.nutritionTargets?['vitaminD'].toDouble() ?? 15,
-      'totalSodium': widget.nutritionTargets?['sodium'].toDouble() ?? 2300,
+          widget.nutritionTargets?['potassium']?.toDouble() ?? 3500,
+      'totalVitaminD': widget.nutritionTargets?['vitaminD']?.toDouble() ?? 15,
+      'totalSodium': widget.nutritionTargets?['sodium']?.toDouble() ?? 2300,
     };
   }
 
