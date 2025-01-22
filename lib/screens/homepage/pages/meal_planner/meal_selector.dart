@@ -29,6 +29,7 @@ class MealSelector extends StatefulWidget {
 
 class _MealSelectorState extends State<MealSelector> {
   final TextEditingController _searchController = TextEditingController();
+  String _selectedItem = '';
   String _searchQuery = '';
   bool _isLoadingNutrition = false;
   late WebViewController _webViewController;
@@ -391,7 +392,7 @@ class _MealSelectorState extends State<MealSelector> {
       String selectedItem, String diningHall) async {
     setState(() {
       _isLoadingNutrition = true;
-      _searchQuery = selectedItem;
+      _selectedItem = selectedItem;
     });
 
     await _webViewController.loadUrl(
@@ -448,7 +449,6 @@ class _MealSelectorState extends State<MealSelector> {
     return JavascriptChannel(
       name: 'NutritionInfoChannel',
       onMessageReceived: (JavascriptMessage message) {
-        print('Received message: ${message.message}');
         var data = json.decode(message.message);
 
         if (data is List) {
@@ -464,8 +464,6 @@ class _MealSelectorState extends State<MealSelector> {
               nutritionInfo[nutrient] = value;
             }
           }
-
-          print(nutritionInfo);
 
           _createFoodEntryFromNutrition(nutritionInfo);
         }
@@ -489,11 +487,13 @@ class _MealSelectorState extends State<MealSelector> {
     }
 
     final foodEntry = FoodEntry(
-      foodItem: _searchQuery,
+      foodItem: _selectedItem,
       calories: parseNutrientValue('Calories'),
       protein: parseNutrientValue('Protein'),
       carbs: parseNutrientValue('Total Carbohydrate'),
       fat: parseNutrientValue('Total Fat'),
+      saturatedFat: parseNutrientValue('Saturated Fat'),
+      transFat: parseNutrientValue('Trans Fat'),
       cholesterol: parseNutrientValue('Cholesterol'),
       fiber: parseNutrientValue('Dietary Fiber'),
       sugar: parseNutrientValue('Sugars'),

@@ -1,4 +1,3 @@
-import 'package:carolina_calories/screens/homepage/pages/meal_planner/daily_summary.dart';
 import 'package:flutter/material.dart';
 import 'package:carolina_calories/models/food_entry.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -284,13 +283,70 @@ class _MealPlannerState extends State<MealPlanner> {
                           final dateStr = DateFormat('yyyy-MM-dd').format(date);
                           final mealsForDay = _getMealsForDay(date);
 
+                          final totals =
+                              _calculateDailyTotals(dateStr, _weeklyPlan);
+                          final targets = widget.nutritionTargets;
+
                           return ListView(
                             padding: const EdgeInsets.fromLTRB(16, 0, 16, 90),
                             children: [
-                              DailySummary(
-                                nutritionTargets: widget.nutritionTargets!,
-                                dateStr: dateStr,
-                                weeklyPlan: _weeklyPlan,
+                              Card(
+                                margin: const EdgeInsets.only(bottom: 16),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          const Text(
+                                            "Daily Summary",
+                                            style: TextStyle(
+                                              fontSize: 18,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                          Text(
+                                            "${totals['calories']?.round()} / ${targets!['calories']} kcal",
+                                            style: TextStyle(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w600,
+                                              color: Theme.of(context)
+                                                  .primaryColor,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 16),
+                                      _buildNutrientProgressBar(
+                                        "Protein",
+                                        totals['protein']!.toDouble(),
+                                        targets['protein']!.toDouble(),
+                                        AppTheme.protein,
+                                        "g",
+                                      ),
+                                      const SizedBox(height: 12),
+                                      _buildNutrientProgressBar(
+                                        "Carbs",
+                                        totals['carbs']!.toDouble(),
+                                        targets['carbs']!.toDouble(),
+                                        AppTheme.carbs,
+                                        "g",
+                                      ),
+                                      const SizedBox(height: 12),
+                                      _buildNutrientProgressBar(
+                                        "Fat",
+                                        totals['fat']!.toDouble(),
+                                        targets['fat']!.toDouble(),
+                                        AppTheme.fats,
+                                        "g",
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
                               ...mealsForDay.map((mealTime) {
                                 final meals =
@@ -349,6 +405,112 @@ class _MealPlannerState extends State<MealPlanner> {
         const SizedBox(width: 8),
       ],
     );
+  }
+
+  Widget _buildNutrientProgressBar(
+    String label,
+    double current,
+    double target,
+    Color color,
+    String unit,
+  ) {
+    final percentage = (current / target).clamp(0.0, 1.0);
+    final remaining = (target - current).round();
+    final percentageText = (percentage * 100).round();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              label,
+              style: const TextStyle(
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            Text(
+              "${current.round()}/$target$unit",
+              style: TextStyle(
+                color: color,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Stack(
+          children: [
+            Container(
+              height: 8,
+              decoration: BoxDecoration(
+                color: Colors.grey.shade100,
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+            FractionallySizedBox(
+              widthFactor: percentage,
+              child: Container(
+                height: 8,
+                decoration: BoxDecoration(
+                  color: color.withOpacity(0.7),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+            ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              if (remaining > 0)
+                Text(
+                  "$remaining$unit remaining",
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Colors.grey.shade600,
+                  ),
+                ),
+              Text(
+                "$percentageText%",
+                style: TextStyle(
+                  fontSize: 12,
+                  color: color,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Map<String, double> _calculateDailyTotals(
+      String dateStr, Map<String, Map<String, List<FoodEntry>>> weeklyPlan) {
+    double totalCalories = 0;
+    double totalProtein = 0;
+    double totalCarbs = 0;
+    double totalFat = 0;
+
+    weeklyPlan[dateStr]?.forEach((mealTime, meals) {
+      for (var meal in meals) {
+        totalCalories += meal.calories;
+        totalProtein += meal.protein;
+        totalCarbs += meal.carbs;
+        totalFat += meal.fat;
+      }
+    });
+
+    return {
+      'calories': totalCalories,
+      'protein': totalProtein,
+      'carbs': totalCarbs,
+      'fat': totalFat,
+    };
   }
 
   Future<void> _selectWeek(BuildContext context) async {
@@ -516,8 +678,34 @@ class _MealPlannerState extends State<MealPlanner> {
     );
   }
 
+  void _updateMealQuantity(
+      String date, String mealTime, FoodEntry meal, bool increase) {
+    setState(() {
+      if (increase) {
+        // Add a new instance of the meal
+        _weeklyPlan[date]![mealTime]!.add(FoodEntry(
+          foodItem: meal.foodItem,
+          calories: meal.calories,
+          protein: meal.protein,
+          carbs: meal.carbs,
+          fat: meal.fat,
+        ));
+      } else {
+        // Remove the last instance of this meal
+        final entries = _weeklyPlan[date]![mealTime]!;
+        for (int i = entries.length - 1; i >= 0; i--) {
+          if (entries[i].foodItem == meal.foodItem) {
+            entries.removeAt(i);
+            break;
+          }
+        }
+      }
+    });
+    _saveWeeklyPlan();
+  }
+
   Widget _buildMealItem(String date, String mealTime, FoodEntry meal) {
-    // Count how many duplicate entries of this meal exist
+    // Count all instances of this meal
     final duplicateCount = _weeklyPlan[date]![mealTime]!
         .where((m) => m.foodItem == meal.foodItem)
         .length;
@@ -599,17 +787,7 @@ class _MealPlannerState extends State<MealPlanner> {
                     ),
                     padding: EdgeInsets.zero,
                     onPressed: duplicateCount > 1
-                        ? () {
-                            setState(() {
-                              final index = _weeklyPlan[date]![mealTime]!
-                                  .lastIndexWhere(
-                                      (m) => m.foodItem == meal.foodItem);
-                              if (index != -1) {
-                                _weeklyPlan[date]![mealTime]!.removeAt(index);
-                              }
-                            });
-                            _saveWeeklyPlan();
-                          }
+                        ? () => _updateMealQuantity(date, mealTime, meal, false)
                         : null,
                   ),
                   Container(
@@ -635,12 +813,8 @@ class _MealPlannerState extends State<MealPlanner> {
                       minHeight: 32,
                     ),
                     padding: EdgeInsets.zero,
-                    onPressed: () {
-                      setState(() {
-                        _weeklyPlan[date]![mealTime]!.add(meal);
-                      });
-                      _saveWeeklyPlan();
-                    },
+                    onPressed: () =>
+                        _updateMealQuantity(date, mealTime, meal, true),
                   ),
                 ],
               )
@@ -826,6 +1000,8 @@ class _MealPlannerState extends State<MealPlanner> {
                     diningHallMenus: _diningHallMenus,
                     onMealSelected: (meal) {
                       setState(() {
+                        _weeklyPlan.putIfAbsent(date, () => {});
+                        _weeklyPlan[date]!.putIfAbsent(mealTime, () => []);
                         _weeklyPlan[date]![mealTime]!.add(meal);
                       });
                       _saveWeeklyPlan();
