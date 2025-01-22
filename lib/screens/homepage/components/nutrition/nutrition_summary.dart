@@ -201,6 +201,10 @@ class _NutritionSummaryState extends State<NutritionSummary> {
         return entry.carbs;
       case 'fat':
         return entry.fat;
+      case 'saturated fat':
+        return entry.saturatedFat;
+      case 'trans fat':
+        return entry.transFat;
       case 'sodium':
         return entry.sodium;
       case 'fiber':
