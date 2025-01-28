@@ -308,40 +308,45 @@ class _HomepageState extends State<Homepage> {
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : GestureDetector(
-              onTap: () => FocusScope.of(context).unfocus(),
-              child: SingleChildScrollView(
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const WelcomeHeader(),
-                      const SizedBox(height: 24),
-                      NutritionSummary(
-                        dailyLog: _weeklyLogs.isNotEmpty
-                            ? _weeklyLogs[0]
-                            : DailyLog(),
-                        nutritionTargets: _nutritionTargets,
-                        isWeightGain: _isWeightGain,
-                      ),
-                      const SizedBox(height: 24),
-                      NutritionTrends(
-                        weeklyLogs: _weeklyLogs,
-                        monthlyLogs: _monthlyLogs,
-                        nutritionTargets: _nutritionTargets,
-                        isLoadingMonthly: _isLoadingMonthly,
-                      ),
-                      const SizedBox(height: 24),
-                      WeightTracker(
-                        isWeightGain: _isWeightGain,
-                      ),
-                      const SizedBox(height: 24),
-                      HealthInsights(
-                        weeklyLogs: _weeklyLogs,
-                        nutritionTargets: _nutritionTargets,
-                      ),
-                    ],
+          : RefreshIndicator(
+              onRefresh: () async {
+                setState(() {});
+              },
+              child: GestureDetector(
+                onTap: () => FocusScope.of(context).unfocus(),
+                child: SingleChildScrollView(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const WelcomeHeader(),
+                        const SizedBox(height: 24),
+                        NutritionSummary(
+                          dailyLog: _weeklyLogs.isNotEmpty
+                              ? _weeklyLogs[0]
+                              : DailyLog(),
+                          nutritionTargets: _nutritionTargets,
+                          isWeightGain: _isWeightGain,
+                        ),
+                        const SizedBox(height: 24),
+                        NutritionTrends(
+                          weeklyLogs: _weeklyLogs,
+                          monthlyLogs: _monthlyLogs,
+                          nutritionTargets: _nutritionTargets,
+                          isLoadingMonthly: _isLoadingMonthly,
+                        ),
+                        const SizedBox(height: 24),
+                        WeightTracker(
+                          isWeightGain: _isWeightGain,
+                        ),
+                        const SizedBox(height: 24),
+                        HealthInsights(
+                          weeklyLogs: _weeklyLogs,
+                          nutritionTargets: _nutritionTargets,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
