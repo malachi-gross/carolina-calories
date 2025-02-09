@@ -3,8 +3,8 @@ import 'package:carolina_calories/models/food_entry.dart';
 import '../../../../../config/app_theme.dart';
 import 'log_indicators.dart';
 
-class EntryCard extends StatelessWidget {
-  final Map<String, dynamic> groupedEntry;
+class EntryCard extends StatefulWidget {
+  final FoodEntry entry;
   final Map<String, dynamic>? nutritionTargets;
   final bool isToday;
   final Function(FoodEntry) onRemove;
@@ -12,7 +12,7 @@ class EntryCard extends StatelessWidget {
 
   const EntryCard({
     super.key,
-    required this.groupedEntry,
+    required this.entry,
     required this.nutritionTargets,
     required this.isToday,
     required this.onRemove,
@@ -20,9 +20,14 @@ class EntryCard extends StatelessWidget {
   });
 
   @override
+  State<EntryCard> createState() => _EntryCardState();
+}
+
+class _EntryCardState extends State<EntryCard> {
+  @override
   Widget build(BuildContext context) {
-    final entry = groupedEntry['entry'] as FoodEntry;
-    final count = groupedEntry['count'] as int;
+    final entry = widget.entry;
+    final count = widget.entry.multiplier;
 
     return Card(
       elevation: 2,
@@ -40,7 +45,7 @@ class EntryCard extends StatelessWidget {
     );
   }
 
-  Widget _buildCalorieBox(BuildContext context, FoodEntry entry, int count) {
+  Widget _buildCalorieBox(BuildContext context, FoodEntry entry, double count) {
     return Container(
       width: 40,
       height: 40,
@@ -62,7 +67,7 @@ class EntryCard extends StatelessWidget {
     );
   }
 
-  Widget _buildTitle(BuildContext context, FoodEntry entry, int count) {
+  Widget _buildTitle(BuildContext context, FoodEntry entry, double count) {
     return Row(
       children: [
         Expanded(
@@ -74,33 +79,32 @@ class EntryCard extends StatelessWidget {
             ),
           ),
         ),
-        if (count > 1)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: Theme.of(context).primaryColor.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              'x$count',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                color: Theme.of(context).primaryColor,
-              ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: Theme.of(context).primaryColor.withOpacity(0.1),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Text(
+            'x$count',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+              color: Theme.of(context).primaryColor,
             ),
           ),
-        if (isToday) ...[
+        ),
+        if (widget.isToday) ...[
           IconButton(
             icon: const Icon(Icons.remove_circle_outline),
             color: Colors.red[400],
-            onPressed: () => onRemove(entry),
+            onPressed: () => widget.onRemove(entry),
             tooltip: 'Remove one',
           ),
           IconButton(
             icon: const Icon(Icons.add_circle_outline),
             color: Theme.of(context).primaryColor,
-            onPressed: () => onAdd(entry),
+            onPressed: () => widget.onAdd(entry),
             tooltip: 'Add one more',
           ),
         ],
@@ -109,7 +113,7 @@ class EntryCard extends StatelessWidget {
   }
 
   Widget _buildExpandedContent(
-      BuildContext context, FoodEntry entry, int count) {
+      BuildContext context, FoodEntry entry, double count) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -133,14 +137,14 @@ class EntryCard extends StatelessWidget {
     );
   }
 
-  Widget _buildMacronutrients(FoodEntry entry, int count) {
+  Widget _buildMacronutrients(FoodEntry entry, double count) {
     return Row(
       children: [
         Expanded(
           child: MacroIndicator(
             label: 'Protein',
             value: entry.protein * count,
-            maxValue: nutritionTargets?['protein'].toDouble() ?? 50,
+            maxValue: widget.nutritionTargets?['protein'].toDouble() ?? 50,
             color: AppTheme.protein,
           ),
         ),
@@ -149,7 +153,7 @@ class EntryCard extends StatelessWidget {
           child: MacroIndicator(
             label: 'Carbs',
             value: entry.carbs * count,
-            maxValue: nutritionTargets?['carbs'].toDouble() ?? 250,
+            maxValue: widget.nutritionTargets?['carbs'].toDouble() ?? 250,
             color: AppTheme.carbs,
           ),
         ),
@@ -158,7 +162,7 @@ class EntryCard extends StatelessWidget {
           child: MacroIndicator(
             label: 'Fat',
             value: entry.fat * count,
-            maxValue: nutritionTargets?['fat'].toDouble() ?? 70,
+            maxValue: widget.nutritionTargets?['fat'].toDouble() ?? 70,
             color: AppTheme.fats,
           ),
         ),
@@ -166,7 +170,7 @@ class EntryCard extends StatelessWidget {
     );
   }
 
-  Widget _buildDietaryComponents(FoodEntry entry, int count) {
+  Widget _buildDietaryComponents(FoodEntry entry, double count) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -185,7 +189,8 @@ class EntryCard extends StatelessWidget {
               child: NutrientDetail(
                 label: 'Cholesterol',
                 value: entry.cholesterol * count,
-                target: nutritionTargets?['cholesterol']?.toDouble() ?? 300,
+                target:
+                    widget.nutritionTargets?['cholesterol']?.toDouble() ?? 300,
                 threshold: 1.5,
                 unit: 'mg',
                 icon: Icons.monitor_heart_outlined,
@@ -196,7 +201,7 @@ class EntryCard extends StatelessWidget {
               child: NutrientDetail(
                 label: 'Fiber',
                 value: entry.fiber * count,
-                target: nutritionTargets?['fiber']?.toDouble() ?? 25,
+                target: widget.nutritionTargets?['fiber']?.toDouble() ?? 25,
                 unit: 'g',
                 icon: Icons.grass_outlined,
                 color: Colors.green,
@@ -206,7 +211,7 @@ class EntryCard extends StatelessWidget {
               child: NutrientDetail(
                 label: 'Sugar',
                 value: entry.sugar * count,
-                target: nutritionTargets?['sugar']?.toDouble() ?? 25,
+                target: widget.nutritionTargets?['sugar']?.toDouble() ?? 25,
                 threshold: 1.0,
                 unit: 'g',
                 icon: Icons.cookie_outlined,
@@ -222,7 +227,8 @@ class EntryCard extends StatelessWidget {
               child: NutrientDetail(
                 label: 'Saturated Fat',
                 value: entry.saturatedFat * count,
-                target: nutritionTargets?['saturatedFat']?.toDouble() ?? 20,
+                target:
+                    widget.nutritionTargets?['saturatedFat']?.toDouble() ?? 20,
                 threshold: 1.0,
                 unit: 'g',
                 icon: Icons.oil_barrel_outlined,
@@ -233,7 +239,7 @@ class EntryCard extends StatelessWidget {
               child: NutrientDetail(
                 label: 'Trans Fat',
                 value: entry.transFat * count,
-                target: nutritionTargets?['transFat']?.toDouble() ?? 2,
+                target: widget.nutritionTargets?['transFat']?.toDouble() ?? 2,
                 unit: 'g',
                 icon: Icons.fastfood_outlined,
                 color: Colors.green,
@@ -246,7 +252,7 @@ class EntryCard extends StatelessWidget {
     );
   }
 
-  Widget _buildMineralsAndVitamins(FoodEntry entry, int count) {
+  Widget _buildMineralsAndVitamins(FoodEntry entry, double count) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -265,7 +271,7 @@ class EntryCard extends StatelessWidget {
               child: NutrientDetail(
                 label: 'Calcium',
                 value: entry.calcium * count,
-                target: nutritionTargets?['calcium']?.toDouble() ?? 1000,
+                target: widget.nutritionTargets?['calcium']?.toDouble() ?? 1000,
                 threshold: 2.5,
                 unit: 'mg',
                 icon: Icons.bubble_chart_outlined,
@@ -276,7 +282,7 @@ class EntryCard extends StatelessWidget {
               child: NutrientDetail(
                 label: 'Iron',
                 value: entry.iron * count,
-                target: nutritionTargets?['iron']?.toDouble() ?? 18,
+                target: widget.nutritionTargets?['iron']?.toDouble() ?? 18,
                 threshold: 5.5,
                 unit: 'mg',
                 icon: Icons.fitness_center_outlined,
@@ -287,7 +293,8 @@ class EntryCard extends StatelessWidget {
               child: NutrientDetail(
                 label: 'Potassium',
                 value: entry.potassium * count,
-                target: nutritionTargets?['potassium']?.toDouble() ?? 3500,
+                target:
+                    widget.nutritionTargets?['potassium']?.toDouble() ?? 3500,
                 threshold: 1.5,
                 unit: 'mg',
                 icon: Icons.bolt_outlined,
@@ -303,7 +310,7 @@ class EntryCard extends StatelessWidget {
               child: NutrientDetail(
                 label: 'Vitamin D',
                 value: entry.vitaminD * count,
-                target: nutritionTargets?['vitaminD']?.toDouble() ?? 20,
+                target: widget.nutritionTargets?['vitaminD']?.toDouble() ?? 20,
                 unit: 'mcg',
                 icon: Icons.wb_sunny_outlined,
                 color: Colors.orange,
@@ -313,7 +320,7 @@ class EntryCard extends StatelessWidget {
               child: NutrientDetail(
                 label: 'Sodium',
                 value: entry.sodium * count,
-                target: nutritionTargets?['sodium']?.toDouble() ?? 2300,
+                target: widget.nutritionTargets?['sodium']?.toDouble() ?? 2300,
                 threshold: 1.0,
                 unit: 'mg',
                 icon: Icons.water_drop_outlined,

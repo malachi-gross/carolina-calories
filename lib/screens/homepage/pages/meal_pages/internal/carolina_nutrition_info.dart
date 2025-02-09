@@ -34,7 +34,7 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   bool _isFavorite = false;
 
-  int duplicates = 1;
+  double multiplier = 1.0;
 
   @override
   void initState() {
@@ -237,7 +237,8 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
           ? null
           : FloatingActionButton.extended(
               onPressed: _addToDaily,
-              label: Text('Add $duplicates to Daily Log'),
+              label: Text(
+                  'Add ${multiplier.toStringAsFixed(1)} serving${multiplier != 1.0 ? 's' : ''} to Daily Log'),
               icon: const Icon(Icons.add),
               backgroundColor: AppTheme.carolinaBlue,
             ),
@@ -247,6 +248,7 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
   void _addToDaily() {
     final foodEntry = FoodEntry(
       foodItem: widget.selectedItem,
+      multiplier: multiplier,
       calories: double.tryParse(_findValue('Calories')) ?? 0,
       protein: double.tryParse(_findValue('Protein').split(' ').first) ?? 0,
       carbs:
@@ -267,7 +269,7 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
       sodium: double.tryParse(_findValue('Sodium').split(' ').first) ?? 0,
     );
 
-    final foodEntries = List.generate(duplicates, (_) => foodEntry);
+    final foodEntries = [foodEntry];
 
     context.pop(foodEntries);
   }
@@ -395,15 +397,15 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
         IconButton(
           icon: const Icon(Icons.remove),
           onPressed: () {
-            if (duplicates > 1) {
+            if (multiplier > 0.5) {
               setState(() {
-                duplicates--;
+                multiplier -= 0.5;
               });
             }
           },
         ),
         Text(
-          duplicates.toString(),
+          multiplier.toStringAsFixed(1),
           style: const TextStyle(
             fontSize: 24,
             fontWeight: FontWeight.bold,
@@ -414,7 +416,7 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
           icon: const Icon(Icons.add),
           onPressed: () {
             setState(() {
-              duplicates++;
+              multiplier += 0.5;
             });
           },
         ),

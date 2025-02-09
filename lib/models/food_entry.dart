@@ -1,5 +1,7 @@
 class FoodEntry {
   final String foodItem;
+  final double multiplier;
+
   // Macronutrients
   final double calories;
   final double protein;
@@ -19,6 +21,7 @@ class FoodEntry {
 
   FoodEntry({
     required this.foodItem,
+    this.multiplier = 1.0,
     required this.calories,
     required this.protein,
     required this.carbs,
@@ -38,6 +41,7 @@ class FoodEntry {
   Map<String, dynamic> toJson() {
     return {
       'foodItem': foodItem,
+      'multiplier': multiplier,
       'calories': calories,
       'protein': protein,
       'carbs': carbs,
@@ -58,6 +62,7 @@ class FoodEntry {
   factory FoodEntry.fromJson(Map<String, dynamic> json) {
     return FoodEntry(
       foodItem: json['foodItem'] as String,
+      multiplier: (json['multiplier'] as num?)?.toDouble() ?? 1.0,
       calories: (json['calories'] as num).toDouble(),
       protein: (json['protein'] as num).toDouble(),
       carbs: (json['carbs'] as num).toDouble(),

@@ -26,7 +26,7 @@ class _ExternalNutritionInfoState extends State<ExternalNutritionInfo> {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   bool _isFavorite = false;
 
-  int duplicates = 1;
+  double multiplier = 1.0;
 
   @override
   void initState() {
@@ -260,7 +260,8 @@ class _ExternalNutritionInfoState extends State<ExternalNutritionInfo> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _addToDaily,
-        label: Text('Add $duplicates to Daily Log'),
+        label: Text(
+            'Add ${multiplier.toStringAsFixed(1)} serving${multiplier != 1.0 ? 's' : ''} to Daily Log'),
         icon: const Icon(Icons.add),
         backgroundColor: AppTheme.carolinaBlue,
       ),
@@ -268,7 +269,20 @@ class _ExternalNutritionInfoState extends State<ExternalNutritionInfo> {
   }
 
   void _addToDaily() {
-    final foodEntries = List.generate(duplicates, (_) => widget.foodEntry);
+    FoodEntry foodEntry = FoodEntry(
+      foodItem: widget.foodEntry.foodItem,
+      multiplier: multiplier,
+      calories: widget.foodEntry.calories,
+      protein: widget.foodEntry.protein,
+      carbs: widget.foodEntry.carbs,
+      fat: widget.foodEntry.fat,
+      saturatedFat: widget.foodEntry.saturatedFat,
+      transFat: widget.foodEntry.transFat,
+      cholesterol: widget.foodEntry.cholesterol,
+      fiber: widget.foodEntry.fiber,
+      sugar: widget.foodEntry.sugar,
+    );
+    final foodEntries = [foodEntry];
     context.pop(foodEntries);
   }
 
@@ -279,15 +293,15 @@ class _ExternalNutritionInfoState extends State<ExternalNutritionInfo> {
         IconButton(
           icon: const Icon(Icons.remove),
           onPressed: () {
-            if (duplicates > 1) {
+            if (multiplier > 0.5) {
               setState(() {
-                duplicates--;
+                multiplier -= 0.5;
               });
             }
           },
         ),
         Text(
-          duplicates.toString(),
+          multiplier.toString(),
           style: const TextStyle(
             fontSize: 24,
             fontWeight: FontWeight.bold,
@@ -298,7 +312,7 @@ class _ExternalNutritionInfoState extends State<ExternalNutritionInfo> {
           icon: const Icon(Icons.add),
           onPressed: () {
             setState(() {
-              duplicates++;
+              multiplier += 0.5;
             });
           },
         ),

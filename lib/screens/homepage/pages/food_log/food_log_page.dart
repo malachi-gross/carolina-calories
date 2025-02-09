@@ -81,33 +81,13 @@ class _FoodLogState extends State<FoodLog> {
     }
   }
 
-  List<Map<String, dynamic>> _getGroupedEntries() {
-    if (_dailyLog?.entries.isEmpty ?? true) return [];
-
-    final groupedEntries = <String, Map<String, dynamic>>{};
-
-    for (var entry in _dailyLog!.entries) {
-      final key = entry.foodItem;
-      if (!groupedEntries.containsKey(key)) {
-        groupedEntries[key] = {
-          'entry': entry,
-          'count': 1,
-        };
-      } else {
-        groupedEntries[key]!['count'] = groupedEntries[key]!['count']! + 1;
-      }
-    }
-
-    return groupedEntries.values.toList();
-  }
-
   Future<void> _quickAdd(FoodEntry entry) async {
     if (!_isToday || _dailyLog == null) return;
 
     try {
-      // Add the duplicate entry to the list
+      // Add to daily log
       setState(() {
-        _dailyLog!.entries.add(entry);
+        _dailyLog!.increaseMultiplier(entry);
       });
 
       // Update Firestore
@@ -128,23 +108,18 @@ class _FoodLogState extends State<FoodLog> {
     if (!_isToday || _dailyLog == null) return;
 
     try {
-      // Find the last instance of this entry and remove it
-      final entryIndex = _dailyLog!.entries
-          .lastIndexWhere((e) => e.foodItem == entry.foodItem);
-      if (entryIndex != -1) {
-        setState(() {
-          _dailyLog!.entries.removeAt(entryIndex);
-        });
+      setState(() {
+        _dailyLog!.decreaseMultiplier(entry);
+      });
 
-        // Update Firestore
-        final dateStr = DateFormat('yyyy-MM-dd').format(_selectedDate);
-        await _firestore
-            .collection('users')
-            .doc(_auth.currentUser!.uid)
-            .collection('logs')
-            .doc(dateStr)
-            .set(_dailyLog!.toJson());
-      }
+      // Update Firestore
+      final dateStr = DateFormat('yyyy-MM-dd').format(_selectedDate);
+      await _firestore
+          .collection('users')
+          .doc(_auth.currentUser!.uid)
+          .collection('logs')
+          .doc(dateStr)
+          .set(_dailyLog!.toJson());
     } catch (e) {
       if (!mounted) return;
       showErrorMessage('Failed to remove item', context);
@@ -211,11 +186,11 @@ class _FoodLogState extends State<FoodLog> {
                         ListView.builder(
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
-                          itemCount: _getGroupedEntries().length,
+                          itemCount: _dailyLog!.entries.length,
                           padding: const EdgeInsets.all(16),
                           itemBuilder: (context, index) {
                             return EntryCard(
-                              groupedEntry: _getGroupedEntries()[index],
+                              entry: _dailyLog!.entries[index],
                               nutritionTargets: widget.nutritionTargets,
                               isToday: _isToday,
                               onRemove: _removeEntry,
