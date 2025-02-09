@@ -607,8 +607,10 @@ class _NutritionTrendsState extends State<NutritionTrends> {
     final avgValue = values.reduce((a, b) => a + b) / values.length;
     final maxValue = values.reduce((a, b) => a > b ? a : b);
     final recommendedValue = recommendedValues[selectedMetric] ?? 0.0;
-    final unit =
-        metricLabels[selectedMetric]?.replaceAll(RegExp(r'.*\(|\)'), '') ?? '';
+    final unit = showAsPercentage
+        ? '%'
+        : metricLabels[selectedMetric]?.replaceAll(RegExp(r'.*\(|\)'), '') ??
+            '';
     final progressPercentage =
         ((avgValue / (showAsPercentage ? 100 : recommendedValue)) * 100)
             .round();

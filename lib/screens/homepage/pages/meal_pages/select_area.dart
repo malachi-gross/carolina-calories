@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../config/app_theme.dart';
 import '../../../../models/food_entry.dart';
+import '../../../../models/menu_models/alpaca_menu.dart';
 
 class SelectArea extends StatelessWidget {
   final Map<String, dynamic>? nutritionTargets;
@@ -92,6 +93,14 @@ class SelectArea extends StatelessWidget {
                         Icons.fastfood,
                         isExternal: true,
                         menuModel: chickFilAMenu,
+                      ),
+                      LocationData(
+                        'Alpaca Chicken',
+                        'Lenoir Hall',
+                        'alpaca-chicken',
+                        Icons.fastfood,
+                        isExternal: true,
+                        menuModel: alpacaMenu,
                       ),
                       LocationData(
                         'Mediterannean Deli',
