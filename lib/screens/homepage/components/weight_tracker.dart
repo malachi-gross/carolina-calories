@@ -90,11 +90,16 @@ class _WeightTrackerState extends State<WeightTracker> {
     final docId = _getDocumentIdForDate(now);
 
     try {
-      final docRef = _firestore
+      final batch = _firestore.batch();
+
+      final logRef = _firestore
           .collection('users')
           .doc(_auth.currentUser!.uid)
           .collection('weight_logs')
           .doc(docId);
+
+      final userRef =
+          _firestore.collection('users').doc(_auth.currentUser!.uid);
 
       final entry = WeightEntry(
         id: docId,
@@ -102,7 +107,10 @@ class _WeightTrackerState extends State<WeightTracker> {
         date: DateTime(now.year, now.month, now.day),
       );
 
-      await docRef.set(entry.toJson(), SetOptions(merge: true));
+      batch.set(logRef, entry.toJson(), SetOptions(merge: true));
+      batch.update(userRef, {'weight': weight});
+
+      await batch.commit();
 
       _weightController.clear();
       await _loadWeightData();
