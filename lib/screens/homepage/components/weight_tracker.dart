@@ -737,7 +737,6 @@ class _WeightTrackerState extends State<WeightTracker> {
                                       index < filteredEntries.length) {
                                     final entry = filteredEntries[index];
 
-                                    // Calculate weight change from previous entry
                                     String changeText = '';
                                     Color changeColor = Colors.grey;
                                     if (index > 0) {
