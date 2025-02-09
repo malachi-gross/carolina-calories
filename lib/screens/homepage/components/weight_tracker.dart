@@ -648,31 +648,8 @@ class _WeightTrackerState extends State<WeightTracker> {
                         LineChartData(
                           gridData: const FlGridData(show: false),
                           titlesData: FlTitlesData(
-                            bottomTitles: AxisTitles(
-                              sideTitles: SideTitles(
-                                showTitles: true,
-                                reservedSize: 30,
-                                getTitlesWidget: (value, meta) {
-                                  if (value.toInt() >= filteredEntries.length) {
-                                    return const Text('');
-                                  }
-                                  return Padding(
-                                    padding: const EdgeInsets.only(top: 8.0),
-                                    child: Text(
-                                      DateFormat('MM/dd').format(
-                                        filteredEntries[value.toInt()].date,
-                                      ),
-                                      style: TextStyle(
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .outline,
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                  );
-                                },
-                                interval: 1,
-                              ),
+                            bottomTitles: const AxisTitles(
+                              sideTitles: SideTitles(showTitles: false),
                             ),
                             leftTitles: AxisTitles(
                               sideTitles: SideTitles(
@@ -712,15 +689,15 @@ class _WeightTrackerState extends State<WeightTracker> {
                               barWidth: 3,
                               dotData: FlDotData(
                                 show: true,
-                                getDotPainter: (spot, percent, barData, index) {
-                                  return FlDotCirclePainter(
-                                    radius: 4,
-                                    color: Theme.of(context).primaryColor,
-                                    strokeWidth: 2,
-                                    strokeColor:
-                                        Theme.of(context).colorScheme.surface,
-                                  );
-                                },
+                                getDotPainter:
+                                    (spot, percent, barData, index) =>
+                                        FlDotCirclePainter(
+                                  radius: 4,
+                                  color: Theme.of(context).primaryColor,
+                                  strokeWidth: 2,
+                                  strokeColor:
+                                      Theme.of(context).colorScheme.surface,
+                                ),
                               ),
                               belowBarData: BarAreaData(
                                 show: true,
@@ -735,6 +712,101 @@ class _WeightTrackerState extends State<WeightTracker> {
                               ),
                             ),
                           ],
+                          lineTouchData: LineTouchData(
+                            enabled: true,
+                            touchTooltipData: LineTouchTooltipData(
+                              fitInsideHorizontally: true,
+                              fitInsideVertically: true,
+                              getTooltipColor: (value) => Colors.white,
+                              tooltipRoundedRadius: 12,
+                              tooltipPadding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 12,
+                              ),
+                              tooltipBorder: BorderSide(
+                                color: Theme.of(context)
+                                    .primaryColor
+                                    .withOpacity(0.1),
+                                width: 2,
+                              ),
+                              tooltipMargin: 4,
+                              getTooltipItems: (touchedSpots) {
+                                return touchedSpots.map((spot) {
+                                  final index = spot.x.toInt();
+                                  if (index >= 0 &&
+                                      index < filteredEntries.length) {
+                                    final entry = filteredEntries[index];
+
+                                    // Calculate weight change from previous entry
+                                    String changeText = '';
+                                    Color changeColor = Colors.grey;
+                                    if (index > 0) {
+                                      final previousWeight =
+                                          filteredEntries[index - 1].weight;
+                                      final change =
+                                          entry.weight - previousWeight;
+                                      final changeAbs =
+                                          change.abs().toStringAsFixed(1);
+                                      final changeSymbol =
+                                          change >= 0 ? '+' : '-';
+                                      changeColor = widget.isWeightGain
+                                          ? (change >= 0
+                                              ? Colors.green
+                                              : Colors.red)
+                                          : (change >= 0
+                                              ? Colors.red
+                                              : Colors.green);
+
+                                      changeText =
+                                          '\n$changeSymbol$changeAbs lbs';
+                                    }
+
+                                    return LineTooltipItem(
+                                      DateFormat('MMM d, yyyy')
+                                          .format(entry.date),
+                                      TextStyle(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface
+                                            .withOpacity(0.7),
+                                        fontWeight: FontWeight.w500,
+                                        fontSize: 12,
+                                        height: 1.5,
+                                      ),
+                                      children: [
+                                        const TextSpan(text: '\n'),
+                                        TextSpan(
+                                          text:
+                                              '${entry.weight.toStringAsFixed(1)} lbs',
+                                          style: TextStyle(
+                                            color:
+                                                Theme.of(context).primaryColor,
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 16,
+                                            height: 1.5,
+                                          ),
+                                        ),
+                                        if (changeText.isNotEmpty)
+                                          TextSpan(
+                                            text: changeText,
+                                            style: TextStyle(
+                                              color: changeColor,
+                                              fontWeight: FontWeight.w600,
+                                              fontSize: 12,
+                                              height: 1.5,
+                                            ),
+                                          ),
+                                      ],
+                                    );
+                                  }
+                                  return null;
+                                }).toList();
+                              },
+                            ),
+                            touchCallback: (FlTouchEvent event,
+                                LineTouchResponse? touchResponse) {},
+                            handleBuiltInTouches: true,
+                          ),
                         ),
                       ),
           ),
