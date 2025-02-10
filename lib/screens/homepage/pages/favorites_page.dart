@@ -31,45 +31,53 @@ class _FavoritesPageState extends State<FavoritesPage> {
   List<FoodEntry> manualFavorites = [];
 
   bool isLoading = true;
-  bool isLoadingMore = false;
-  bool isLoadingAvailability = false;
-
   DailyLog? _dailyLog;
 
   // Cache for menu data
   final Map<String, MenuData> _menuCache = {};
+  final Map<String, Future<MenuData>> _pendingMenuFetches = {};
 
-  // Batch size for concurrent requests
-  static const int _batchSize = 5;
-
-  // Current number of days loaded
-  int _daysLoaded = 7;
+  // Track loading state for each favorite item
+  final Map<String, bool> _isLoadingAvailability = {};
 
   @override
   void initState() {
     super.initState();
-    _loadAllFavorites();
-    _loadDailyLog();
+    _loadInitialData();
   }
 
-  Future<void> _loadAllFavorites() async {
-    setState(() => isLoading = true);
-
+  Future<void> _loadInitialData() async {
     try {
-      // Load manual favorites
-      final manualSnapshot = await _firestore
-          .collection('users')
-          .doc(_auth.currentUser!.uid)
-          .collection('manual_favorites')
-          .get();
+      await Future.wait([
+        _loadFavorites(),
+        _loadDailyLog(),
+      ]);
 
-      // Load menu favorites
-      final menuSnapshot = await _firestore
-          .collection('users')
-          .doc(_auth.currentUser!.uid)
-          .collection('menu_favorites')
-          .get();
+      // Start loading availability for each menu favorite
+      for (var favorite in menuFavorites) {
+        _loadAvailabilityForItem(favorite.foodEntry);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => isLoading = false);
+      }
+    }
+  }
 
+  Future<void> _loadFavorites() async {
+    final manualSnapshot = await _firestore
+        .collection('users')
+        .doc(_auth.currentUser!.uid)
+        .collection('manual_favorites')
+        .get();
+
+    final menuSnapshot = await _firestore
+        .collection('users')
+        .doc(_auth.currentUser!.uid)
+        .collection('menu_favorites')
+        .get();
+
+    if (mounted) {
       setState(() {
         manualFavorites = manualSnapshot.docs
             .map((doc) => FoodEntry.fromJson(doc.data()))
@@ -79,102 +87,133 @@ class _FavoritesPageState extends State<FavoritesPage> {
             .map((doc) => FavoriteWithAvailability(
                 foodEntry: FoodEntry.fromJson(doc.data())))
             .toList();
-
-        isLoading = false;
-        if (menuFavorites.isNotEmpty) {
-          isLoadingAvailability = true;
-        }
       });
-
-      // Only load availability for menu favorites
-      if (menuFavorites.isNotEmpty) {
-        await _loadAvailability();
-      }
-    } catch (e) {
-      debugPrint('Error loading favorites: $e');
-    } finally {
-      if (mounted) {
-        setState(() {
-          isLoading = false;
-          isLoadingAvailability = false;
-        });
-      }
     }
   }
 
   Future<void> _loadDailyLog() async {
-    setState(() => isLoading = true);
+    final dateStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
+    final logDoc = await _firestore
+        .collection('users')
+        .doc(_auth.currentUser!.uid)
+        .collection('logs')
+        .doc(dateStr)
+        .get();
 
-    try {
-      final dateStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
-      final logDoc = await _firestore
-          .collection('users')
-          .doc(_auth.currentUser!.uid)
-          .collection('logs')
-          .doc(dateStr)
-          .get();
-
+    if (mounted) {
       setState(() {
         _dailyLog =
             logDoc.exists ? DailyLog.fromJson(logDoc.data()!) : DailyLog();
-        isLoading = false;
       });
-    } catch (e) {
-      debugPrint('Error loading daily log: $e');
-      setState(() => isLoading = false);
     }
   }
 
-  Future<void> _loadAvailability({bool loadMore = false}) async {
-    if (loadMore) {
-      setState(() => isLoadingMore = true);
-    }
+  Future<void> _loadAvailabilityForItem(FoodEntry foodEntry) async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoadingAvailability[foodEntry.foodItem] = true;
+    });
 
     try {
-      // Get dates for the period we want to load
-      final startDay = loadMore ? _daysLoaded : 0;
-      final endDay = loadMore ? _daysLoaded + 7 : _daysLoaded;
-
-      final dates = List.generate(endDay - startDay, (index) {
-        final date = DateTime.now().add(Duration(days: index + startDay));
+      // Get next 7 days of dates
+      final dates = List.generate(7, (index) {
+        final date = DateTime.now().add(Duration(days: index));
         return DateFormat('yyyy-MM-dd').format(date);
       });
 
-      // Process dates in batches
-      for (var i = 0; i < dates.length; i += _batchSize) {
-        final batch = dates.sublist(
-            i, i + _batchSize < dates.length ? i + _batchSize : dates.length);
+      DateTime? nextChaseDate;
+      DateTime? nextLenoirDate;
+      final foodItemLower = foodEntry.foodItem.toLowerCase();
 
-        await Future.wait(
-          batch
-              .expand((date) => [
-                    _fetchMenuForDate('chase', date),
-                    _fetchMenuForDate('top-of-lenoir', date),
-                  ])
-              .toList(),
-        );
+      for (var date in dates) {
+        if (nextChaseDate == null) {
+          final chaseMenu = await _fetchMenuForDate('chase', date);
+          if (chaseMenu.items.contains(foodItemLower)) {
+            nextChaseDate = DateFormat('yyyy-MM-dd').parse(date);
+          }
+        }
 
-        _updateAvailability(
-          List.generate(_daysLoaded + batch.length, (index) {
-            final date = DateTime.now().add(Duration(days: index));
-            return DateFormat('yyyy-MM-dd').format(date);
-          }),
-          menuFavorites.map((f) => f.foodEntry).toList(),
-        );
+        if (nextLenoirDate == null) {
+          final lenoirMenu = await _fetchMenuForDate('top-of-lenoir', date);
+          if (lenoirMenu.items.contains(foodItemLower)) {
+            nextLenoirDate = DateFormat('yyyy-MM-dd').parse(date);
+          }
+        }
+
+        if (nextChaseDate != null && nextLenoirDate != null) break;
       }
 
-      if (loadMore) {
-        _daysLoaded += 7;
+      if (mounted) {
+        setState(() {
+          final index = menuFavorites
+              .indexWhere((f) => f.foodEntry.foodItem == foodEntry.foodItem);
+          if (index != -1) {
+            menuFavorites[index] = FavoriteWithAvailability(
+              foodEntry: foodEntry,
+              nextChaseDate: nextChaseDate,
+              nextLenoirDate: nextLenoirDate,
+            );
+          }
+        });
       }
-    } catch (e) {
-      debugPrint('Error loading availability: $e');
     } finally {
       if (mounted) {
         setState(() {
-          isLoadingMore = false;
-          isLoadingAvailability = false;
+          _isLoadingAvailability[foodEntry.foodItem] = false;
         });
       }
+    }
+  }
+
+  Future<MenuData> _fetchMenuForDate(String location, String date) async {
+    final cacheKey = '$location-$date';
+
+    // Return cached data if available
+    if (_menuCache.containsKey(cacheKey)) {
+      return _menuCache[cacheKey]!;
+    }
+
+    // Return pending fetch if one exists
+    if (_pendingMenuFetches.containsKey(cacheKey)) {
+      return _pendingMenuFetches[cacheKey]!;
+    }
+
+    // Create new fetch
+    final future = _fetchMenuFromNetwork(location, date);
+    _pendingMenuFetches[cacheKey] = future;
+
+    try {
+      final result = await future;
+      _menuCache[cacheKey] = result;
+      _pendingMenuFetches.remove(cacheKey);
+      return result;
+    } catch (e) {
+      _pendingMenuFetches.remove(cacheKey);
+      rethrow;
+    }
+  }
+
+  Future<MenuData> _fetchMenuFromNetwork(String location, String date) async {
+    try {
+      final response = await http.get(
+        Uri.parse('https://dining.unc.edu/locations/$location/?date=$date'),
+      );
+
+      if (response.statusCode == 200) {
+        final document = html.parse(response.body);
+        final items = document
+            .querySelectorAll('li.menu-item-li a')
+            .map((e) => e.text.trim().toLowerCase())
+            .toList();
+
+        return MenuData(location: location, date: date, items: items);
+      }
+
+      return MenuData(location: location, date: date, items: []);
+    } catch (e) {
+      debugPrint('Error fetching menu for $location on $date: $e');
+      return MenuData(location: location, date: date, items: []);
     }
   }
 
@@ -220,7 +259,6 @@ class _FavoritesPageState extends State<FavoritesPage> {
         _dailyLog!.entries.add(entry);
       });
 
-      // Update Firestore
       final dateStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
       await _firestore
           .collection('users')
@@ -239,28 +277,20 @@ class _FavoritesPageState extends State<FavoritesPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        Scaffold(
-          body: CustomScrollView(
-            physics: isLoadingAvailability
-                ? const NeverScrollableScrollPhysics()
-                : const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              _buildAppBar(),
-              SliverPadding(
-                padding: const EdgeInsets.all(16),
-                sliver: isLoading
-                    ? const SliverFillRemaining(
-                        child: Center(child: CircularProgressIndicator()),
-                      )
-                    : _buildContent(),
-              ),
-            ],
+    return Scaffold(
+      body: CustomScrollView(
+        slivers: [
+          _buildAppBar(),
+          SliverPadding(
+            padding: const EdgeInsets.all(16),
+            sliver: isLoading
+                ? const SliverFillRemaining(
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                : _buildContent(),
           ),
-        ),
-        if (isLoadingAvailability) _buildLoadingOverlay(),
-      ],
+        ],
+      ),
     );
   }
 
@@ -315,13 +345,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
           }
 
           final manualIndex = index - 1;
-          if (manualIndex <= manualFavorites.length) {
-            if (manualIndex == manualFavorites.length) {
-              if (menuFavorites.isNotEmpty) {
-                return _buildSectionHeader('Carolina Dining Favorites');
-              }
-              return null;
-            }
+          if (manualIndex < manualFavorites.length) {
             return _ManualFavoriteCard(
               favorite: manualFavorites[manualIndex],
               onRemove: () =>
@@ -330,16 +354,20 @@ class _FavoritesPageState extends State<FavoritesPage> {
             );
           }
 
+          if (manualIndex == manualFavorites.length &&
+              menuFavorites.isNotEmpty) {
+            return _buildSectionHeader('Carolina Dining Favorites');
+          }
+
           final menuIndex = manualIndex - manualFavorites.length - 1;
           if (menuIndex < menuFavorites.length) {
             return _MenuFavoriteCard(
               favorite: menuFavorites[menuIndex],
               onRemove: () => _removeMenuFavorite(menuFavorites[menuIndex]),
+              isLoading: _isLoadingAvailability[
+                      menuFavorites[menuIndex].foodEntry.foodItem] ??
+                  false,
             );
-          }
-
-          if (menuIndex == menuFavorites.length) {
-            return _buildLoadMoreButton();
           }
 
           return null;
@@ -392,112 +420,6 @@ class _FavoritesPageState extends State<FavoritesPage> {
       ],
     );
   }
-
-  Widget _buildLoadMoreButton() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 16),
-      child: Center(
-        child: isLoadingMore
-            ? const CircularProgressIndicator()
-            : TextButton.icon(
-                onPressed: () => _loadAvailability(loadMore: true),
-                icon: const Icon(Icons.calendar_today),
-                label: const Text('Load More Dates'),
-              ),
-      ),
-    );
-  }
-
-  Widget _buildLoadingOverlay() {
-    return Container(
-      color: Colors.black.withOpacity(0.3),
-      child: const Center(
-        child: Card(
-          child: Padding(
-            padding: EdgeInsets.all(16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CircularProgressIndicator(),
-                SizedBox(height: 16),
-                Text(
-                  'Loading availability...',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<MenuData> _fetchMenuForDate(String location, String date) async {
-    final cacheKey = '$location-$date';
-    if (_menuCache.containsKey(cacheKey)) {
-      return _menuCache[cacheKey]!;
-    }
-
-    try {
-      final response = await http.get(
-        Uri.parse('https://dining.unc.edu/locations/$location/?date=$date'),
-      );
-
-      if (response.statusCode == 200) {
-        final document = html.parse(response.body);
-        final items = document
-            .querySelectorAll('li.menu-item-li a')
-            .map((e) => e.text.trim().toLowerCase())
-            .toList();
-
-        final menuData = MenuData(location: location, date: date, items: items);
-        _menuCache[cacheKey] = menuData;
-        return menuData;
-      }
-
-      final emptyMenu = MenuData(location: location, date: date, items: []);
-      _menuCache[cacheKey] = emptyMenu;
-      return emptyMenu;
-    } catch (e) {
-      debugPrint('Error fetching menu for $location on $date: $e');
-      return MenuData(location: location, date: date, items: []);
-    }
-  }
-
-  void _updateAvailability(List<String> dates, List<FoodEntry> favoriteFoods) {
-    final updatedFavorites = favoriteFoods.map((favorite) {
-      DateTime? nextChaseDate;
-      DateTime? nextLenoirDate;
-      final foodItemLower = favorite.foodItem.toLowerCase();
-
-      for (var date in dates) {
-        final chaseKey = 'chase-$date';
-        final lenoirKey = 'top-of-lenoir-$date';
-
-        if (nextChaseDate == null &&
-            _menuCache[chaseKey]?.items.contains(foodItemLower) == true) {
-          nextChaseDate = DateFormat('yyyy-MM-dd').parse(date);
-        }
-        if (nextLenoirDate == null &&
-            _menuCache[lenoirKey]?.items.contains(foodItemLower) == true) {
-          nextLenoirDate = DateFormat('yyyy-MM-dd').parse(date);
-        }
-      }
-
-      return FavoriteWithAvailability(
-        foodEntry: favorite,
-        nextChaseDate: nextChaseDate,
-        nextLenoirDate: nextLenoirDate,
-      );
-    }).toList();
-
-    if (mounted) {
-      setState(() => menuFavorites = updatedFavorites);
-    }
-  }
 }
 
 class _ManualFavoriteCard extends StatelessWidget {
@@ -520,14 +442,15 @@ class _ManualFavoriteCard extends StatelessWidget {
         contentPadding: const EdgeInsets.all(16),
         title: Row(
           children: [
-            Text(
-              favorite.foodItem,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
+            Expanded(
+              child: Text(
+                favorite.foodItem,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
-            const SizedBox(width: 8),
             IconButton(
               icon: const Icon(Icons.add_circle),
               color: AppTheme.carolinaBlue,
@@ -572,15 +495,10 @@ class _ManualFavoriteCard extends StatelessWidget {
             ),
           ],
         ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              icon: const Icon(Icons.star),
-              color: Colors.amber,
-              onPressed: onRemove,
-            ),
-          ],
+        trailing: IconButton(
+          icon: const Icon(Icons.star),
+          color: Colors.amber,
+          onPressed: onRemove,
         ),
       ),
     );
@@ -590,10 +508,12 @@ class _ManualFavoriteCard extends StatelessWidget {
 class _MenuFavoriteCard extends StatelessWidget {
   final FavoriteWithAvailability favorite;
   final VoidCallback onRemove;
+  final bool isLoading;
 
   const _MenuFavoriteCard({
     required this.favorite,
     required this.onRemove,
+    required this.isLoading,
   });
 
   String _formatDate(DateTime? date) {
@@ -663,7 +583,28 @@ class _MenuFavoriteCard extends StatelessWidget {
               onPressed: onRemove,
             ),
           ),
-          if (hasUpcoming) ...[
+          if (isLoading)
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Text(
+                    'Checking availability...',
+                    style: TextStyle(
+                      color: Colors.grey,
+                      fontSize: 14,
+                    ),
+                  ),
+                  SizedBox(width: 8),
+                  SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                ],
+              ),
+            )
+          else if (hasUpcoming) ...[
             const Divider(),
             Padding(
               padding: const EdgeInsets.all(16),
