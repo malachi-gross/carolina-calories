@@ -164,7 +164,7 @@ class _ManualEntryState extends State<ManualEntry> {
 
       // Prompt for Gemini
       const prompt = '''
-      Analyze this nutrition label image and extract the following values (respond in JSON format):
+      Analyze this nutrition label image and extract the following values. Respond ONLY with the JSON object, no additional text or formatting:
       {
         "foodItem": "name of the food",
         "calories": numeric value,
@@ -191,9 +191,22 @@ class _ManualEntryState extends State<ManualEntry> {
       final content = [Content.multi(parts)];
       final response = await model.generateContent(content);
 
+      // Clean and parse the JSON response
+      String cleanJson = response.text ?? '';
+
+      // Remove any markdown code block indicators
+      cleanJson = cleanJson.replaceAll('```json', '').replaceAll('```', '');
+
+      // Trim whitespace
+      cleanJson = cleanJson.trim();
+
+      // Handle empty response
+      if (cleanJson.isEmpty) {
+        throw Exception('Empty response from Gemini');
+      }
+
       // Parse the JSON response
-      final nutritionData =
-          jsonDecode(response.text ?? '') as Map<String, dynamic>;
+      final nutritionData = jsonDecode(cleanJson) as Map<String, dynamic>;
 
       // Update the form fields
       setState(() {
@@ -208,7 +221,9 @@ class _ManualEntryState extends State<ManualEntry> {
       });
     } catch (e) {
       if (!mounted) return;
-      showErrorMessage('Error analyzing nutrition label', context);
+      print('Error details: $e'); // More detailed error logging
+      showErrorMessage(
+          'Error analyzing nutrition label: ${e.toString()}', context);
     } finally {
       setState(() => _isAnalyzing = false);
     }
