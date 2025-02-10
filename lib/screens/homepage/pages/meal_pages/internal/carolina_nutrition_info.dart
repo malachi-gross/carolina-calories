@@ -219,7 +219,7 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
                       padding: const EdgeInsets.all(16),
                       sliver: SliverList(
                         delegate: SliverChildListDelegate([
-                          _buildDuplicateCounter(),
+                          _buildMultiplierCounter(),
                           _buildMacronutrients(),
                           const SizedBox(height: 16),
                           _buildDetailedNutrients(),
@@ -249,24 +249,48 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
     final foodEntry = FoodEntry(
       foodItem: widget.selectedItem,
       multiplier: multiplier,
-      calories: double.tryParse(_findValue('Calories')) ?? 0,
-      protein: double.tryParse(_findValue('Protein').split(' ').first) ?? 0,
-      carbs:
-          double.tryParse(_findValue('Total Carbohydrate').split(' ').first) ??
-              0,
-      fat: double.tryParse(_findValue('Total Fat').split(' ').first) ?? 0,
-      saturatedFat:
-          double.tryParse(_findValue('Saturated Fat').split(' ').first) ?? 0,
-      transFat: double.tryParse(_findValue('Trans Fat').split(' ').first) ?? 0,
-      cholesterol:
-          double.tryParse(_findValue('Cholesterol').split(' ').first) ?? 0,
-      fiber: double.tryParse(_findValue('Dietary Fiber').split(' ').first) ?? 0,
-      sugar: double.tryParse(_findValue('Sugars').split(' ').first) ?? 0,
-      calcium: double.tryParse(_findValue('Calcium').split(' ').first) ?? 0,
-      iron: double.tryParse(_findValue('Iron').split(' ').first) ?? 0,
-      potassium: double.tryParse(_findValue('Potassium').split(' ').first) ?? 0,
-      vitaminD: double.tryParse(_findValue('Vitamin D').split(' ').first) ?? 0,
-      sodium: double.tryParse(_findValue('Sodium').split(' ').first) ?? 0,
+      calories: double.parse(
+          (double.tryParse(_findValue('Calories')) ?? 0).toStringAsFixed(1)),
+      protein: double.parse(
+          (double.tryParse(_findValue('Protein').split(' ').first) ?? 0)
+              .toStringAsFixed(1)),
+      carbs: double.parse(
+          (double.tryParse(_findValue('Total Carbohydrate').split(' ').first) ??
+                  0)
+              .toStringAsFixed(1)),
+      fat: double.parse(
+          (double.tryParse(_findValue('Total Fat').split(' ').first) ?? 0)
+              .toStringAsFixed(1)),
+      saturatedFat: double.parse(
+          (double.tryParse(_findValue('Saturated Fat').split(' ').first) ?? 0)
+              .toStringAsFixed(1)),
+      transFat: double.parse(
+          (double.tryParse(_findValue('Trans Fat').split(' ').first) ?? 0)
+              .toStringAsFixed(1)),
+      cholesterol: double.parse(
+          (double.tryParse(_findValue('Cholesterol').split(' ').first) ?? 0)
+              .toStringAsFixed(1)),
+      fiber: double.parse(
+          (double.tryParse(_findValue('Dietary Fiber').split(' ').first) ?? 0)
+              .toStringAsFixed(1)),
+      sugar: double.parse(
+          (double.tryParse(_findValue('Sugars').split(' ').first) ?? 0)
+              .toStringAsFixed(1)),
+      calcium: double.parse(
+          (double.tryParse(_findValue('Calcium').split(' ').first) ?? 0)
+              .toStringAsFixed(1)),
+      iron: double.parse(
+          (double.tryParse(_findValue('Iron').split(' ').first) ?? 0)
+              .toStringAsFixed(1)),
+      potassium: double.parse(
+          (double.tryParse(_findValue('Potassium').split(' ').first) ?? 0)
+              .toStringAsFixed(1)),
+      vitaminD: double.parse(
+          (double.tryParse(_findValue('Vitamin D').split(' ').first) ?? 0)
+              .toStringAsFixed(1)),
+      sodium: double.parse(
+          (double.tryParse(_findValue('Sodium').split(' ').first) ?? 0)
+              .toStringAsFixed(1)),
     );
 
     final foodEntries = [foodEntry];
@@ -390,7 +414,7 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
     );
   }
 
-  Widget _buildDuplicateCounter() {
+  Widget _buildMultiplierCounter() {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -617,6 +641,9 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
 
     final percentage = _calculatePercentage(nutrient, value);
 
+    String roundedValue =
+        '${(double.tryParse(value.split(' ')[0]) ?? 0).toStringAsFixed(1)} ${value.split(' ')[1]}';
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
@@ -634,7 +661,7 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
           Expanded(
             flex: 1,
             child: Text(
-              value,
+              value.split(' ').length > 1 ? roundedValue : value,
               style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
