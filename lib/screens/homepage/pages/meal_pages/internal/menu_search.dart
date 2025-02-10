@@ -35,7 +35,7 @@ class _MenuSearchState extends State<MenuSearch> {
   String currentMenuUrl = '';
 
   Future<void> _searchHistoricalMenus(String query) async {
-    print('Starting historical menu search for query: $query');
+    if (!mounted) return;
     if (query.isEmpty) return;
 
     setState(() {
@@ -45,31 +45,27 @@ class _MenuSearchState extends State<MenuSearch> {
 
     try {
       final now = DateTime.now();
-      print(
-          'Searching through last 7 days from: ${DateFormat('yyyy-MM-dd').format(now)}');
 
       for (var i = 1; i <= 7; i++) {
+        if (!mounted) return;
         final date = now.subtract(Duration(days: i));
         final dateStr = DateFormat('yyyy-MM-dd').format(date);
         final menuUrl =
             'https://dining.unc.edu/locations/${widget.urlIdentifier}/?date=$dateStr';
-        print('Searching menu for date: $dateStr');
-        print('URL: $menuUrl');
 
         final response = await http.get(Uri.parse(menuUrl));
-        print('Response status code: ${response.statusCode}');
+        if (!mounted) return;
 
         if (response.statusCode == 200) {
           var document = html.parse(response.body);
           var menuItems = document.querySelectorAll('li.menu-item-li a');
-          print('Found ${menuItems.length} total menu items for $dateStr');
 
           for (var item in menuItems) {
+            if (!mounted) return;
             final itemText = item.text.trim();
             if (itemText.toLowerCase().contains(query.toLowerCase()) &&
                 !_foundItems
                     .any((existingItem) => existingItem.name == itemText)) {
-              print('Match found: $itemText on $dateStr');
               setState(() {
                 _foundItems.add(MenuItemData(
                   name: itemText,
@@ -81,35 +77,33 @@ class _MenuSearchState extends State<MenuSearch> {
           }
         }
       }
-      print('Search completed. Total matches found: ${_foundItems.length}');
     } catch (e) {
-      print('Error during search: $e');
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Error searching historical menus')),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Error searching historical menus')),
+        );
+      }
     } finally {
-      setState(() {
-        _isSearching = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isSearching = false;
+        });
+      }
     }
   }
 
   void _toggleItemSelection(MenuItemData item) {
-    print('Toggling selection for item: ${item.name}');
+    if (!mounted) return;
     setState(() {
       if (_selectedItems.contains(item)) {
         _selectedItems.remove(item);
-        print('Item removed from selection');
       } else {
         _selectedItems.add(item);
-        print('Item added to selection');
       }
     });
-    print('Current selected items count: ${_selectedItems.length}');
   }
 
   Future<void> _addSelectedItems() async {
-    print('Starting to add selected items. Count: ${_selectedItems.length}');
     if (_selectedItems.isEmpty) return;
 
     setState(() {
@@ -118,20 +112,8 @@ class _MenuSearchState extends State<MenuSearch> {
     });
 
     final itemsToProcess = Set<MenuItemData>.from(_selectedItems);
-    print('Items to process: ${itemsToProcess.map((e) => e.name).join(", ")}');
     final completer = Completer<void>();
     var checkCount = 0;
-
-    Timer.periodic(const Duration(milliseconds: 500), (timer) {
-      checkCount++;
-      print(
-          'Check count: $checkCount, Remaining items: ${_selectedItems.length}');
-      if (_selectedItems.isEmpty || checkCount > 60) {
-        print('Processing complete or timeout reached');
-        timer.cancel();
-        completer.complete();
-      }
-    });
 
     if (!mounted) return;
     showDialog(
@@ -159,50 +141,50 @@ class _MenuSearchState extends State<MenuSearch> {
       },
     );
 
+    Timer.periodic(const Duration(milliseconds: 500), (timer) {
+      checkCount++;
+      if (_selectedItems.isEmpty || checkCount > 60 || !mounted) {
+        timer.cancel();
+        completer.complete();
+      }
+    });
+
     if (_selectedItems.isNotEmpty) {
       final firstItem = _selectedItems.first;
       currentMenuUrl = firstItem.menuUrl;
-      print('Setting WebView URL to: $currentMenuUrl');
     }
 
     await completer.future;
 
-    setState(() {
-      _isAddingItems = false;
-    });
+    if (mounted) {
+      setState(() {
+        _isAddingItems = false;
+      });
 
-    if (!mounted) return;
-    Navigator.of(context).pop();
-    Navigator.of(context).pop();
-
-    print('Processing completed. Total food entries: ${foodEntries.length}');
-    widget.onItemsAdded(foodEntries);
+      Navigator.of(context).pop();
+      Navigator.of(context).pop();
+      widget.onItemsAdded(foodEntries);
+    }
   }
 
   JavascriptChannel _createJavaScriptChannel(BuildContext context) {
     return JavascriptChannel(
       name: 'NutritionInfoChannel',
       onMessageReceived: (JavascriptMessage message) {
-        print('Received JavaScript message: ${message.message}');
         try {
           final data = json.decode(message.message);
-          print('Decoded JSON data: $data');
 
           if (data is Map && data.containsKey('error')) {
-            print('Error in JavaScript response: ${data['error']}');
             _handleFailedItem();
             return;
           }
 
           if (data is List) {
-            print('Processing nutrition data list');
             _processNutritionData(data);
           } else {
-            print('Unexpected data format received: ${data.runtimeType}');
             _handleFailedItem();
           }
         } catch (e) {
-          print('Error processing JavaScript message: $e');
           _handleFailedItem();
         }
       },
@@ -210,7 +192,7 @@ class _MenuSearchState extends State<MenuSearch> {
   }
 
   void _processNutritionData(List data) {
-    print('Processing nutrition data: $data');
+    if (!mounted) return;
     setState(() {
       String dataString = data.join(', ');
       List<String> entries = dataString.split(', ');
@@ -222,7 +204,6 @@ class _MenuSearchState extends State<MenuSearch> {
           String nutrient = match.group(1)!.trim();
           String value = match.group(2)!.trim();
           nutritionInfo[nutrient] = value;
-          print('Parsed nutrition info: $nutrient = $value');
         }
       }
       _createAndAddFoodEntry();
@@ -230,19 +211,16 @@ class _MenuSearchState extends State<MenuSearch> {
   }
 
   void _handleFailedItem() {
-    print('Handling failed item');
+    if (!mounted) return;
     if (_selectedItems.isNotEmpty) {
       final failedItem = _selectedItems.first;
-      print('Failed item: ${failedItem.name}');
       setState(() {
         _selectedItems.remove(failedItem);
       });
 
       if (_selectedItems.isNotEmpty) {
         final nextItem = _selectedItems.first;
-        print('Moving to next item: ${nextItem.name}');
         currentMenuUrl = nextItem.menuUrl;
-        print('Updating WebView URL to: $currentMenuUrl');
         _controller.loadUrl(currentMenuUrl);
         nutritionInfo.clear();
       }
@@ -250,10 +228,9 @@ class _MenuSearchState extends State<MenuSearch> {
   }
 
   void _createAndAddFoodEntry() {
-    if (_selectedItems.isEmpty) return;
+    if (!mounted || _selectedItems.isEmpty) return;
 
     final currentItem = _selectedItems.first;
-    print('Creating food entry for: ${currentItem.name}');
 
     final foodEntry = FoodEntry(
       foodItem: currentItem.name,
@@ -301,16 +278,14 @@ class _MenuSearchState extends State<MenuSearch> {
               .toStringAsFixed(1)),
     );
 
-    print('Created food entry: ${foodEntry.toString()}');
-    foodEntries.add(foodEntry);
-    _selectedItems.remove(currentItem);
-    print('Remaining items to process: ${_selectedItems.length}');
+    setState(() {
+      foodEntries.add(foodEntry);
+      _selectedItems.remove(currentItem);
+    });
 
     if (_selectedItems.isNotEmpty) {
       final nextItem = _selectedItems.first;
-      print('Moving to next item: ${nextItem.name}');
       currentMenuUrl = nextItem.menuUrl;
-      print('Updating WebView URL to: $currentMenuUrl');
       _controller.loadUrl(currentMenuUrl);
       nutritionInfo.clear();
     }
@@ -318,17 +293,13 @@ class _MenuSearchState extends State<MenuSearch> {
 
   String _findValue(String nutrient) {
     final value = nutritionInfo[nutrient] ?? '';
-    print('Looking up $nutrient: $value');
     return value;
   }
 
   void _fetchNutritionInfo(MenuItemData selectedItem) async {
-    print('Fetching nutrition info for: ${selectedItem.name}');
-    print('Current menu URL: $currentMenuUrl');
     try {
       final escapedItem =
           selectedItem.name.replaceAll('"', '\\"').replaceAll("'", "\\'");
-      print('Escaped item name: $escapedItem');
 
       await _controller.runJavascript('''
       (async function() {
@@ -384,11 +355,11 @@ class _MenuSearchState extends State<MenuSearch> {
       })();
     ''');
     } catch (e) {
-      print('Error executing JavaScript: $e');
       _handleFailedItem();
     }
   }
 
+  @override
   @override
   Widget build(BuildContext context) {
     return GestureDetector(

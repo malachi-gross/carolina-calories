@@ -914,50 +914,70 @@ class _CarolinaMenuState extends State<CarolinaMenu>
                   ),
         floatingActionButton: Stack(
           children: [
-            if (!_isClosed &&
-                _isMultiSelectMode &&
-                _selectedItems.isNotEmpty &&
-                _isSelectedDateToday)
+            if (!_isClosed && _isSelectedDateToday)
               Positioned(
-                bottom: 0,
-                right: 0,
-                child: FloatingActionButton.extended(
-                  onPressed: _addSelectedItems,
-                  label: Text('Add ${_selectedItems.length} items'),
-                  icon: const Icon(Icons.add),
-                ),
-              ),
-            if (!_isClosed && !_isMultiSelectMode && _isSelectedDateToday)
-              Positioned(
-                bottom:
-                    _isMultiSelectMode && _selectedItems.isNotEmpty ? 80 : 0,
-                right: 0,
-                child: FloatingActionButton(
-                  heroTag: 'search_historical',
-                  onPressed: () {
-                    showDialog(
-                      context: context,
-                      builder: (context) => MenuSearch(
-                        urlIdentifier: widget.urlIdentifier,
-                        nutritionTargets: widget.nutritionTargets,
-                        onItemsAdded: (entries) {
-                          // Handle the added entries similar to _addSelectedItems
-                          final lastMenuParams = {
-                            'urlIdentifier': widget.urlIdentifier,
-                            'locationName': widget.locationName,
-                            'nutritionTargets': widget.nutritionTargets,
-                          };
-
-                          context.pushReplacement('/homepage', extra: {
-                            'foodEntries': entries,
-                            'showMenuReturn': true,
-                            'lastMenuParams': lastMenuParams,
-                          });
-                        },
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    // Multi-select FAB
+                    if (_isMultiSelectMode && _selectedItems.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: FloatingActionButton.extended(
+                          onPressed: _addSelectedItems,
+                          backgroundColor: Theme.of(context).primaryColor,
+                          elevation: 4,
+                          label: Row(
+                            children: [
+                              const Icon(Icons.add),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Add ${_selectedItems.length} items',
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                    );
-                  },
-                  child: const Icon(Icons.help_outline),
+
+                    // Search FAB
+                    if (!_isMultiSelectMode)
+                      FloatingActionButton(
+                        heroTag: 'search_historical',
+                        onPressed: () {
+                          showDialog(
+                            context: context,
+                            builder: (context) => MenuSearch(
+                              urlIdentifier: widget.urlIdentifier,
+                              nutritionTargets: widget.nutritionTargets,
+                              onItemsAdded: (entries) {
+                                final lastMenuParams = {
+                                  'urlIdentifier': widget.urlIdentifier,
+                                  'locationName': widget.locationName,
+                                  'nutritionTargets': widget.nutritionTargets,
+                                };
+
+                                context.pushReplacement('/homepage', extra: {
+                                  'foodEntries': entries,
+                                  'showMenuReturn': true,
+                                  'lastMenuParams': lastMenuParams,
+                                });
+                              },
+                            ),
+                          );
+                        },
+                        backgroundColor: Theme.of(context).primaryColor,
+                        elevation: 4,
+                        child: const Icon(
+                          Icons.help_outline,
+                          size: 28,
+                        ),
+                      ),
+                  ],
                 ),
               ),
           ],
