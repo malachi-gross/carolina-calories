@@ -85,12 +85,10 @@ class _FoodLogState extends State<FoodLog> {
     if (!_isToday || _dailyLog == null) return;
 
     try {
-      // Add to daily log
       setState(() {
         _dailyLog!.increaseMultiplier(entry);
       });
 
-      // Update Firestore
       final dateStr = DateFormat('yyyy-MM-dd').format(_selectedDate);
       await _firestore
           .collection('users')
@@ -112,7 +110,6 @@ class _FoodLogState extends State<FoodLog> {
         _dailyLog!.decreaseMultiplier(entry);
       });
 
-      // Update Firestore
       final dateStr = DateFormat('yyyy-MM-dd').format(_selectedDate);
       await _firestore
           .collection('users')
@@ -124,6 +121,54 @@ class _FoodLogState extends State<FoodLog> {
       if (!mounted) return;
       showErrorMessage('Failed to remove item', context);
     }
+  }
+
+  Future<void> _deleteEntry(FoodEntry entry) async {
+    if (!_isToday || _dailyLog == null) return;
+
+    try {
+      int index = _dailyLog!.entries.indexOf(entry);
+      setState(() {
+        _dailyLog!.removeEntry(index);
+      });
+
+      final dateStr = DateFormat('yyyy-MM-dd').format(_selectedDate);
+      await _firestore
+          .collection('users')
+          .doc(_auth.currentUser!.uid)
+          .collection('logs')
+          .doc(dateStr)
+          .set(_dailyLog!.toJson());
+    } catch (e) {
+      if (!mounted) return;
+      showErrorMessage('Failed to delete item', context);
+    }
+  }
+
+  Future<bool> _confirmDismiss(DismissDirection direction) async {
+    if (!_isToday) return false;
+
+    return await showDialog(
+          context: context,
+          builder: (BuildContext context) {
+            return AlertDialog(
+              title: const Text('Confirm Delete'),
+              content:
+                  const Text('Are you sure you want to remove this entry?'),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(false),
+                  child: const Text('CANCEL'),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(true),
+                  child: const Text('DELETE'),
+                ),
+              ],
+            );
+          },
+        ) ??
+        false;
   }
 
   @override
@@ -189,12 +234,33 @@ class _FoodLogState extends State<FoodLog> {
                           itemCount: _dailyLog!.entries.length,
                           padding: const EdgeInsets.all(16),
                           itemBuilder: (context, index) {
-                            return EntryCard(
-                              entry: _dailyLog!.entries[index],
-                              nutritionTargets: widget.nutritionTargets,
-                              isToday: _isToday,
-                              onRemove: _removeEntry,
-                              onAdd: _quickAdd,
+                            final entry = _dailyLog!.entries[index];
+                            return Dismissible(
+                              key: Key(entry.hashCode.toString()),
+                              direction: DismissDirection.endToStart,
+                              confirmDismiss: _confirmDismiss,
+                              onDismissed: (direction) {
+                                _deleteEntry(entry);
+                              },
+                              background: Container(
+                                alignment: Alignment.centerRight,
+                                padding: const EdgeInsets.only(right: 20.0),
+                                decoration: BoxDecoration(
+                                  color: Colors.redAccent,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: const Icon(
+                                  Icons.delete,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              child: EntryCard(
+                                entry: entry,
+                                nutritionTargets: widget.nutritionTargets,
+                                isToday: _isToday,
+                                onRemove: _removeEntry,
+                                onAdd: _quickAdd,
+                              ),
                             );
                           },
                         ),

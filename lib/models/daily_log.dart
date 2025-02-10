@@ -76,30 +76,7 @@ class DailyLog {
   }
 
   void removeEntry(int index) {
-    FoodEntry entry = entries[index];
-
-    if (entry.multiplier > 0.5) {
-      entries[index] = FoodEntry(
-        foodItem: entry.foodItem,
-        multiplier: entry.multiplier - 0.5,
-        calories: entry.calories,
-        protein: entry.protein,
-        carbs: entry.carbs,
-        fat: entry.fat,
-        saturatedFat: entry.saturatedFat,
-        transFat: entry.transFat,
-        cholesterol: entry.cholesterol,
-        fiber: entry.fiber,
-        sugar: entry.sugar,
-        calcium: entry.calcium,
-        iron: entry.iron,
-        potassium: entry.potassium,
-        vitaminD: entry.vitaminD,
-        sodium: entry.sodium,
-      );
-    } else {
-      entries.removeAt(index);
-    }
+    entries.removeAt(index);
   }
 
   void increaseMultiplier(FoodEntry entry) {
