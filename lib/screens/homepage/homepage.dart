@@ -225,8 +225,6 @@ class _HomepageState extends State<Homepage> {
         backgroundColor: AppTheme.navyBlue,
         duration: const Duration(seconds: 4),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-        margin: const EdgeInsets.all(16),
-        behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
         ),

@@ -10,6 +10,8 @@ import 'package:html/parser.dart' as html;
 import 'package:intl/intl.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import 'menu_search.dart';
+
 class MealTime {
   final String name;
   final TimeOfDay startTime;
@@ -372,7 +374,7 @@ class _CarolinaMenuState extends State<CarolinaMenu>
     Navigator.of(context).pop();
 
     final lastMenuParams = {
-      'menuUrl': menuUrl,
+      'urlIdentifier': widget.urlIdentifier,
       'locationName': widget.locationName,
       'nutritionTargets': widget.nutritionTargets,
     };
@@ -910,16 +912,56 @@ class _CarolinaMenuState extends State<CarolinaMenu>
                         ),
                     ],
                   ),
-        floatingActionButton: (_isClosed ||
-                !_isMultiSelectMode ||
-                _selectedItems.isEmpty ||
-                !_isSelectedDateToday)
-            ? null
-            : FloatingActionButton.extended(
-                onPressed: _addSelectedItems,
-                label: Text('Add ${_selectedItems.length} items'),
-                icon: const Icon(Icons.add),
+        floatingActionButton: Stack(
+          children: [
+            if (!_isClosed &&
+                _isMultiSelectMode &&
+                _selectedItems.isNotEmpty &&
+                _isSelectedDateToday)
+              Positioned(
+                bottom: 0,
+                right: 0,
+                child: FloatingActionButton.extended(
+                  onPressed: _addSelectedItems,
+                  label: Text('Add ${_selectedItems.length} items'),
+                  icon: const Icon(Icons.add),
+                ),
               ),
+            if (!_isClosed && !_isMultiSelectMode && _isSelectedDateToday)
+              Positioned(
+                bottom:
+                    _isMultiSelectMode && _selectedItems.isNotEmpty ? 80 : 0,
+                right: 0,
+                child: FloatingActionButton(
+                  heroTag: 'search_historical',
+                  onPressed: () {
+                    showDialog(
+                      context: context,
+                      builder: (context) => MenuSearch(
+                        urlIdentifier: widget.urlIdentifier,
+                        nutritionTargets: widget.nutritionTargets,
+                        onItemsAdded: (entries) {
+                          // Handle the added entries similar to _addSelectedItems
+                          final lastMenuParams = {
+                            'urlIdentifier': widget.urlIdentifier,
+                            'locationName': widget.locationName,
+                            'nutritionTargets': widget.nutritionTargets,
+                          };
+
+                          context.pushReplacement('/homepage', extra: {
+                            'foodEntries': entries,
+                            'showMenuReturn': true,
+                            'lastMenuParams': lastMenuParams,
+                          });
+                        },
+                      ),
+                    );
+                  },
+                  child: const Icon(Icons.help_outline),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
