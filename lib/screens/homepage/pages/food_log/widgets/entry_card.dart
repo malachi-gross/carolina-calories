@@ -277,7 +277,7 @@ class _EntryCardState extends State<EntryCard> {
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
+                      horizontal: 8,
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
@@ -285,7 +285,7 @@ class _EntryCardState extends State<EntryCard> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      'x$count',
+                      'x${(count % 1 == 0) ? count.toInt().toString() : count.toStringAsFixed(1)}',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
@@ -336,7 +336,7 @@ class _EntryCardState extends State<EntryCard> {
         const Divider(),
         const SizedBox(height: 12),
         Text(
-          'Total Values (x$count)',
+          'Total Values (x${(count % 1 == 0) ? count.toInt().toString() : count.toStringAsFixed(1)})',
           style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.bold,

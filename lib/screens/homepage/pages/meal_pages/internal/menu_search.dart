@@ -434,7 +434,7 @@ class _MenuSearchState extends State<MenuSearch> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Search Past Menus',
+                                'Don\'t see an item?',
                                 style: Theme.of(context)
                                     .textTheme
                                     .titleLarge

@@ -340,7 +340,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
     return SliverList(
       delegate: SliverChildBuilderDelegate(
         (context, index) {
-          if (index == 0 && manualFavorites.isNotEmpty) {
+          if (index == 0) {
             return _buildSectionHeader('My Custom Meals');
           }
 

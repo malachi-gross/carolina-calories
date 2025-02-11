@@ -147,7 +147,7 @@ class NutrientBreakdown extends StatelessWidget {
                                         borderRadius: BorderRadius.circular(12),
                                       ),
                                       child: Text(
-                                        '×$count',
+                                        '×${(count % 1 == 0) ? count.toInt().toString() : count.toStringAsFixed(1)}',
                                         style: TextStyle(
                                           fontSize: 13,
                                           color: Colors.grey.shade700,

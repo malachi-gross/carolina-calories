@@ -238,7 +238,7 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
           : FloatingActionButton.extended(
               onPressed: _addToDaily,
               label: Text(
-                  'Add ${multiplier.toStringAsFixed(1)} serving${multiplier != 1.0 ? 's' : ''} to Daily Log'),
+                  'Add ${(multiplier % 1 == 0) ? multiplier.toInt().toString() : multiplier.toStringAsFixed(1)} serving${multiplier != 1.0 ? 's' : ''} to Daily Log'),
               icon: const Icon(Icons.add),
               backgroundColor: AppTheme.carolinaBlue,
             ),
@@ -428,12 +428,18 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
             }
           },
         ),
-        Text(
-          multiplier.toStringAsFixed(1),
-          style: const TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
-            color: AppTheme.navyBlue,
+        Container(
+          width: 48,
+          alignment: Alignment.center,
+          child: Text(
+            (multiplier % 1 == 0)
+                ? multiplier.toInt().toString()
+                : multiplier.toStringAsFixed(1),
+            style: const TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+              color: AppTheme.navyBlue,
+            ),
           ),
         ),
         IconButton(
