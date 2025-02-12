@@ -228,7 +228,7 @@ class _HomepageState extends State<Homepage> {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
         ),
-        dismissDirection: DismissDirection.horizontal,
+        dismissDirection: DismissDirection.down,
         elevation: 6,
       ),
     );
