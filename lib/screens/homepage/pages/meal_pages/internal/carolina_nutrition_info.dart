@@ -647,8 +647,9 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
 
     final percentage = _calculatePercentage(nutrient, value);
 
-    String roundedValue =
-        '${(double.tryParse(value.split(' ')[0]) ?? 0).toStringAsFixed(1)} ${value.split(' ')[1]}';
+    String roundedValue = value.trim().split(' ').length > 1
+        ? '${(double.tryParse(value.split(' ')[0]) ?? 0).toStringAsFixed(1)} ${value.split(' ')[1]}'
+        : (double.tryParse(value) ?? 0).toStringAsFixed(1);
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
