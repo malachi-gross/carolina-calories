@@ -246,7 +246,7 @@ class _ExternalNutritionInfoState extends State<ExternalNutritionInfo> {
             padding: const EdgeInsets.all(16),
             sliver: SliverList(
               delegate: SliverChildListDelegate([
-                _buildDuplicateCounter(),
+                _buildMultiplierCounter(),
                 _buildMacronutrients(),
                 const SizedBox(height: 16),
                 _buildDetailedNutrients(),
@@ -261,7 +261,7 @@ class _ExternalNutritionInfoState extends State<ExternalNutritionInfo> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _addToDaily,
         label: Text(
-            'Add ${multiplier.toStringAsFixed(1)} serving${multiplier != 1.0 ? 's' : ''} to Daily Log'),
+            'Add ${(multiplier % 1 == 0) ? multiplier.toInt().toString() : multiplier.toStringAsFixed(1)} serving${multiplier != 1.0 ? 's' : ''} to Daily Log'),
         icon: const Icon(Icons.add),
         backgroundColor: AppTheme.carolinaBlue,
       ),
@@ -286,7 +286,7 @@ class _ExternalNutritionInfoState extends State<ExternalNutritionInfo> {
     context.pop(foodEntries);
   }
 
-  Widget _buildDuplicateCounter() {
+  Widget _buildMultiplierCounter() {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -300,12 +300,18 @@ class _ExternalNutritionInfoState extends State<ExternalNutritionInfo> {
             }
           },
         ),
-        Text(
-          multiplier.toString(),
-          style: const TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
-            color: AppTheme.navyBlue,
+        Container(
+          width: 48,
+          alignment: Alignment.center,
+          child: Text(
+            (multiplier % 1 == 0)
+                ? multiplier.toInt().toString()
+                : multiplier.toStringAsFixed(1),
+            style: const TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+              color: AppTheme.navyBlue,
+            ),
           ),
         ),
         IconButton(
