@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:carolina_calories/utils/void_methods/error_message.dart';
 import 'package:carolina_calories/utils/void_methods/success_message.dart';
 import 'package:flutter/material.dart';
@@ -655,7 +657,11 @@ class _WeightTrackerState extends State<WeightTracker> {
                               sideTitles: SideTitles(
                                 showTitles: true,
                                 reservedSize: 40,
+                                interval: 1, // Add this to ensure even spacing
                                 getTitlesWidget: (value, meta) {
+                                  // Only show the title if it's not the top-most value
+                                  if (meta.max == value)
+                                    return const SizedBox.shrink();
                                   return Text(
                                     value.toStringAsFixed(0),
                                     style: TextStyle(
@@ -675,6 +681,12 @@ class _WeightTrackerState extends State<WeightTracker> {
                             ),
                           ),
                           borderData: FlBorderData(show: false),
+                          minY:
+                              filteredEntries.map((e) => e.weight).reduce(min) -
+                                  1,
+                          maxY:
+                              filteredEntries.map((e) => e.weight).reduce(max) +
+                                  1,
                           lineBarsData: [
                             LineChartBarData(
                               spots: List.generate(
