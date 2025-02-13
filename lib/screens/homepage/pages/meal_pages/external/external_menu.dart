@@ -150,137 +150,143 @@ class _ExternalMenuState extends State<ExternalMenu>
               .toList(),
         ),
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(8.0),
-            child: Stack(
-              children: [
-                TextField(
-                  controller: _searchController,
-                  focusNode: _focusNode,
-                  decoration: InputDecoration(
-                    hintText: 'Search items...',
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: _searchController.text.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() {
-                                _suggestions = [];
-                                _showSuggestions = false;
-                              });
-                            },
-                          )
-                        : null,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    filled: true,
-                    fillColor: Theme.of(context).cardColor,
-                  ),
-                ),
-                if (_showSuggestions)
-                  Positioned(
-                    top: 60,
-                    left: 0,
-                    right: 0,
-                    child: Card(
-                      elevation: 8,
-                      child: ListView.builder(
-                        shrinkWrap: true,
-                        physics: const ClampingScrollPhysics(),
-                        itemCount: _suggestions.length,
-                        itemBuilder: (context, index) {
-                          final suggestion = _suggestions[index];
-                          return ListTile(
-                            title: Text(suggestion.foodEntry.foodItem),
-                            subtitle: Text(
-                                '${suggestion.category} - ${suggestion.subcategory}'),
-                            onTap: () {
-                              _searchController.text =
-                                  suggestion.foodEntry.foodItem;
-                              if (_isMultiSelectMode) {
-                                _toggleItemSelection(suggestion.foodEntry);
-                              } else {
-                                _onItemSelected(context, suggestion.foodEntry);
-                              }
-                              setState(() {
-                                _showSuggestions = false;
-                              });
-                              _focusNode.unfocus();
-                            },
-                            trailing: _isMultiSelectMode
-                                ? Checkbox(
-                                    value: _selectedItems
-                                        .contains(suggestion.foodEntry),
-                                    onChanged: (_) => _toggleItemSelection(
-                                        suggestion.foodEntry),
-                                  )
-                                : const Icon(Icons.arrow_forward_ios, size: 16),
-                          );
-                        },
+      body: GestureDetector(
+        onTap: () => FocusScope.of(context).unfocus(),
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: Stack(
+                children: [
+                  TextField(
+                    controller: _searchController,
+                    focusNode: _focusNode,
+                    decoration: InputDecoration(
+                      hintText: 'Search items...',
+                      prefixIcon: const Icon(Icons.search),
+                      suffixIcon: _searchController.text.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.clear),
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() {
+                                  _suggestions = [];
+                                  _showSuggestions = false;
+                                });
+                              },
+                            )
+                          : null,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
                       ),
+                      filled: true,
+                      fillColor: Theme.of(context).cardColor,
                     ),
                   ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: widget.menuModel!.keys.map((category) {
-                return ListView.builder(
-                  itemCount: widget.menuModel![category]!.keys.length,
-                  itemBuilder: (context, index) {
-                    String subcategory =
-                        widget.menuModel![category]!.keys.elementAt(index);
-                    List<FoodEntry> filteredItems = widget
-                        .menuModel![category]![subcategory]!
-                        .where(_itemMatchesSearch)
-                        .toList();
-
-                    if (filteredItems.isEmpty && _searchQuery.isNotEmpty) {
-                      return const SizedBox.shrink();
-                    }
-
-                    return Card(
-                      margin: const EdgeInsets.all(8.0),
-                      elevation: 2,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10.0),
-                      ),
-                      child: ExpansionTile(
-                        shape: const Border(),
-                        title: Text(
-                          subcategory,
-                          style: const TextStyle(fontWeight: FontWeight.bold),
+                  if (_showSuggestions)
+                    Positioned(
+                      top: 60,
+                      left: 0,
+                      right: 0,
+                      child: Card(
+                        elevation: 8,
+                        child: ListView.builder(
+                          shrinkWrap: true,
+                          physics: const ClampingScrollPhysics(),
+                          itemCount: _suggestions.length,
+                          itemBuilder: (context, index) {
+                            final suggestion = _suggestions[index];
+                            return ListTile(
+                              title: Text(suggestion.foodEntry.foodItem),
+                              subtitle: Text(
+                                  '${suggestion.category} - ${suggestion.subcategory}'),
+                              onTap: () {
+                                _searchController.text =
+                                    suggestion.foodEntry.foodItem;
+                                if (_isMultiSelectMode) {
+                                  _toggleItemSelection(suggestion.foodEntry);
+                                } else {
+                                  _onItemSelected(
+                                      context, suggestion.foodEntry);
+                                }
+                                setState(() {
+                                  _showSuggestions = false;
+                                });
+                                _focusNode.unfocus();
+                              },
+                              trailing: _isMultiSelectMode
+                                  ? Checkbox(
+                                      value: _selectedItems
+                                          .contains(suggestion.foodEntry),
+                                      onChanged: (_) => _toggleItemSelection(
+                                          suggestion.foodEntry),
+                                    )
+                                  : const Icon(Icons.arrow_forward_ios,
+                                      size: 16),
+                            );
+                          },
                         ),
-                        initiallyExpanded: _searchQuery.isNotEmpty,
-                        children: filteredItems.map((item) {
-                          return ListTile(
-                            title: Text(item.foodItem),
-                            trailing: _isMultiSelectMode
-                                ? Checkbox(
-                                    value: _selectedItems.contains(item),
-                                    onChanged: (_) =>
-                                        _toggleItemSelection(item),
-                                  )
-                                : const Icon(Icons.arrow_forward_ios, size: 16),
-                            onTap: () => _isMultiSelectMode
-                                ? _toggleItemSelection(item)
-                                : _onItemSelected(context, item),
-                          );
-                        }).toList(),
                       ),
-                    );
-                  },
-                );
-              }).toList(),
+                    ),
+                ],
+              ),
             ),
-          ),
-        ],
+            Expanded(
+              child: TabBarView(
+                controller: _tabController,
+                children: widget.menuModel!.keys.map((category) {
+                  return ListView.builder(
+                    itemCount: widget.menuModel![category]!.keys.length,
+                    itemBuilder: (context, index) {
+                      String subcategory =
+                          widget.menuModel![category]!.keys.elementAt(index);
+                      List<FoodEntry> filteredItems = widget
+                          .menuModel![category]![subcategory]!
+                          .where(_itemMatchesSearch)
+                          .toList();
+
+                      if (filteredItems.isEmpty && _searchQuery.isNotEmpty) {
+                        return const SizedBox.shrink();
+                      }
+
+                      return Card(
+                        margin: const EdgeInsets.all(8.0),
+                        elevation: 2,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10.0),
+                        ),
+                        child: ExpansionTile(
+                          shape: const Border(),
+                          title: Text(
+                            subcategory,
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          initiallyExpanded: _searchQuery.isNotEmpty,
+                          children: filteredItems.map((item) {
+                            return ListTile(
+                              title: Text(item.foodItem),
+                              trailing: _isMultiSelectMode
+                                  ? Checkbox(
+                                      value: _selectedItems.contains(item),
+                                      onChanged: (_) =>
+                                          _toggleItemSelection(item),
+                                    )
+                                  : const Icon(Icons.arrow_forward_ios,
+                                      size: 16),
+                              onTap: () => _isMultiSelectMode
+                                  ? _toggleItemSelection(item)
+                                  : _onItemSelected(context, item),
+                            );
+                          }).toList(),
+                        ),
+                      );
+                    },
+                  );
+                }).toList(),
+              ),
+            ),
+          ],
+        ),
       ),
       floatingActionButton: (!_isMultiSelectMode || _selectedItems.isEmpty)
           ? null
