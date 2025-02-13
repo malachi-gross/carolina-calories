@@ -482,7 +482,7 @@ class _CarolinaMenuState extends State<CarolinaMenu>
         // Double the nutrition values for bread items
         if (_isBreadItem(currentItem)) {
           foodEntry = FoodEntry(
-            foodItem: '${foodEntry.foodItem}',
+            foodItem: foodEntry.foodItem,
             calories: foodEntry.calories * 2,
             protein: foodEntry.protein * 2,
             carbs: foodEntry.carbs * 2,
