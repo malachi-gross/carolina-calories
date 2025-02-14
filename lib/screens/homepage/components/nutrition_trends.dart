@@ -604,7 +604,9 @@ class _NutritionTrendsState extends State<NutritionTrends> {
 
     if (values.isEmpty) return const SizedBox.shrink();
 
-    final avgValue = values.reduce((a, b) => a + b) / values.length;
+    final avgValue = values.length > 1
+        ? (values.reduce((a, b) => a + b) - values.first) / (values.length - 1)
+        : 0.0;
     final maxValue = values.reduce((a, b) => a > b ? a : b);
     final recommendedValue = recommendedValues[selectedMetric] ?? 0.0;
     final unit = showAsPercentage

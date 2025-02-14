@@ -360,7 +360,7 @@ class HealthInsights extends StatelessWidget {
   }
 
   int _calculateAverageCalories() {
-    final values = weeklyLogs.where((log) => log.totalCalories > 0);
+    final values = weeklyLogs.where((log) => log.totalCalories > 0).skip(1);
     if (values.isEmpty) return 0;
     final total =
         values.map((log) => log.totalCalories).reduce((a, b) => a + b);
@@ -368,7 +368,7 @@ class HealthInsights extends StatelessWidget {
   }
 
   int _calculateAverageProtein() {
-    final values = weeklyLogs.where((log) => log.totalCalories > 0);
+    final values = weeklyLogs.where((log) => log.totalCalories > 0).skip(1);
     if (values.isEmpty) return 0;
     final total = values.map((log) => log.totalProtein).reduce((a, b) => a + b);
     return (total / values.length).round();
@@ -378,7 +378,7 @@ class HealthInsights extends StatelessWidget {
     final values = weeklyLogs.where((log) => log.totalCalories > 0);
     if (values.length < 2) return "Not enough data for trend analysis";
 
-    final recentLogs = values.take(3).toList();
+    final recentLogs = values.skip(1).take(3).toList();
     final recentAvg = recentLogs.isEmpty
         ? 0
         : recentLogs.map((log) => log.totalCalories).reduce((a, b) => a + b) /
