@@ -308,7 +308,7 @@ class _HomepageState extends State<Homepage> {
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
               onRefresh: () async {
-                setState(() {});
+                _loadUserData();
               },
               child: GestureDetector(
                 onTap: () => FocusScope.of(context).unfocus(),
