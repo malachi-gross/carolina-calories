@@ -60,6 +60,16 @@ class _EntryCardState extends State<EntryCard> {
     }
   }
 
+  Future<bool> _isManualFavorite(FoodEntry entry) async {
+    final doc = await _firestore
+        .collection('users')
+        .doc(_auth.currentUser!.uid)
+        .collection('manual_favorites')
+        .doc(entry.foodItem)
+        .get();
+    return doc.exists;
+  }
+
   Future<void> _showFavoriteTypeDialog(FoodEntry entry) async {
     return showModalBottomSheet(
       context: context,
@@ -216,6 +226,34 @@ class _EntryCardState extends State<EntryCard> {
     }
   }
 
+  Future<void> _removeFromFavorites(FoodEntry entry, bool isManual) async {
+    try {
+      if (isManual) {
+        await _firestore
+            .collection('users')
+            .doc(_auth.currentUser!.uid)
+            .collection('manual_favorites')
+            .doc(entry.foodItem)
+            .delete();
+      } else {
+        await _firestore
+            .collection('users')
+            .doc(_auth.currentUser!.uid)
+            .collection('menu_favorites')
+            .doc(entry.foodItem)
+            .delete();
+      }
+      setState(() {
+        _isFavorite = false;
+      });
+
+      if (!mounted) return;
+      showSuccessMessage('favorite-added', context);
+    } catch (e) {
+      showErrorMessage('favorite-failec', context);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final entry = widget.entry;
@@ -302,7 +340,14 @@ class _EntryCardState extends State<EntryCard> {
                       _isFavorite ? Icons.favorite : Icons.favorite_border,
                       color: _isFavorite ? Colors.red : Colors.grey,
                     ),
-                    onPressed: () => _showFavoriteTypeDialog(entry),
+                    onPressed: () async {
+                      if (_isFavorite) {
+                        final isManual = await _isManualFavorite(entry);
+                        _removeFromFavorites(entry, isManual);
+                      } else {
+                        _showFavoriteTypeDialog(entry);
+                      }
+                    },
                     tooltip: 'Add to favorites',
                   ),
                 ],
