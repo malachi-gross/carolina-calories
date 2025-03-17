@@ -716,7 +716,6 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
 
   void _onMessageReceived(String message) {
     var data = json.decode(message);
-    print(data);
 
     if (data is List) {
       if (!mounted) return;
@@ -733,7 +732,6 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
             nutritionInfo[nutrient] = value;
           }
         }
-        print(nutritionInfo);
       });
     } else {
       if (!mounted) return;
@@ -746,6 +744,8 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
 
   void _fetchNutritionInfo() async {
     String selectedItem = widget.selectedItem;
+    await Future.delayed(const Duration(milliseconds: 100));
+
     await _controller.runJavaScript('''
       const menuItems = document.querySelectorAll("li.menu-item-li a");
       let foundItem = null;
