@@ -660,8 +660,9 @@ class _WeightTrackerState extends State<WeightTracker> {
                                 interval: 1, // Add this to ensure even spacing
                                 getTitlesWidget: (value, meta) {
                                   // Only show the title if it's not the top-most value
-                                  if (meta.max == value)
+                                  if (meta.max == value) {
                                     return const SizedBox.shrink();
+                                  }
                                   return Text(
                                     value.toStringAsFixed(0),
                                     style: TextStyle(

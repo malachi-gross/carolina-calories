@@ -167,28 +167,23 @@ class _MenuSearchState extends State<MenuSearch> {
     }
   }
 
-  JavascriptChannel _createJavaScriptChannel(BuildContext context) {
-    return JavascriptChannel(
-      name: 'NutritionInfoChannel',
-      onMessageReceived: (JavascriptMessage message) {
-        try {
-          final data = json.decode(message.message);
+  void _onMessageReceived(String message) {
+    try {
+      final data = json.decode(message);
 
-          if (data is Map && data.containsKey('error')) {
-            _handleFailedItem();
-            return;
-          }
+      if (data is Map && data.containsKey('error')) {
+        _handleFailedItem();
+        return;
+      }
 
-          if (data is List) {
-            _processNutritionData(data);
-          } else {
-            _handleFailedItem();
-          }
-        } catch (e) {
-          _handleFailedItem();
-        }
-      },
-    );
+      if (data is List) {
+        _processNutritionData(data);
+      } else {
+        _handleFailedItem();
+      }
+    } catch (e) {
+      _handleFailedItem();
+    }
   }
 
   void _processNutritionData(List data) {
@@ -221,7 +216,7 @@ class _MenuSearchState extends State<MenuSearch> {
       if (_selectedItems.isNotEmpty) {
         final nextItem = _selectedItems.first;
         currentMenuUrl = nextItem.menuUrl;
-        _controller.loadUrl(currentMenuUrl);
+        _controller.loadRequest(Uri.parse(currentMenuUrl));
         nutritionInfo.clear();
       }
     }
@@ -286,7 +281,7 @@ class _MenuSearchState extends State<MenuSearch> {
     if (_selectedItems.isNotEmpty) {
       final nextItem = _selectedItems.first;
       currentMenuUrl = nextItem.menuUrl;
-      _controller.loadUrl(currentMenuUrl);
+      _controller.loadRequest(Uri.parse(currentMenuUrl));
       nutritionInfo.clear();
     }
   }
@@ -301,7 +296,7 @@ class _MenuSearchState extends State<MenuSearch> {
       final escapedItem =
           selectedItem.name.replaceAll('"', '\\"').replaceAll("'", "\\'");
 
-      await _controller.runJavascript('''
+      await _controller.runJavaScript('''
       (async function() {
         try {
           console.log('Starting nutrition info fetch for: $escapedItem');
@@ -362,6 +357,21 @@ class _MenuSearchState extends State<MenuSearch> {
   @override
   @override
   Widget build(BuildContext context) {
+    _controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onPageFinished: (String url) {
+            if (_selectedItems.isNotEmpty) {
+              _fetchNutritionInfo(_selectedItems.first);
+            }
+          },
+        ),
+      )
+      ..addJavaScriptChannel('NutritionInfoChannel',
+          onMessageReceived: (JavaScriptMessage message) =>
+              _onMessageReceived(message.message))
+      ..loadRequest(Uri.parse(currentMenuUrl));
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
       child: Dialog(
@@ -388,21 +398,7 @@ class _MenuSearchState extends State<MenuSearch> {
                   child: SizedBox(
                     height: 1,
                     width: 1,
-                    child: WebView(
-                      initialUrl: currentMenuUrl,
-                      javascriptMode: JavascriptMode.unrestricted,
-                      onWebViewCreated: (controller) {
-                        _controller = controller;
-                      },
-                      onPageFinished: (url) {
-                        if (_selectedItems.isNotEmpty) {
-                          _fetchNutritionInfo(_selectedItems.first);
-                        }
-                      },
-                      javascriptChannels: <JavascriptChannel>{
-                        _createJavaScriptChannel(context),
-                      },
-                    ),
+                    child: WebViewWidget(controller: _controller),
                   ),
                 ),
 

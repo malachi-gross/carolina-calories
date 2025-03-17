@@ -53,6 +53,7 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
           .doc(widget.selectedItem)
           .get();
 
+      if (!mounted) return;
       setState(() {
         _isFavorite = doc.exists;
       });
@@ -101,6 +102,7 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
             .set(foodEntry.toJson());
       }
 
+      if (!mounted) return;
       setState(() {
         _isFavorite = !_isFavorite;
       });
@@ -111,6 +113,19 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
 
   @override
   Widget build(BuildContext context) {
+    _controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onPageFinished: (String url) {
+            _fetchNutritionInfo();
+          },
+        ),
+      )
+      ..addJavaScriptChannel('NutritionInfoChannel',
+          onMessageReceived: (JavaScriptMessage message) =>
+              _onMessageReceived(message.message))
+      ..loadRequest(Uri.parse(menuUrl));
     return Scaffold(
       body: Stack(
         children: [
@@ -120,17 +135,7 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
             child: SizedBox(
               height: 1,
               width: 1,
-              child: WebView(
-                initialUrl: menuUrl,
-                javascriptMode: JavascriptMode.unrestricted,
-                onWebViewCreated: (controller) {
-                  _controller = controller;
-                },
-                onPageFinished: (url) => _fetchNutritionInfo(),
-                javascriptChannels: <JavascriptChannel>{
-                  _createJavaScriptChannel(context),
-                },
-              ),
+              child: WebViewWidget(controller: _controller),
             ),
           ),
           // Main Content
@@ -422,9 +427,11 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
           icon: const Icon(Icons.remove),
           onPressed: () {
             if (multiplier > 0.5) {
-              setState(() {
-                multiplier -= 0.5;
-              });
+              if (mounted) {
+                setState(() {
+                  multiplier -= 0.5;
+                });
+              }
             }
           },
         ),
@@ -445,9 +452,11 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
         IconButton(
           icon: const Icon(Icons.add),
           onPressed: () {
-            setState(() {
-              multiplier += 0.5;
-            });
+            if (mounted) {
+              setState(() {
+                multiplier += 0.5;
+              });
+            }
           },
         ),
       ],
@@ -705,42 +714,39 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
     return nutritionInfo[nutrient] ?? '';
   }
 
-  JavascriptChannel _createJavaScriptChannel(BuildContext context) {
-    return JavascriptChannel(
-      name: 'NutritionInfoChannel',
-      onMessageReceived: (JavascriptMessage message) {
-        var data = json.decode(message.message);
-        print(data);
+  void _onMessageReceived(String message) {
+    var data = json.decode(message);
+    print(data);
 
-        if (data is List) {
-          setState(() {
-            isLoading = false;
-            String dataString = data.join(', ');
-            List<String> entries = dataString.split(', ');
+    if (data is List) {
+      if (!mounted) return;
+      setState(() {
+        isLoading = false;
+        String dataString = data.join(', ');
+        List<String> entries = dataString.split(', ');
 
-            for (var entry in entries) {
-              final match = RegExp(r'(.+?)\s+(\d+.*)').firstMatch(entry);
-              if (match != null) {
-                String nutrient = match.group(1)!.trim();
-                String value = match.group(2)!.trim();
-                nutritionInfo[nutrient] = value;
-              }
-            }
-            print(nutritionInfo);
-          });
-        } else {
-          setState(() {
-            isLoading = false;
-            nutritionInfo = {};
-          });
+        for (var entry in entries) {
+          final match = RegExp(r'(.+?)\s+(\d+.*)').firstMatch(entry);
+          if (match != null) {
+            String nutrient = match.group(1)!.trim();
+            String value = match.group(2)!.trim();
+            nutritionInfo[nutrient] = value;
+          }
         }
-      },
-    );
+        print(nutritionInfo);
+      });
+    } else {
+      if (!mounted) return;
+      setState(() {
+        isLoading = false;
+        nutritionInfo = {};
+      });
+    }
   }
 
   void _fetchNutritionInfo() async {
     String selectedItem = widget.selectedItem;
-    await _controller.runJavascript('''
+    await _controller.runJavaScript('''
       const menuItems = document.querySelectorAll("li.menu-item-li a");
       let foundItem = null;
 

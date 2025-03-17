@@ -368,21 +368,21 @@ class _MealSelectorState extends State<MealSelector> {
   }
 
   Widget _buildHiddenWebView() {
+    _webViewController = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..addJavaScriptChannel('NutritionInfoChannel',
+          onMessageReceived: (JavaScriptMessage message) =>
+              _onMessageReceived(message.message))
+      ..loadRequest(Uri.parse(
+          'https://dining.unc.edu/locations/chase/?date=${widget.dateStr}'));
+
     return Opacity(
       opacity: 0,
       child: SizedBox(
         height: 1,
         width: 1,
-        child: WebView(
-          initialUrl:
-              'https://dining.unc.edu/locations/chase/?date=${widget.dateStr}',
-          javascriptMode: JavascriptMode.unrestricted,
-          onWebViewCreated: (controller) {
-            _webViewController = controller;
-          },
-          javascriptChannels: {
-            _createJavaScriptChannel(context),
-          },
+        child: WebViewWidget(
+          controller: _webViewController,
         ),
       ),
     );
@@ -395,14 +395,10 @@ class _MealSelectorState extends State<MealSelector> {
       _selectedItem = selectedItem;
     });
 
-    await _webViewController.loadUrl(
-      'https://dining.unc.edu/locations/$diningHall/?date=${widget.dateStr}',
-    );
-
     // Wait for page to load before executing JavaScript
     await Future.delayed(const Duration(seconds: 1));
 
-    await _webViewController.runJavascript('''
+    await _webViewController.runJavaScript('''
       const menuItems = document.querySelectorAll("li.menu-item-li a");
       let foundItem = null;
 
@@ -445,33 +441,28 @@ class _MealSelectorState extends State<MealSelector> {
     ''');
   }
 
-  JavascriptChannel _createJavaScriptChannel(BuildContext context) {
-    return JavascriptChannel(
-      name: 'NutritionInfoChannel',
-      onMessageReceived: (JavascriptMessage message) {
-        var data = json.decode(message.message);
+  void _onMessageReceived(String message) {
+    var data = json.decode(message);
 
-        if (data is List) {
-          Map<String, String> nutritionInfo = {};
-          String dataString = data.join(', ');
-          List<String> entries = dataString.split(', ');
+    if (data is List) {
+      Map<String, String> nutritionInfo = {};
+      String dataString = data.join(', ');
+      List<String> entries = dataString.split(', ');
 
-          for (var entry in entries) {
-            final match = RegExp(r'(.+?)\s+(\d+.*)').firstMatch(entry);
-            if (match != null) {
-              String nutrient = match.group(1)!.trim();
-              String value = match.group(2)!.trim();
-              nutritionInfo[nutrient] = value;
-            }
-          }
-
-          _createFoodEntryFromNutrition(nutritionInfo);
+      for (var entry in entries) {
+        final match = RegExp(r'(.+?)\s+(\d+.*)').firstMatch(entry);
+        if (match != null) {
+          String nutrient = match.group(1)!.trim();
+          String value = match.group(2)!.trim();
+          nutritionInfo[nutrient] = value;
         }
-        setState(() {
-          _isLoadingNutrition = false;
-        });
-      },
-    );
+      }
+
+      _createFoodEntryFromNutrition(nutritionInfo);
+    }
+    setState(() {
+      _isLoadingNutrition = false;
+    });
   }
 
   void _createFoodEntryFromNutrition(Map<String, String> nutritionInfo) {
