@@ -118,7 +118,9 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
       ..setNavigationDelegate(
         NavigationDelegate(
           onPageFinished: (String url) {
-            _fetchNutritionInfo();
+            if (isLoading) {
+              _fetchNutritionInfo();
+            }
           },
         ),
       )
@@ -749,10 +751,9 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
     try {
       // Check if the WebView is ready by running a simple JavaScript
       await _controller.runJavaScript('true');
-      print('WebView is ready');
     } catch (e) {
       // If there's an error, wait a bit longer before trying again
-      await Future.delayed(const Duration(seconds: 1));
+      await Future.delayed(const Duration(milliseconds: 1));
     }
     print('Fetching nutrition info for $selectedItem');
 
