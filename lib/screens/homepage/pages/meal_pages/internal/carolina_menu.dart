@@ -70,6 +70,7 @@ class _CarolinaMenuState extends State<CarolinaMenu>
 
   late WebViewController _controller;
   final Set<String> _selectedItems = {};
+  final Set<String> _itemsCache = {};
   Map<String, String> nutritionInfo = {};
   List<FoodEntry> foodEntries = [];
   bool _isAddingItems = false;
@@ -299,8 +300,10 @@ class _CarolinaMenuState extends State<CarolinaMenu>
   void _toggleItemSelection(String itemName) {
     setState(() {
       if (_selectedItems.contains(itemName)) {
+        _itemsCache.remove(itemName);
         _selectedItems.remove(itemName);
       } else {
+        _itemsCache.add(itemName);
         _selectedItems.add(itemName);
       }
     });
@@ -310,28 +313,7 @@ class _CarolinaMenuState extends State<CarolinaMenu>
     setState(() {
       _isAddingItems = true;
     });
-    if (_selectedItems.isEmpty) return;
-
-    // Create a Set to track original selected items
-    final itemsToProcess = Set<String>.from(_selectedItems);
-
-    setState(() {
-      foodEntries = []; // Reset food entries for new batch
-    });
-
-    final completer = Completer<void>();
-    var checkCount = 0;
-
-    // Create a periodic timer to check if all items are processed
-    Timer.periodic(const Duration(milliseconds: 500), (timer) {
-      checkCount++;
-
-      // Check if we've processed all items OR if we've hit the timeout
-      if (_selectedItems.isEmpty || checkCount > 60) {
-        timer.cancel();
-        completer.complete();
-      }
-    });
+    if (_itemsCache.isEmpty) return;
 
     // Show loading indicator
     if (!mounted) return;
@@ -349,7 +331,7 @@ class _CarolinaMenuState extends State<CarolinaMenu>
                   const CircularProgressIndicator(),
                   const SizedBox(height: 16),
                   Text(
-                    'Processing ${itemsToProcess.length} items...',
+                    'Processing ${_itemsCache.length} items...',
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ],
@@ -359,6 +341,20 @@ class _CarolinaMenuState extends State<CarolinaMenu>
         );
       },
     );
+
+    final completer = Completer<void>();
+    var checkCount = 0;
+
+    // Create a periodic timer to check if all items are processed
+    Timer.periodic(const Duration(milliseconds: 500), (timer) {
+      checkCount++;
+
+      // Check if we've processed all items OR if we've hit the timeout
+      if ((foodEntries.length == _itemsCache.length) || checkCount > 60) {
+        timer.cancel();
+        completer.complete();
+      }
+    });
 
     // Wait for all items to be processed
     await completer.future;
@@ -912,7 +908,7 @@ class _CarolinaMenuState extends State<CarolinaMenu>
                                     onItemSelected: _onItemSelected,
                                     isMultiSelectMode: _isMultiSelectMode &&
                                         _isSelectedDateToday,
-                                    selectedItems: _selectedItems,
+                                    selectedItems: _itemsCache,
                                   ))
                               .toList(),
                         ),
@@ -927,7 +923,7 @@ class _CarolinaMenuState extends State<CarolinaMenu>
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     // Multi-select FAB
-                    if (_isMultiSelectMode && _selectedItems.isNotEmpty)
+                    if (_isMultiSelectMode && _itemsCache.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 16),
                         child: FloatingActionButton.extended(
@@ -939,7 +935,7 @@ class _CarolinaMenuState extends State<CarolinaMenu>
                               const Icon(Icons.add),
                               const SizedBox(width: 8),
                               Text(
-                                'Add ${_selectedItems.length} items',
+                                'Add ${_itemsCache.length} items',
                                 style: const TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w500,
