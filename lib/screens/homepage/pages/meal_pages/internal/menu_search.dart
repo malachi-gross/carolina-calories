@@ -292,6 +292,15 @@ class _MenuSearchState extends State<MenuSearch> {
   }
 
   void _fetchNutritionInfo(MenuItemData selectedItem) async {
+    // Allow some time for WebView to be fully loaded
+    try {
+      // Check if the WebView is ready by running a simple JavaScript
+      await _controller.runJavaScript('true');
+    } catch (e) {
+      // If there's an error, wait a bit longer before trying again
+      await Future.delayed(const Duration(seconds: 1));
+    }
+
     try {
       final escapedItem =
           selectedItem.name.replaceAll('"', '\\"').replaceAll("'", "\\'");
@@ -362,16 +371,14 @@ class _MenuSearchState extends State<MenuSearch> {
       ..setNavigationDelegate(
         NavigationDelegate(
           onPageFinished: (String url) {
-            if (_selectedItems.isNotEmpty) {
-              _fetchNutritionInfo(_selectedItems.first);
-            }
+            _fetchNutritionInfo(_selectedItems.first);
           },
         ),
       )
       ..addJavaScriptChannel('NutritionInfoChannel',
           onMessageReceived: (JavaScriptMessage message) =>
-              _onMessageReceived(message.message))
-      ..loadRequest(Uri.parse(currentMenuUrl));
+              _onMessageReceived(message.message));
+
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
       child: Dialog(

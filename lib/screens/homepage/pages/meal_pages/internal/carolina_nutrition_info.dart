@@ -744,9 +744,20 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
 
   void _fetchNutritionInfo() async {
     String selectedItem = widget.selectedItem;
-    await Future.delayed(const Duration(milliseconds: 100));
 
-    await _controller.runJavaScript('''
+    // Allow some time for WebView to be fully loaded
+    try {
+      // Check if the WebView is ready by running a simple JavaScript
+      await _controller.runJavaScript('true');
+      print('WebView is ready');
+    } catch (e) {
+      // If there's an error, wait a bit longer before trying again
+      await Future.delayed(const Duration(seconds: 1));
+    }
+    print('Fetching nutrition info for $selectedItem');
+
+    try {
+      await _controller.runJavaScript('''
       const menuItems = document.querySelectorAll("li.menu-item-li a");
       let foundItem = null;
 
@@ -759,16 +770,16 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
 
       if (foundItem) {
         foundItem.click();
-        
+
         setTimeout(() => {
           const nutritionSlider = document.querySelector("#nutrition-slider");
           if (nutritionSlider) {
             const nutritionFacts = [];
             const nutritionRows = nutritionSlider.querySelectorAll(".nutrition-facts-table tr");
-            
+
             nutritionRows.forEach(row => {
               const label = row.querySelector("th")?.textContent.trim();
-              
+
               if (label != null) {
                   nutritionFacts.push(label);
               }
@@ -787,5 +798,8 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
         NutritionInfoChannel.postMessage(JSON.stringify({error: "Menu item not found."}));
       }
     ''');
+    } catch (e) {
+      print("JavaScript execution error: $e");
+    }
   }
 }

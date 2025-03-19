@@ -602,12 +602,20 @@ class _CarolinaMenuState extends State<CarolinaMenu>
   }
 
   void _fetchNutritionInfo(String selectedItem) async {
+    // Allow some time for WebView to be fully loaded
+    try {
+      // Check if the WebView is ready by running a simple JavaScript
+      await _controller.runJavaScript('true');
+    } catch (e) {
+      // If there's an error, wait a bit longer before trying again
+      await Future.delayed(const Duration(seconds: 1));
+    }
+
     try {
       // Escape special characters in the item name
       final escapedItem =
           selectedItem.replaceAll('"', '\\"').replaceAll("'", "\\'");
 
-      // Split the JavaScript into smaller, more manageable chunks
       await _controller.runJavaScript('''
       (async function() {
         try {

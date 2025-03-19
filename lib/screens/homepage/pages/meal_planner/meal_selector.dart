@@ -395,8 +395,14 @@ class _MealSelectorState extends State<MealSelector> {
       _selectedItem = selectedItem;
     });
 
-    // Wait for page to load before executing JavaScript
-    await Future.delayed(const Duration(seconds: 1));
+    // Allow some time for WebView to be fully loaded
+    try {
+      // Check if the WebView is ready by running a simple JavaScript
+      await _webViewController.runJavaScript('true');
+    } catch (e) {
+      // If there's an error, wait a bit longer before trying again
+      await Future.delayed(const Duration(seconds: 1));
+    }
 
     await _webViewController.runJavaScript('''
       const menuItems = document.querySelectorAll("li.menu-item-li a");
