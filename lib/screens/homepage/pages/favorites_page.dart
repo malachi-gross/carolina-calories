@@ -331,6 +331,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
   }
 
   Widget _buildContent() {
+    // Handle completely empty state
     if (menuFavorites.isEmpty && manualFavorites.isEmpty) {
       return SliverFillRemaining(
         child: _buildEmptyState(),
@@ -340,38 +341,56 @@ class _FavoritesPageState extends State<FavoritesPage> {
     return SliverList(
       delegate: SliverChildBuilderDelegate(
         (context, index) {
-          if (index == 0) {
-            return _buildSectionHeader('My Custom Meals');
+          int sectionItemCount = 0;
+
+          // Manual Favorites Section
+          if (manualFavorites.isNotEmpty) {
+            // Section header for Manual Favorites
+            if (index == 0) {
+              return _buildSectionHeader('My Custom Meals');
+            }
+
+            // Manual Favorites items
+            if (index <= manualFavorites.length) {
+              return _ManualFavoriteCard(
+                favorite: manualFavorites[index - 1],
+                onRemove: () =>
+                    _removeManualFavorite(manualFavorites[index - 1]),
+                onAdd: () => _addManualFavorite(manualFavorites[index - 1]),
+              );
+            }
+
+            sectionItemCount = manualFavorites.length + 1;
           }
 
-          final manualIndex = index - 1;
-          if (manualIndex < manualFavorites.length) {
-            return _ManualFavoriteCard(
-              favorite: manualFavorites[manualIndex],
-              onRemove: () =>
-                  _removeManualFavorite(manualFavorites[manualIndex]),
-              onAdd: () => _addManualFavorite(manualFavorites[manualIndex]),
-            );
+          // Menu Favorites Section
+          if (menuFavorites.isNotEmpty) {
+            // Section header for Menu Favorites
+            if (index == sectionItemCount) {
+              return _buildSectionHeader('Carolina Dining Favorites');
+            }
+
+            // Menu Favorites items
+            if (index < sectionItemCount + menuFavorites.length + 1) {
+              return _MenuFavoriteCard(
+                favorite: menuFavorites[index - sectionItemCount - 1],
+                onRemove: () => _removeMenuFavorite(
+                    menuFavorites[index - sectionItemCount - 1]),
+                isLoading: _isLoadingAvailability[
+                        menuFavorites[index - sectionItemCount - 1]
+                            .foodEntry
+                            .foodItem] ??
+                    false,
+              );
+            }
           }
 
-          if (manualIndex == manualFavorites.length &&
-              menuFavorites.isNotEmpty) {
-            return _buildSectionHeader('Carolina Dining Favorites');
-          }
-
-          final menuIndex = manualIndex - manualFavorites.length - 1;
-          if (menuIndex < menuFavorites.length) {
-            return _MenuFavoriteCard(
-              favorite: menuFavorites[menuIndex],
-              onRemove: () => _removeMenuFavorite(menuFavorites[menuIndex]),
-              isLoading: _isLoadingAvailability[
-                      menuFavorites[menuIndex].foodEntry.foodItem] ??
-                  false,
-            );
-          }
-
+          // No more items
           return null;
         },
+        childCount:
+            (manualFavorites.isNotEmpty ? manualFavorites.length + 1 : 0) +
+                (menuFavorites.isNotEmpty ? menuFavorites.length + 1 : 0),
       ),
     );
   }
