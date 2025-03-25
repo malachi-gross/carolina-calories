@@ -9,29 +9,27 @@ import 'error_message.dart';
 Future<void> deleteUser(BuildContext context) async {
   try {
     bool confirmed = await showDeleteConfirmationDialog(context);
+    if (!confirmed) return;
 
-    if (confirmed) {
-      final user = FirebaseAuth.instance.currentUser;
+    final user = FirebaseAuth.instance.currentUser;
+    final uid = user?.uid;
+    if (user == null || uid == null) return;
 
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user?.uid)
-          .delete();
-
-      try {
-        await user?.delete();
-      } on FirebaseAuthException catch (e) {
-        if (!context.mounted) return;
-        showErrorMessage(e.code, context);
-        return;
-      }
-
-      final prefs = await SharedPreferences.getInstance();
-      prefs.setBool('isLoggedIn', false);
-
+    try {
+      await user.delete();
+    } on FirebaseAuthException catch (e) {
       if (!context.mounted) return;
-      context.go('/register');
+      showErrorMessage(e.code, context);
+      return;
     }
+
+    await FirebaseFirestore.instance.collection('users').doc(uid).delete();
+
+    final prefs = await SharedPreferences.getInstance();
+    prefs.setBool('isLoggedIn', false);
+
+    if (!context.mounted) return;
+    context.go('/register');
   } catch (e) {
     if (!context.mounted) return;
     showErrorMessage('', context);

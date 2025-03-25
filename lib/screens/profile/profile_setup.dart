@@ -525,7 +525,7 @@ class _ProfileSetupState extends State<ProfileSetup> {
       try {
         // Calculate BMR using Harris-Benedict equation
         double bmr;
-        double age = double.parse(_ageController.text);
+        int age = int.parse(_ageController.text);
         double weight = double.parse(_weightController.text);
         double height = double.parse(_heightController.text);
 
@@ -646,7 +646,7 @@ class _ProfileSetupState extends State<ProfileSetup> {
   Map<String, dynamic> _calculateNutritionTargets({
     required double targetCalories,
     required double weight,
-    required double age,
+    required int age,
   }) {
     // Calculate protein (0.8g per pound of body weight)
     double proteinGoal = weight * 0.8;
