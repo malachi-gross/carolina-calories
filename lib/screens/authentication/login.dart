@@ -215,7 +215,6 @@ class _LoginState extends State<Login> {
                             'login',
                           );
                         } else if (!isEmailAuth && !isCodeSent) {
-                          // TODO: Implement phone number validation
                           await FirebaseAuth.instance.verifyPhoneNumber(
                             phoneNumber: "+1${phoneController.text.trim()}",
                             verificationCompleted:

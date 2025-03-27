@@ -303,7 +303,6 @@ class _RegisterState extends State<Register> {
                             'register',
                           );
                         } else if (!isEmailAuth && !isCodeSent) {
-                          // TODO: Implement phone number validation
                           await FirebaseAuth.instance.verifyPhoneNumber(
                             phoneNumber: "+1${phoneController.text.trim()}",
                             verificationCompleted:
