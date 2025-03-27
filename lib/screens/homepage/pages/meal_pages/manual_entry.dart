@@ -40,7 +40,7 @@ class _ManualEntryState extends State<ManualEntry> {
   bool _isSavingToFavorites = false;
   bool _isStarred = false;
 
-  int duplicates = 1;
+  double multiplier = 1.0;
 
   // Initialize Gemini
   final apiKey = dotenv.env['GEMINI_API_KEY']!;
@@ -84,6 +84,7 @@ class _ManualEntryState extends State<ManualEntry> {
   FoodEntry _createFoodEntry() {
     return FoodEntry(
       foodItem: _foodItemController.text,
+      multiplier: multiplier,
       calories: double.parse(_controllers['calories']!.text),
       protein: double.parse(_controllers['protein']!.text),
       carbs: double.parse(_controllers['carbs']!.text),
@@ -423,15 +424,17 @@ class _ManualEntryState extends State<ManualEntry> {
         IconButton(
           icon: const Icon(Icons.remove),
           onPressed: () {
-            if (duplicates > 1) {
+            if (multiplier > 0.5) {
               setState(() {
-                duplicates--;
+                multiplier -= 0.5;
               });
             }
           },
         ),
         Text(
-          duplicates.toString(),
+          (multiplier % 1 == 0)
+              ? multiplier.toInt().toString()
+              : multiplier.toStringAsFixed(1),
           style: const TextStyle(
             fontSize: 24,
             fontWeight: FontWeight.bold,
@@ -442,7 +445,7 @@ class _ManualEntryState extends State<ManualEntry> {
           icon: const Icon(Icons.add),
           onPressed: () {
             setState(() {
-              duplicates++;
+              multiplier += 0.5;
             });
           },
         ),
@@ -453,7 +456,7 @@ class _ManualEntryState extends State<ManualEntry> {
   void _submitForm() {
     if (_formKey.currentState!.validate()) {
       final foodEntry = _createFoodEntry();
-      final foodEntries = List.generate(duplicates, (_) => foodEntry);
+      final foodEntries = [foodEntry];
       context.pushReplacement('/homepage', extra: {
         'foodEntries': foodEntries,
         'showMenuReturn': false,
@@ -663,7 +666,7 @@ class _ManualEntryState extends State<ManualEntry> {
                               elevation: 4,
                             ),
                             child: Text(
-                              'Save $duplicates Food ${duplicates > 1 ? 'Entries' : 'Entry'}',
+                              'Save ${(multiplier % 1 == 0) ? multiplier.toInt().toString() : multiplier.toStringAsFixed(1)} Food ${multiplier > 1 ? 'Entries' : 'Entry'}',
                               style: const TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold,
