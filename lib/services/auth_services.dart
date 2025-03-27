@@ -10,6 +10,7 @@ import '../utils/functions/is_account_setup.dart';
 import '../utils/functions/is_account_verified.dart';
 
 class AuthService {
+  // TODO: Change the authentication method to use the new authentication flow
   void emailAuthentication(
     BuildContext context,
     String email,

@@ -48,6 +48,12 @@ void showErrorMessage(String errorCode, BuildContext context) {
     case 'requires-recent-login':
       errorMessage = 'Requires recent login\nLog out and log back in';
       break;
+    case 'missing-phone-number':
+      errorMessage = 'Enter a phone number';
+      break;
+    case 'invalid-phone-number':
+      errorMessage = 'Invalid phone number';
+      break;
     default:
       errorMessage = 'An error occurred';
   }

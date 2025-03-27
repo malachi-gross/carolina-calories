@@ -220,6 +220,7 @@ class _LoginState extends State<Login> {
                                 await FirebaseAuth.instance
                                     .signInWithCredential(credential);
                               } on FirebaseAuthException catch (e) {
+                                print(e.code);
                                 if (!context.mounted) return;
                                 showErrorMessage(e.code, context);
                               }
