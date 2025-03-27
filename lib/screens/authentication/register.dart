@@ -253,6 +253,77 @@ class _RegisterState extends State<Register> {
                   const SizedBox(height: 24),
 
                   Row(
+                    children: [
+                      Expanded(
+                        child: Divider(
+                          thickness: 0.5,
+                          color: Colors.grey[700],
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 10.0),
+                        child: Text(
+                          'Or continue with',
+                          style: TextStyle(color: Colors.grey[700]),
+                        ),
+                      ),
+                      Expanded(
+                        child: Divider(
+                          thickness: 0.5,
+                          color: Colors.grey[700],
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 24),
+
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      // Google button
+                      GestureDetector(
+                        onTap: () {
+                          AuthService().googleAuthentication(context);
+                        },
+                        child: Image.asset(
+                          'assets/google.png',
+                          width: 48,
+                          height: 48,
+                        ),
+                      ),
+
+                      const SizedBox(width: 32),
+
+                      GestureDetector(
+                        onTap: () {
+                          // Handle Phone login
+                        },
+                        child: const Icon(
+                          Icons.phone,
+                          color: Color(0xFF4B9CD3),
+                          size: 48,
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 24),
+
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Divider(
+                          thickness: 0.5,
+                          color: Colors.grey[700],
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 24),
+
+                  Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       const Text(

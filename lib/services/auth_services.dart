@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:carolina_calories/utils/void_methods/error_message.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../utils/functions/is_account_setup.dart';
@@ -32,6 +33,32 @@ class AuthService {
           password: password,
         );
       }
+
+      if (!context.mounted) return;
+      handleAuthenticationSuccess(context);
+    } on FirebaseAuthException catch (e) {
+      if (!context.mounted) return;
+      showErrorMessage(e.code, context);
+    }
+  }
+
+  void googleAuthentication(
+    BuildContext context,
+  ) async {
+    try {
+      final GoogleSignInAccount? googleUser = await GoogleSignIn().signIn();
+
+      if (googleUser == null) return;
+
+      final GoogleSignInAuthentication googleAuth =
+          await googleUser.authentication;
+
+      final credential = GoogleAuthProvider.credential(
+        accessToken: googleAuth.accessToken,
+        idToken: googleAuth.idToken,
+      );
+
+      await FirebaseAuth.instance.signInWithCredential(credential);
 
       if (!context.mounted) return;
       handleAuthenticationSuccess(context);
