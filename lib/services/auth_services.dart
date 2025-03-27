@@ -68,6 +68,37 @@ class AuthService {
     }
   }
 
+  void phoneAuthentication(
+    BuildContext context,
+    String phoneNumber,
+  ) async {
+    try {
+      await FirebaseAuth.instance.verifyPhoneNumber(
+        phoneNumber: phoneNumber,
+        verificationCompleted: (PhoneAuthCredential credential) async {
+          await FirebaseAuth.instance.signInWithCredential(credential);
+          if (!context.mounted) return;
+          handleAuthenticationSuccess(context);
+        },
+        verificationFailed: (FirebaseAuthException e) {
+          if (!context.mounted) return;
+          showErrorMessage(e.code, context);
+        },
+        codeSent: (String verificationId, int? resendToken) {
+          if (!context.mounted) return;
+          context.go('/phone-verification', extra: verificationId);
+        },
+        codeAutoRetrievalTimeout: (String verificationId) {
+          if (!context.mounted) return;
+          context.go('/phone-verification', extra: verificationId);
+        },
+      );
+    } on FirebaseAuthException catch (e) {
+      if (!context.mounted) return;
+      showErrorMessage(e.code, context);
+    }
+  }
+
   void handleAuthenticationSuccess(BuildContext context) async {
     showDialog(
       context: context,

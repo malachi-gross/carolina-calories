@@ -1,8 +1,10 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:carolina_calories/services/auth_services.dart';
 
 import '../../config/app_theme.dart';
+import '../../utils/void_methods/error_message.dart';
 
 class Login extends StatefulWidget {
   final Function()? onTap;
@@ -13,9 +15,24 @@ class Login extends StatefulWidget {
 }
 
 class _LoginState extends State<Login> {
+  bool isEmailAuth = true;
+  bool isCodeSent = false;
+
+  String verificationId = '';
+  String verificationCode = '';
+
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
+  final phoneController = TextEditingController();
+  final codeController = TextEditingController();
+
   bool _obscureText = true;
+
+  void _toggleAuthMethod() {
+    setState(() {
+      isEmailAuth = !isEmailAuth;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -50,8 +67,8 @@ class _LoginState extends State<Login> {
                   ),
                   const SizedBox(height: 40),
 
-                  AutofillGroup(
-                    child: Column(
+                  if (isEmailAuth) ...[
+                    Column(
                       children: [
                         Container(
                           decoration: BoxDecoration(
@@ -109,43 +126,139 @@ class _LoginState extends State<Login> {
                         ),
                       ],
                     ),
-                  ),
-
-                  // Forgot Password
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: () => context.push('/forgot-password'),
-                      child: const Text(
-                        'Forgot password?',
-                        style: TextStyle(color: Color(0xFF4B9CD3)),
+                    // Forgot Password
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () => context.push('/forgot-password'),
+                        child: const Text(
+                          'Forgot password?',
+                          style: TextStyle(color: Color(0xFF4B9CD3)),
+                        ),
                       ),
                     ),
-                  ),
+                  ] else ...[
+                    // Phone Number Field
+                    Container(
+                      decoration: BoxDecoration(
+                        color: Colors.grey[100],
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: TextField(
+                        controller: phoneController,
+                        keyboardType: TextInputType.phone,
+                        decoration: InputDecoration(
+                          labelText: 'Phone Number',
+                          prefixIcon:
+                              const Icon(Icons.phone, color: Color(0xFF4B9CD3)),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide.none,
+                          ),
+                          floatingLabelStyle:
+                              const TextStyle(color: Color(0xFF4B9CD3)),
+                        ),
+                      ),
+                    ),
+                    if (isCodeSent) ...[
+                      const SizedBox(height: 20),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: Colors.grey[100],
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: TextField(
+                          controller: codeController,
+                          keyboardType: TextInputType.phone,
+                          decoration: InputDecoration(
+                            labelText: 'SMS Code',
+                            prefixIcon: const Icon(Icons.phone,
+                                color: Color(0xFF4B9CD3)),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide.none,
+                            ),
+                            floatingLabelStyle:
+                                const TextStyle(color: Color(0xFF4B9CD3)),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
 
                   const SizedBox(height: 24),
 
-                  // Login Button with gradient
                   Container(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         colors: [
                           AppTheme.carolinaBlue,
                           AppTheme.carolinaBlue.withOpacity(0.6),
-                        ], // Carolina Blue to Navy
+                        ],
                         begin: Alignment.centerLeft,
                         end: Alignment.centerRight,
                       ),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: ElevatedButton(
-                      onPressed: () => AuthService().emailAuthentication(
-                        context,
-                        emailController.text.trim(),
-                        passwordController.text.trim(),
-                        '',
-                        'login',
-                      ),
+                      onPressed: () async {
+                        if (isEmailAuth) {
+                          AuthService().emailAuthentication(
+                            context,
+                            emailController.text.trim(),
+                            passwordController.text.trim(),
+                            '',
+                            'login',
+                          );
+                        } else if (!isEmailAuth && !isCodeSent) {
+                          // TODO: Implement phone number validation
+                          await FirebaseAuth.instance.verifyPhoneNumber(
+                            phoneNumber: phoneController.text.trim(),
+                            verificationCompleted:
+                                (PhoneAuthCredential credential) async {
+                              try {
+                                await FirebaseAuth.instance
+                                    .signInWithCredential(credential);
+                              } on FirebaseAuthException catch (e) {
+                                if (!context.mounted) return;
+                                showErrorMessage(e.code, context);
+                              }
+                              if (!context.mounted) return;
+                              AuthService()
+                                  .handleAuthenticationSuccess(context);
+                            },
+                            verificationFailed: (FirebaseAuthException e) {
+                              if (!context.mounted) return;
+                              showErrorMessage(e.code, context);
+                            },
+                            codeSent:
+                                (String verificationId, int? resendToken) {
+                              setState(() {
+                                isCodeSent = true;
+                                this.verificationId = verificationId;
+                              });
+                            },
+                            codeAutoRetrievalTimeout:
+                                (String verificationId) {},
+                          );
+                        } else if (!isEmailAuth && isCodeSent) {
+                          try {
+                            PhoneAuthCredential credential =
+                                PhoneAuthProvider.credential(
+                              verificationId: verificationId,
+                              smsCode: codeController.text.trim(),
+                            );
+
+                            await FirebaseAuth.instance
+                                .signInWithCredential(credential);
+                            if (!context.mounted) return;
+                            AuthService().handleAuthenticationSuccess(context);
+                          } on FirebaseAuthException catch (e) {
+                            if (!context.mounted) return;
+                            showErrorMessage(e.code, context);
+                          }
+                        }
+                      },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.transparent,
                         shadowColor: Colors.transparent,
@@ -154,9 +267,13 @@ class _LoginState extends State<Login> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      child: const Text(
-                        'Log In',
-                        style: TextStyle(
+                      child: Text(
+                        isEmailAuth
+                            ? 'Login'
+                            : isCodeSent
+                                ? 'Login'
+                                : 'Send Code',
+                        style: const TextStyle(
                           fontSize: 18,
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
@@ -212,11 +329,11 @@ class _LoginState extends State<Login> {
 
                       GestureDetector(
                         onTap: () {
-                          // Handle Phone login
+                          _toggleAuthMethod();
                         },
-                        child: const Icon(
-                          Icons.phone,
-                          color: Color(0xFF4B9CD3),
+                        child: Icon(
+                          isEmailAuth ? Icons.phone : Icons.email,
+                          color: const Color(0xFF4B9CD3),
                           size: 48,
                         ),
                       ),

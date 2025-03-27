@@ -1,4 +1,5 @@
 import 'package:carolina_calories/utils/void_methods/error_message.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:carolina_calories/services/auth_services.dart';
 
@@ -13,9 +14,18 @@ class Register extends StatefulWidget {
 }
 
 class _RegisterState extends State<Register> {
+  bool isEmailAuth = true;
+  bool isCodeSent = false;
+
+  String verificationId = '';
+  String verificationCode = '';
+
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
   final confirmPasswordController = TextEditingController();
+  final phoneController = TextEditingController();
+  final codeController = TextEditingController();
+
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
 
@@ -52,19 +62,10 @@ class _RegisterState extends State<Register> {
     );
   }
 
-  void _handleRegister() {
-    if (!_isPasswordStrong) {
-      showErrorMessage('weak-password', context);
-      return;
-    }
-
-    AuthService().emailAuthentication(
-      context,
-      emailController.text.trim(),
-      passwordController.text.trim(),
-      confirmPasswordController.text.trim(),
-      'register',
-    );
+  void _toggleAuthMethod() {
+    setState(() {
+      isEmailAuth = !isEmailAuth;
+    });
   }
 
   @override
@@ -105,114 +106,167 @@ class _RegisterState extends State<Register> {
                   ),
                   const SizedBox(height: 40),
 
-                  // Email Field
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Colors.grey[100],
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: TextField(
-                      controller: emailController,
-                      decoration: InputDecoration(
-                        labelText: 'Email',
-                        prefixIcon: const Icon(Icons.email_outlined,
-                            color: Color(0xFF4B9CD3)),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide.none,
-                        ),
-                        floatingLabelStyle:
-                            const TextStyle(color: Color(0xFF4B9CD3)),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-
-                  // Password Field with Strength Indicator
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Colors.grey[100],
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: TextField(
-                      controller: passwordController,
-                      obscureText: _obscurePassword,
-                      onChanged: _checkPasswordStrength,
-                      decoration: InputDecoration(
-                        labelText: 'Password',
-                        prefixIcon: const Icon(Icons.lock_outline,
-                            color: Color(0xFF4B9CD3)),
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            _obscurePassword
-                                ? Icons.visibility
-                                : Icons.visibility_off,
-                            color: Colors.grey,
-                          ),
-                          onPressed: () => setState(
-                              () => _obscurePassword = !_obscurePassword),
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide.none,
-                        ),
-                        floatingLabelStyle:
-                            const TextStyle(color: Color(0xFF4B9CD3)),
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 20),
-
-                  // Confirm Password Field
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Colors.grey[100],
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: TextField(
-                      controller: confirmPasswordController,
-                      obscureText: _obscureConfirmPassword,
-                      decoration: InputDecoration(
-                        labelText: 'Confirm Password',
-                        prefixIcon: const Icon(Icons.lock_outline,
-                            color: Color(0xFF4B9CD3)),
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            _obscureConfirmPassword
-                                ? Icons.visibility
-                                : Icons.visibility_off,
-                            color: Colors.grey,
-                          ),
-                          onPressed: () => setState(() =>
-                              _obscureConfirmPassword =
-                                  !_obscureConfirmPassword),
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide.none,
-                        ),
-                        floatingLabelStyle:
-                            const TextStyle(color: Color(0xFF4B9CD3)),
-                      ),
-                    ),
-                  ),
-
-                  // Password Requirements
-                  const SizedBox(height: 8),
-
-                  Padding(
-                    padding: const EdgeInsets.all(8.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  if (isEmailAuth) ...[
+                    Column(
                       children: [
-                        _buildStrengthIndicator(
-                            _hasMinLength, 'At least 8 characters'),
-                        _buildStrengthIndicator(
-                            _hasUppercase, 'Contains uppercase letter'),
+                        // Email Field
+                        Container(
+                          decoration: BoxDecoration(
+                            color: Colors.grey[100],
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: TextField(
+                            controller: emailController,
+                            decoration: InputDecoration(
+                              labelText: 'Email',
+                              prefixIcon: const Icon(Icons.email_outlined,
+                                  color: Color(0xFF4B9CD3)),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide.none,
+                              ),
+                              floatingLabelStyle:
+                                  const TextStyle(color: Color(0xFF4B9CD3)),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+
+                        // Password Field with Strength Indicator
+                        Container(
+                          decoration: BoxDecoration(
+                            color: Colors.grey[100],
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: TextField(
+                            controller: passwordController,
+                            obscureText: _obscurePassword,
+                            onChanged: _checkPasswordStrength,
+                            decoration: InputDecoration(
+                              labelText: 'Password',
+                              prefixIcon: const Icon(Icons.lock_outline,
+                                  color: Color(0xFF4B9CD3)),
+                              suffixIcon: IconButton(
+                                icon: Icon(
+                                  _obscurePassword
+                                      ? Icons.visibility
+                                      : Icons.visibility_off,
+                                  color: Colors.grey,
+                                ),
+                                onPressed: () => setState(
+                                    () => _obscurePassword = !_obscurePassword),
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide.none,
+                              ),
+                              floatingLabelStyle:
+                                  const TextStyle(color: Color(0xFF4B9CD3)),
+                            ),
+                          ),
+                        ),
+
+                        const SizedBox(height: 20),
+
+                        // Confirm Password Field
+                        Container(
+                          decoration: BoxDecoration(
+                            color: Colors.grey[100],
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: TextField(
+                            controller: confirmPasswordController,
+                            obscureText: _obscureConfirmPassword,
+                            decoration: InputDecoration(
+                              labelText: 'Confirm Password',
+                              prefixIcon: const Icon(Icons.lock_outline,
+                                  color: Color(0xFF4B9CD3)),
+                              suffixIcon: IconButton(
+                                icon: Icon(
+                                  _obscureConfirmPassword
+                                      ? Icons.visibility
+                                      : Icons.visibility_off,
+                                  color: Colors.grey,
+                                ),
+                                onPressed: () => setState(() =>
+                                    _obscureConfirmPassword =
+                                        !_obscureConfirmPassword),
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide.none,
+                              ),
+                              floatingLabelStyle:
+                                  const TextStyle(color: Color(0xFF4B9CD3)),
+                            ),
+                          ),
+                        ),
+
+                        // Password Requirements
+                        const SizedBox(height: 8),
+
+                        Padding(
+                          padding: const EdgeInsets.all(8.0),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _buildStrengthIndicator(
+                                  _hasMinLength, 'At least 8 characters'),
+                              _buildStrengthIndicator(
+                                  _hasUppercase, 'Contains uppercase letter'),
+                            ],
+                          ),
+                        ),
                       ],
+                    )
+                  ] else ...[
+                    // Phone Number Field
+                    Container(
+                      decoration: BoxDecoration(
+                        color: Colors.grey[100],
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: TextField(
+                        controller: phoneController,
+                        keyboardType: TextInputType.phone,
+                        decoration: InputDecoration(
+                          labelText: 'Phone Number',
+                          prefixIcon:
+                              const Icon(Icons.phone, color: Color(0xFF4B9CD3)),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide.none,
+                          ),
+                          floatingLabelStyle:
+                              const TextStyle(color: Color(0xFF4B9CD3)),
+                        ),
+                      ),
                     ),
-                  ),
+                    if (isCodeSent) ...[
+                      const SizedBox(height: 20),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: Colors.grey[100],
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: TextField(
+                          controller: codeController,
+                          keyboardType: TextInputType.phone,
+                          decoration: InputDecoration(
+                            labelText: 'SMS Code',
+                            prefixIcon: const Icon(Icons.phone,
+                                color: Color(0xFF4B9CD3)),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide.none,
+                            ),
+                            floatingLabelStyle:
+                                const TextStyle(color: Color(0xFF4B9CD3)),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
 
                   const SizedBox(height: 32),
 
@@ -230,7 +284,69 @@ class _RegisterState extends State<Register> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: ElevatedButton(
-                      onPressed: _handleRegister,
+                      onPressed: () async {
+                        if (isEmailAuth) {
+                          if (!_isPasswordStrong) {
+                            showErrorMessage('weak-password', context);
+                            return;
+                          }
+
+                          AuthService().emailAuthentication(
+                            context,
+                            emailController.text.trim(),
+                            passwordController.text.trim(),
+                            confirmPasswordController.text.trim(),
+                            'register',
+                          );
+                        } else if (!isEmailAuth && !isCodeSent) {
+                          // TODO: Implement phone number validation
+                          await FirebaseAuth.instance.verifyPhoneNumber(
+                            phoneNumber: phoneController.text.trim(),
+                            verificationCompleted:
+                                (PhoneAuthCredential credential) async {
+                              try {
+                                await FirebaseAuth.instance
+                                    .signInWithCredential(credential);
+                              } on FirebaseAuthException catch (e) {
+                                if (!context.mounted) return;
+                                showErrorMessage(e.code, context);
+                              }
+                              if (!context.mounted) return;
+                              AuthService()
+                                  .handleAuthenticationSuccess(context);
+                            },
+                            verificationFailed: (FirebaseAuthException e) {
+                              if (!context.mounted) return;
+                              showErrorMessage(e.code, context);
+                            },
+                            codeSent:
+                                (String verificationId, int? resendToken) {
+                              setState(() {
+                                isCodeSent = true;
+                                this.verificationId = verificationId;
+                              });
+                            },
+                            codeAutoRetrievalTimeout:
+                                (String verificationId) {},
+                          );
+                        } else if (!isEmailAuth && isCodeSent) {
+                          try {
+                            PhoneAuthCredential credential =
+                                PhoneAuthProvider.credential(
+                              verificationId: verificationId,
+                              smsCode: codeController.text.trim(),
+                            );
+
+                            await FirebaseAuth.instance
+                                .signInWithCredential(credential);
+                            if (!context.mounted) return;
+                            AuthService().handleAuthenticationSuccess(context);
+                          } on FirebaseAuthException catch (e) {
+                            if (!context.mounted) return;
+                            showErrorMessage(e.code, context);
+                          }
+                        }
+                      },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.transparent,
                         shadowColor: Colors.transparent,
@@ -239,9 +355,13 @@ class _RegisterState extends State<Register> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      child: const Text(
-                        'Create Account',
-                        style: TextStyle(
+                      child: Text(
+                        isEmailAuth
+                            ? 'Create Account'
+                            : isCodeSent
+                                ? 'Create Account'
+                                : 'Send Code',
+                        style: const TextStyle(
                           fontSize: 18,
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
@@ -296,12 +416,10 @@ class _RegisterState extends State<Register> {
                       const SizedBox(width: 32),
 
                       GestureDetector(
-                        onTap: () {
-                          // Handle Phone login
-                        },
-                        child: const Icon(
-                          Icons.phone,
-                          color: Color(0xFF4B9CD3),
+                        onTap: _toggleAuthMethod,
+                        child: Icon(
+                          isEmailAuth ? Icons.phone : Icons.email,
+                          color: const Color(0xFF4B9CD3),
                           size: 48,
                         ),
                       ),
