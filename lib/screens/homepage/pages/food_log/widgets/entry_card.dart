@@ -200,20 +200,38 @@ class _EntryCardState extends State<EntryCard> {
 
   Future<void> _addToFavorites(FoodEntry entry, bool isManual) async {
     try {
+      FoodEntry favoriteEntry = FoodEntry(
+        foodItem: entry.foodItem,
+        multiplier: 1,
+        calories: entry.calories,
+        protein: entry.protein,
+        carbs: entry.carbs,
+        fat: entry.fat,
+        fiber: entry.fiber,
+        sugar: entry.sugar,
+        cholesterol: entry.cholesterol,
+        saturatedFat: entry.saturatedFat,
+        transFat: entry.transFat,
+        calcium: entry.calcium,
+        iron: entry.iron,
+        potassium: entry.potassium,
+        vitaminD: entry.vitaminD,
+        sodium: entry.sodium,
+      );
       if (isManual) {
         await _firestore
             .collection('users')
             .doc(_auth.currentUser!.uid)
             .collection('manual_favorites')
-            .doc(entry.foodItem)
-            .set(entry.toJson());
+            .doc(favoriteEntry.foodItem)
+            .set(favoriteEntry.toJson());
       } else {
         await _firestore
             .collection('users')
             .doc(_auth.currentUser!.uid)
             .collection('menu_favorites')
-            .doc(entry.foodItem)
-            .set(entry.toJson());
+            .doc(favoriteEntry.foodItem)
+            .set(favoriteEntry.toJson());
       }
       setState(() {
         _isFavorite = true;
@@ -222,7 +240,7 @@ class _EntryCardState extends State<EntryCard> {
       if (!mounted) return;
       showSuccessMessage('favorite-added', context);
     } catch (e) {
-      showErrorMessage('favorite-failec', context);
+      showErrorMessage('favorite-failed', context);
     }
   }
 
@@ -248,9 +266,9 @@ class _EntryCardState extends State<EntryCard> {
       });
 
       if (!mounted) return;
-      showSuccessMessage('favorite-added', context);
+      showSuccessMessage('favorite-removed', context);
     } catch (e) {
-      showErrorMessage('favorite-failec', context);
+      showErrorMessage('favorite-failed', context);
     }
   }
 

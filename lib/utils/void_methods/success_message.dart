@@ -13,6 +13,12 @@ void showSuccessMessage(String successCode, BuildContext context) {
     case 'time-added':
       successMessage = 'Time added';
       break;
+    case 'favorite-added':
+      successMessage = 'Favorite added';
+      break;
+    case 'favorite-removed':
+      successMessage = 'Favorite removed';
+      break;
     default:
       successMessage = 'Action successful';
   }
