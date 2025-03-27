@@ -2,6 +2,7 @@ import 'package:carolina_calories/utils/void_methods/error_message.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:carolina_calories/services/auth_services.dart';
+import 'package:flutter_multi_formatter/flutter_multi_formatter.dart';
 
 import '../../config/app_theme.dart';
 
@@ -240,6 +241,9 @@ class _RegisterState extends State<Register> {
                           floatingLabelStyle:
                               const TextStyle(color: Color(0xFF4B9CD3)),
                         ),
+                        inputFormatters: [
+                          MaskedInputFormatter('(###) ###-####')
+                        ],
                       ),
                     ),
                     if (isCodeSent) ...[
@@ -301,7 +305,7 @@ class _RegisterState extends State<Register> {
                         } else if (!isEmailAuth && !isCodeSent) {
                           // TODO: Implement phone number validation
                           await FirebaseAuth.instance.verifyPhoneNumber(
-                            phoneNumber: phoneController.text.trim(),
+                            phoneNumber: "+1${phoneController.text.trim()}",
                             verificationCompleted:
                                 (PhoneAuthCredential credential) async {
                               try {

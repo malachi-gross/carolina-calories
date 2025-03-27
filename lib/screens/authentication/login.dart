@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_multi_formatter/flutter_multi_formatter.dart';
 import 'package:go_router/go_router.dart';
 import 'package:carolina_calories/services/auth_services.dart';
 
@@ -158,6 +159,9 @@ class _LoginState extends State<Login> {
                           floatingLabelStyle:
                               const TextStyle(color: Color(0xFF4B9CD3)),
                         ),
+                        inputFormatters: [
+                          MaskedInputFormatter('(###) ###-####')
+                        ],
                       ),
                     ),
                     if (isCodeSent) ...[
@@ -213,14 +217,13 @@ class _LoginState extends State<Login> {
                         } else if (!isEmailAuth && !isCodeSent) {
                           // TODO: Implement phone number validation
                           await FirebaseAuth.instance.verifyPhoneNumber(
-                            phoneNumber: phoneController.text.trim(),
+                            phoneNumber: "+1${phoneController.text.trim()}",
                             verificationCompleted:
                                 (PhoneAuthCredential credential) async {
                               try {
                                 await FirebaseAuth.instance
                                     .signInWithCredential(credential);
                               } on FirebaseAuthException catch (e) {
-                                print(e.code);
                                 if (!context.mounted) return;
                                 showErrorMessage(e.code, context);
                               }
