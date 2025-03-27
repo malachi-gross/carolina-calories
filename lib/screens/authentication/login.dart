@@ -199,7 +199,7 @@ class _LoginState extends State<Login> {
                       // Google button
                       GestureDetector(
                         onTap: () {
-                          // Handle Google login
+                          AuthService().googleAuthentication(context);
                         },
                         child: Image.asset(
                           'assets/google.png',
