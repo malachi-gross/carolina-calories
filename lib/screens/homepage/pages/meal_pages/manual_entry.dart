@@ -149,11 +149,105 @@ class _ManualEntryState extends State<ManualEntry> {
     return (percentage * dailyValues[nutrient]!) / 100;
   }
 
-  Future<void> _analyzeNutritionLabel() async {
+  // Show image source selection dialog
+  Future<void> _showImageSourceDialog() async {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(20),
+          topRight: Radius.circular(20),
+        ),
+      ),
+      builder: (BuildContext context) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16.0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Select Image Source',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.navyBlue,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    _buildImageSourceOption(
+                      icon: Icons.camera_alt,
+                      label: 'Camera',
+                      onTap: () {
+                        Navigator.pop(context);
+                        _analyzeNutritionLabel(ImageSource.camera);
+                      },
+                    ),
+                    _buildImageSourceOption(
+                      icon: Icons.photo_library,
+                      label: 'Gallery',
+                      onTap: () {
+                        Navigator.pop(context);
+                        _analyzeNutritionLabel(ImageSource.gallery);
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  // Build image source option widget
+  Widget _buildImageSourceOption({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppTheme.carolinaBlue.withOpacity(0.1),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              icon,
+              color: AppTheme.carolinaBlue,
+              size: 32,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+              color: AppTheme.navyBlue,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _analyzeNutritionLabel(ImageSource source) async {
     final ImagePicker picker = ImagePicker();
 
     try {
-      final XFile? image = await picker.pickImage(source: ImageSource.camera);
+      final XFile? image = await picker.pickImage(source: source);
       if (image == null) {
         return;
       }
@@ -486,8 +580,9 @@ class _ManualEntryState extends State<ManualEntry> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.camera_alt, color: Colors.white),
-            onPressed: _isAnalyzing ? null : _analyzeNutritionLabel,
+            icon: const Icon(Icons.photo_camera, color: Colors.white),
+            onPressed: _isAnalyzing ? null : _showImageSourceDialog,
+            tooltip: 'Scan nutrition label',
           ),
           IconButton(
             icon: Icon(
@@ -495,6 +590,7 @@ class _ManualEntryState extends State<ManualEntry> {
               color: Colors.white,
             ),
             onPressed: _isSavingToFavorites ? null : _saveToFavorites,
+            tooltip: 'Save to favorites',
           ),
         ],
       ),
