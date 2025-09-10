@@ -1,10 +1,11 @@
-import 'dart:convert';
 import 'package:carolina_calories/models/food_entry.dart';
+import 'package:carolina_calories/services/firebase_nutrition_service.dart';
+import 'package:carolina_calories/utils/local_nutrition_cache.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../../../../config/app_theme.dart';
 
@@ -25,13 +26,12 @@ class CarolinaNutritionInfo extends StatefulWidget {
 }
 
 class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
-  String menuUrl = '';
-  late WebViewController _controller;
   Map<String, String> nutritionInfo = {};
   bool isLoading = true;
 
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
+  late final FirebaseFunctions _functions;
   bool _isFavorite = false;
 
   double multiplier = 1.0;
@@ -39,9 +39,209 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
   @override
   void initState() {
     super.initState();
-    menuUrl =
-        'https://dining.unc.edu/locations/${widget.urlIdentifier}/?date=today';
+    // Initialize Firebase Functions with proper region
+    _functions = FirebaseFunctions.instance;
+    // Uncomment the line below if your functions are deployed to a specific region
+    // _functions.useFunctionsEmulator('localhost', 5001); // for local testing
+    
     _checkIfFavorite();
+    _fetchNutritionFromCache();
+  }
+  
+  Future<void> _fetchNutritionFromCache() async {
+    try {
+      debugPrint('Fetching nutrition for item: ${widget.selectedItem}');
+      
+      // First, try local cache for immediate response
+      final localData = await LocalNutritionCache.getNutrition(widget.selectedItem);
+      if (localData != null) {
+        debugPrint('Local cache hit for ${widget.selectedItem}');
+        _processNutritionFromDirectFetch(localData);
+        return;
+      }
+
+      debugPrint('Local cache miss, fetching from Firebase');
+
+      // Fetch directly from Firestore nutrition cache
+      final nutritionData = await FirebaseNutritionService.getNutritionData(widget.selectedItem);
+      
+      if (nutritionData != null) {
+        debugPrint('Found nutrition data in Firebase for ${widget.selectedItem}');
+        
+        // Cache locally for faster future access
+        await LocalNutritionCache.setNutrition(widget.selectedItem, nutritionData.nutritionFacts);
+        
+        _processNutritionFromDirectFetch(nutritionData.nutritionFacts);
+        return;
+      }
+
+      debugPrint('No nutrition data found in Firebase cache, trying cloud function');
+
+      // Fallback to Firebase Functions if not in Firestore cache
+      final getNutritionFunction = _functions.httpsCallable('getNutrition');
+      final result = await getNutritionFunction.call({
+        'foodItem': widget.selectedItem,
+      });
+      
+      debugPrint('getNutrition function result: ${result.data}');
+      
+      if (result.data != null && result.data is Map && result.data['success'] == true) {
+        final cloudNutritionData = result.data['data'] as Map<String, dynamic>;
+        
+        // Convert to string map for consistency
+        Map<String, String> processedData = {};
+        cloudNutritionData.forEach((key, value) {
+          processedData[key] = value.toString();
+        });
+        
+        debugPrint('Found nutrition data from cloud function: $processedData');
+        
+        // Cache locally for faster future access
+        await LocalNutritionCache.setNutrition(widget.selectedItem, processedData);
+        
+        _processNutritionFromDirectFetch(processedData);
+      } else {
+        debugPrint('No nutrition data found, trying to refresh menu and retry');
+        // Try to refresh the menu first, then retry
+        await _refreshAndFindItem();
+      }
+    } catch (e) {
+      debugPrint('Error fetching nutrition: $e');
+      debugPrint('Error type: ${e.runtimeType}');
+      
+      // Try to refresh as fallback
+      try {
+        debugPrint('Attempting refresh as fallback');
+        await _refreshAndFindItem();
+      } catch (refreshError) {
+        debugPrint('Refresh also failed: $refreshError');
+        // Show error state only if refresh also fails
+        setState(() {
+          isLoading = false;
+        });
+        _showErrorDialog();
+      }
+    }
+  }
+  
+  Future<void> _refreshAndFindItem() async {
+    try {
+      debugPrint('Refreshing menu to get latest nutrition data');
+      final refreshFunction = _functions.httpsCallable('refreshMenu');
+      final result = await refreshFunction.call({
+        'location': widget.urlIdentifier,
+        'date': 'today',
+      });
+      
+      if (result.data != null && result.data is Map && result.data['success'] == true) {
+        debugPrint('Menu refreshed, now trying to get nutrition data again');
+        
+        // After refresh, try to get nutrition data from Firebase first
+        final nutritionData = await FirebaseNutritionService.getNutritionData(widget.selectedItem);
+        
+        if (nutritionData != null) {
+          debugPrint('Found nutrition data in Firebase after refresh');
+          await LocalNutritionCache.setNutrition(widget.selectedItem, nutritionData.nutritionFacts);
+          _processNutritionFromDirectFetch(nutritionData.nutritionFacts);
+          return;
+        }
+        
+        // If still not in Firebase cache, try cloud function
+        final getNutritionFunction = _functions.httpsCallable('getNutrition');
+        final nutritionResult = await getNutritionFunction.call({
+          'foodItem': widget.selectedItem,
+        });
+        
+        if (nutritionResult.data != null && nutritionResult.data is Map && 
+            nutritionResult.data['success'] == true) {
+          final cloudNutritionData = nutritionResult.data['data'] as Map<String, dynamic>;
+          
+          // Convert to string map for consistency
+          Map<String, String> processedData = {};
+          cloudNutritionData.forEach((key, value) {
+            processedData[key] = value.toString();
+          });
+          
+          await LocalNutritionCache.setNutrition(widget.selectedItem, processedData);
+          _processNutritionFromDirectFetch(processedData);
+        } else {
+          setState(() {
+            isLoading = false;
+          });
+          _showErrorDialog();
+        }
+      } else {
+        setState(() {
+          isLoading = false;
+        });
+        _showErrorDialog();
+      }
+    } catch (e) {
+      debugPrint('Error refreshing menu: $e');
+      setState(() {
+        isLoading = false;
+      });
+      _showErrorDialog();
+    }
+  }
+  
+  void _processNutritionFromDirectFetch(Map<String, String> nutritionData) {
+    setState(() {
+      isLoading = false;
+      nutritionInfo = {
+        'Calories': nutritionData['Calories'] ?? '0',
+        'Protein': nutritionData['Protein']?.contains(' g') == true ? 
+            nutritionData['Protein']! : '${nutritionData['Protein'] ?? '0'} g',
+        'Total Carbohydrate': nutritionData['Carbs']?.contains(' g') == true ? 
+            nutritionData['Carbs']! : '${nutritionData['Carbs'] ?? '0'} g',
+        'Total Fat': nutritionData['Fat']?.contains(' g') == true ? 
+            nutritionData['Fat']! : '${nutritionData['Fat'] ?? '0'} g',
+        'Saturated Fat': nutritionData['Saturated Fat']?.contains(' g') == true ? 
+            nutritionData['Saturated Fat']! : '${nutritionData['Saturated Fat'] ?? '0'} g',
+        'Trans Fat': nutritionData['Trans Fat']?.contains(' g') == true ? 
+            nutritionData['Trans Fat']! : '${nutritionData['Trans Fat'] ?? '0'} g',
+        'Cholesterol': nutritionData['Cholesterol']?.contains(' mg') == true ? 
+            nutritionData['Cholesterol']! : '${nutritionData['Cholesterol'] ?? '0'} mg',
+        'Sodium': nutritionData['Sodium']?.contains(' mg') == true ? 
+            nutritionData['Sodium']! : '${nutritionData['Sodium'] ?? '0'} mg',
+        'Dietary Fiber': nutritionData['Fiber']?.contains(' g') == true ? 
+            nutritionData['Fiber']! : '${nutritionData['Fiber'] ?? '0'} g',
+        'Sugars': nutritionData['Sugar']?.contains(' g') == true ? 
+            nutritionData['Sugar']! : '${nutritionData['Sugar'] ?? '0'} g',
+        'Calcium': nutritionData['Calcium']?.contains(' mg') == true ? 
+            nutritionData['Calcium']! : '${nutritionData['Calcium'] ?? '0'} mg',
+        'Iron': nutritionData['Iron']?.contains(' mg') == true ? 
+            nutritionData['Iron']! : '${nutritionData['Iron'] ?? '0'} mg',
+        'Potassium': nutritionData['Potassium']?.contains(' mg') == true ? 
+            nutritionData['Potassium']! : '${nutritionData['Potassium'] ?? '0'} mg',
+        'Vitamin D': nutritionData['Vitamin D']?.contains(' mcg') == true ? 
+            nutritionData['Vitamin D']! : '${nutritionData['Vitamin D'] ?? '0'} mcg',
+        'Amount Per Serving': nutritionData['Amount Per Serving'] ?? '1 serving',
+      };
+    });
+  }
+  
+  void _showErrorDialog() {
+    if (!mounted) return;
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Item Not Found'),
+        content: Text(
+          'Could not find nutrition information for "${widget.selectedItem}". '
+          'This item may no longer be available or the menu may have been updated.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              context.pop();
+            },
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _checkIfFavorite() async {
@@ -113,44 +313,20 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
 
   @override
   Widget build(BuildContext context) {
-    _controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setNavigationDelegate(
-        NavigationDelegate(
-          onPageFinished: (String url) {
-            if (isLoading) {
-              _fetchNutritionInfo();
-            }
-          },
-        ),
-      )
-      ..addJavaScriptChannel('NutritionInfoChannel',
-          onMessageReceived: (JavaScriptMessage message) =>
-              _onMessageReceived(message.message))
-      ..loadRequest(Uri.parse(menuUrl));
     return Scaffold(
       body: Stack(
         children: [
-          // Hidden WebView
-          Opacity(
-            opacity: 0,
-            child: SizedBox(
-              height: 1,
-              width: 1,
-              child: WebViewWidget(controller: _controller),
-            ),
-          ),
           // Main Content
           isLoading
-              ? const Center(
+              ? Center(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      CircularProgressIndicator(color: AppTheme.carolinaBlue),
-                      SizedBox(height: 16),
+                      const CircularProgressIndicator(color: AppTheme.carolinaBlue),
+                      const SizedBox(height: 16),
                       Text(
                         "Loading nutrition information...",
-                        style: TextStyle(
+                        style: const TextStyle(
                           color: AppTheme.navyBlue,
                           fontSize: 16,
                         ),
@@ -158,89 +334,113 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
                     ],
                   ),
                 )
-              : CustomScrollView(
-                  slivers: [
-                    // Custom App Bar + Header Section
-                    SliverAppBar(
-                      expandedHeight: 300, // Adjust this value as needed
-                      pinned: true,
-                      backgroundColor: AppTheme.carolinaBlue,
-                      flexibleSpace: FlexibleSpaceBar(
-                        background: Container(
-                          decoration: const BoxDecoration(
-                            color: AppTheme.carolinaBlue,
-                            borderRadius: BorderRadius.only(
-                              bottomLeft: Radius.circular(30),
-                              bottomRight: Radius.circular(30),
+              : nutritionInfo.isEmpty
+                  ? Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.error_outline,
+                            size: 64,
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            'Nutrition information not available',
+                            style: Theme.of(context).textTheme.headlineSmall,
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Please try again or select a different item',
+                            style: Theme.of(context).textTheme.bodyLarge,
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
+                    )
+                  : CustomScrollView(
+                      slivers: [
+                        // Custom App Bar + Header Section
+                        SliverAppBar(
+                          expandedHeight: 300,
+                          pinned: true,
+                          backgroundColor: AppTheme.carolinaBlue,
+                          flexibleSpace: FlexibleSpaceBar(
+                            background: Container(
+                              decoration: const BoxDecoration(
+                                color: AppTheme.carolinaBlue,
+                                borderRadius: BorderRadius.only(
+                                  bottomLeft: Radius.circular(30),
+                                  bottomRight: Radius.circular(30),
+                                ),
+                              ),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  const SizedBox(height: 100),
+                                  Text(
+                                    widget.selectedItem,
+                                    style: const TextStyle(
+                                      color: AppTheme.white,
+                                      fontSize: 24,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Padding(
+                                    padding: const EdgeInsets.all(20),
+                                    child: _buildCalorieCard(),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              const SizedBox(height: 100), // Space for app bar
-                              Text(
-                                widget.selectedItem,
-                                style: const TextStyle(
-                                  color: AppTheme.white,
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
-                              const SizedBox(height: 16),
-                              Padding(
-                                padding: const EdgeInsets.all(20),
-                                child: _buildCalorieCard(),
-                              ),
-                            ],
+                          leading: IconButton(
+                            icon: const Icon(Icons.arrow_back_ios,
+                                color: AppTheme.white),
+                            onPressed: () => context.pop(),
                           ),
+                          actions: [
+                            IconButton(
+                              icon: Icon(
+                                _isFavorite ? Icons.star : Icons.star_border,
+                                color: Colors.white,
+                                size: 32,
+                              ),
+                              onPressed: _toggleFavorite,
+                            ),
+                          ],
+                          title: const Text(
+                            "Nutrition Details",
+                            style: TextStyle(
+                              color: AppTheme.white,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          centerTitle: true,
                         ),
-                      ),
-                      leading: IconButton(
-                        icon: const Icon(Icons.arrow_back_ios,
-                            color: AppTheme.white),
-                        onPressed: () => context.pop(),
-                      ),
-                      actions: [
-                        IconButton(
-                          icon: Icon(
-                            _isFavorite ? Icons.star : Icons.star_border,
-                            color: Colors.white,
-                            size: 32,
+                        // Nutrition Sections
+                        SliverPadding(
+                          padding: const EdgeInsets.all(16),
+                          sliver: SliverList(
+                            delegate: SliverChildListDelegate([
+                              _buildMultiplierCounter(),
+                              _buildMacronutrients(),
+                              const SizedBox(height: 16),
+                              _buildDetailedNutrients(),
+                              const SizedBox(height: 16),
+                              _buildVitaminsMinerals(),
+                              const SizedBox(height: 96),
+                            ]),
                           ),
-                          onPressed: _toggleFavorite,
                         ),
                       ],
-
-                      title: const Text(
-                        "Nutrition Details",
-                        style: TextStyle(
-                          color: AppTheme.white,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      centerTitle: true,
                     ),
-                    // Nutrition Sections
-                    SliverPadding(
-                      padding: const EdgeInsets.all(16),
-                      sliver: SliverList(
-                        delegate: SliverChildListDelegate([
-                          _buildMultiplierCounter(),
-                          _buildMacronutrients(),
-                          const SizedBox(height: 16),
-                          _buildDetailedNutrients(),
-                          const SizedBox(height: 16),
-                          _buildVitaminsMinerals(),
-                          const SizedBox(height: 96),
-                        ]),
-                      ),
-                    ),
-                  ],
-                ),
         ],
       ),
-      floatingActionButton: isLoading
+      floatingActionButton: isLoading || nutritionInfo.isEmpty
           ? null
           : FloatingActionButton.extended(
               onPressed: _addToDaily,
@@ -714,93 +914,5 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
 
   String _findValue(String nutrient) {
     return nutritionInfo[nutrient] ?? '';
-  }
-
-  void _onMessageReceived(String message) {
-    var data = json.decode(message);
-
-    if (data is List) {
-      if (!mounted) return;
-      setState(() {
-        isLoading = false;
-        String dataString = data.join(', ');
-        List<String> entries = dataString.split(', ');
-
-        for (var entry in entries) {
-          final match = RegExp(r'(.+?)\s+(\d+.*)').firstMatch(entry);
-          if (match != null) {
-            String nutrient = match.group(1)!.trim();
-            String value = match.group(2)!.trim();
-            nutritionInfo[nutrient] = value;
-          }
-        }
-      });
-    } else {
-      if (!mounted) return;
-      setState(() {
-        isLoading = false;
-        nutritionInfo = {};
-      });
-    }
-  }
-
-  void _fetchNutritionInfo() async {
-    String selectedItem = widget.selectedItem;
-
-    // Allow some time for WebView to be fully loaded
-    try {
-      // Check if the WebView is ready by running a simple JavaScript
-      await _controller.runJavaScript('true');
-    } catch (e) {
-      // If there's an error, wait a bit longer before trying again
-      await Future.delayed(const Duration(milliseconds: 1));
-    }
-    print('Fetching nutrition info for $selectedItem');
-
-    try {
-      await _controller.runJavaScript('''
-      const menuItems = document.querySelectorAll("li.menu-item-li a");
-      let foundItem = null;
-
-      for (let item of menuItems) {
-        if (item.textContent.trim().includes("$selectedItem")) {
-          foundItem = item;
-          break;
-        }
-      }
-
-      if (foundItem) {
-        foundItem.click();
-
-        setTimeout(() => {
-          const nutritionSlider = document.querySelector("#nutrition-slider");
-          if (nutritionSlider) {
-            const nutritionFacts = [];
-            const nutritionRows = nutritionSlider.querySelectorAll(".nutrition-facts-table tr");
-
-            nutritionRows.forEach(row => {
-              const label = row.querySelector("th")?.textContent.trim();
-
-              if (label != null) {
-                  nutritionFacts.push(label);
-              }
-            });
-
-            if (Object.keys(nutritionFacts).length === 0) {
-              NutritionInfoChannel.postMessage(JSON.stringify({error: "No nutrition info found."}));
-            } else {
-              NutritionInfoChannel.postMessage(JSON.stringify(nutritionFacts));
-            }
-          } else {
-            NutritionInfoChannel.postMessage(JSON.stringify({error: "Nutrition info not found."}));
-          }
-        }, 1000);
-      } else {
-        NutritionInfoChannel.postMessage(JSON.stringify({error: "Menu item not found."}));
-      }
-    ''');
-    } catch (e) {
-      print("JavaScript execution error: $e");
-    }
   }
 }

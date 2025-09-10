@@ -2,13 +2,14 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:carolina_calories/models/food_entry.dart';
+import 'package:carolina_calories/services/firebase_menu_service.dart';
+import 'package:carolina_calories/services/firebase_nutrition_service.dart';
+import 'package:carolina_calories/utils/local_nutrition_cache.dart';
 import 'package:carolina_calories/utils/void_methods/error_message.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:http/http.dart' as http;
-import 'package:html/parser.dart' as html;
 import 'package:intl/intl.dart';
-import 'package:webview_flutter/webview_flutter.dart';
 
 import 'menu_search.dart';
 
@@ -61,21 +62,21 @@ class CarolinaMenu extends StatefulWidget {
 
 class _CarolinaMenuState extends State<CarolinaMenu>
     with TickerProviderStateMixin {
-  String menuUrl = '';
   late DateTime selectedDate;
   List<MealTime> mealTimes = [];
   Map<String, Map<String, List<String>>> mealItems = {};
+  Map<String, Map<String, List<Map<String, dynamic>>>> cachedFoodData = {};
   TabController? _tabController;
   bool _isMultiSelectMode = false;
 
-  late WebViewController _controller;
   final Set<String> _selectedItems = {};
   final Set<String> _itemsCache = {};
-  Map<String, String> nutritionInfo = {};
   List<FoodEntry> foodEntries = [];
   bool _isAddingItems = false;
   bool _isClosed = false;
   bool _isLoading = true;
+
+  late final FirebaseFunctions _functions;
 
   bool get _isSelectedDateToday {
     final now = DateTime.now();
@@ -88,20 +89,19 @@ class _CarolinaMenuState extends State<CarolinaMenu>
   void initState() {
     super.initState();
     selectedDate = DateTime.now();
-    _updateMenuUrl();
+
+    // Initialize Firebase Functions
+    _functions = FirebaseFunctions.instance;
+    // Uncomment the line below if your functions are deployed to a specific region
+    // _functions.useFunctionsEmulator('localhost', 5001); // for local testing
+
     fetchMenu();
   }
 
   @override
   void dispose() {
-    _tabController?.dispose(); // Safely dispose if exists
+    _tabController?.dispose();
     super.dispose();
-  }
-
-  void _updateMenuUrl() {
-    final dateStr = DateFormat('yyyy-MM-dd').format(selectedDate);
-    menuUrl =
-        'https://dining.unc.edu/locations/${widget.urlIdentifier}/?date=$dateStr';
   }
 
   Future<void> _selectDate(BuildContext context) async {
@@ -119,7 +119,6 @@ class _CarolinaMenuState extends State<CarolinaMenu>
         _selectedItems.clear();
         _isMultiSelectMode = false;
       });
-      _updateMenuUrl();
       await fetchMenu();
     }
   }
@@ -214,27 +213,113 @@ class _CarolinaMenuState extends State<CarolinaMenu>
   }
 
   Future<void> fetchMenu() async {
-    final response = await http.get(Uri.parse(menuUrl));
+    try {
+      final dateStr = DateFormat('yyyy-MM-dd').format(selectedDate);
 
-    if (response.statusCode == 200) {
-      var document = html.parse(response.body);
+      debugPrint(
+          'Fetching menu for location: ${widget.urlIdentifier}, date: $dateStr');
 
-      var mealDivs = document.querySelectorAll('div.c-tabs-nav button div');
+      // Try to get menu data directly from Firestore
+      final menuData =
+          await FirebaseMenuService.getMenuData(widget.urlIdentifier, dateStr);
+
+      if (menuData != null) {
+        _processMenuDataFromService(menuData);
+      } else {
+        debugPrint('No cached data, trying to refresh');
+        // If no cached data, try to refresh the menu using cloud function
+        await _refreshMenu(dateStr);
+      }
+    } catch (e) {
+      debugPrint('Error fetching menu: $e');
+      debugPrint('Error type: ${e.runtimeType}');
+
+      // Fallback to refresh if direct fetch fails
+      try {
+        final dateStr = DateFormat('yyyy-MM-dd').format(selectedDate);
+        debugPrint('Attempting refresh as fallback');
+        await _refreshMenu(dateStr);
+      } catch (refreshError) {
+        debugPrint('Refresh also failed: $refreshError');
+        setState(() {
+          _isLoading = false;
+          _isClosed = true;
+        });
+      }
+    }
+  }
+
+  Future<void> _refreshMenu(String dateParam) async {
+    try {
+      final refreshFunction = _functions.httpsCallable('refreshMenu');
+      final result = await refreshFunction.call({
+        'location': widget.urlIdentifier,
+        'date': dateParam,
+      });
+
+      if (result.data['success'] == true) {
+        _processMenuData(result.data['data']);
+      } else {
+        setState(() {
+          _isLoading = false;
+          _isClosed = true;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error refreshing menu: $e');
+      setState(() {
+        _isLoading = false;
+        _isClosed = true;
+      });
+    }
+  }
+
+  void _processMenuData(Map<String, dynamic> menuData) {
+    try {
+      // New structure uses menuStructure instead of foodEntries
+      final menuStructure = menuData['menuStructure'] as Map<String, dynamic>;
 
       List<MealTime> parsedMealTimes = [];
+      Map<String, Map<String, List<String>>> parsedMealItems = {};
 
-      for (var div in mealDivs) {
-        final mealText = div.text.trim();
-        final mealTime = _parseMealTimeString(mealText);
-        if (mealTime != null) {
-          parsedMealTimes.add(mealTime);
+      // Process each meal (simplified - no nutrition data here)
+      menuStructure.forEach((mealName, mealData) {
+        // Create a simple MealTime object (we don't have time info from Firebase)
+        final mealTime = MealTime(
+          name: mealName,
+          startTime: const TimeOfDay(hour: 0, minute: 0),
+          endTime: const TimeOfDay(hour: 23, minute: 59),
+          originalText: mealName,
+        );
+        parsedMealTimes.add(mealTime);
+
+        parsedMealItems[mealName] = {};
+
+        // Process stations within the meal - now just strings, no nutrition data
+        if (mealData is Map<String, dynamic>) {
+          mealData.forEach((stationName, stationData) {
+            if (stationData is List) {
+              List<String> items = [];
+              for (var item in stationData) {
+                if (item is String) {
+                  items.add(item);
+                }
+              }
+              if (items.isNotEmpty) {
+                parsedMealItems[mealName]![stationName] = items;
+              }
+            }
+          });
         }
-      }
+      });
 
       _tabController?.dispose();
 
       setState(() {
         mealTimes = parsedMealTimes;
+        mealItems = parsedMealItems;
+        // Clear the old cached food data since we're not storing nutrition in menus anymore
+        cachedFoodData.clear();
       });
 
       if (mealTimes.isNotEmpty) {
@@ -244,36 +329,9 @@ class _CarolinaMenuState extends State<CarolinaMenu>
           initialIndex: _findCurrentMealIndex(),
         );
 
-        var mealSections = document.querySelectorAll('div.c-tab');
-
-        for (var i = 0; i < mealTimes.length; i++) {
-          var mealName = mealTimes[i].originalText;
-          var mealSection = mealSections[i];
-          mealItems[mealName] = {};
-
-          var stations = mealSection.querySelectorAll('div.menu-station');
-
-          for (var station in stations) {
-            var stationName = station
-                    .querySelector('button.toggle-menu-station-data')
-                    ?.text
-                    .trim() ??
-                '';
-
-            var mealItemsList = station.querySelectorAll('li.menu-item-li a');
-            List<String> items =
-                mealItemsList.map((item) => item.text.trim()).toList();
-
-            setState(() {
-              if (items.isNotEmpty) {
-                mealItems[mealName]![stationName] = items;
-              }
-            });
-          }
-        }
-
         setState(() {
           _isLoading = false;
+          _isClosed = false;
         });
       } else {
         setState(() {
@@ -285,7 +343,70 @@ class _CarolinaMenuState extends State<CarolinaMenu>
           );
         });
       }
-    } else {}
+    } catch (e) {
+      debugPrint('Error processing menu data: $e');
+      setState(() {
+        _isLoading = false;
+        _isClosed = true;
+      });
+    }
+  }
+
+  void _processMenuDataFromService(MenuData menuData) {
+    try {
+      List<MealTime> parsedMealTimes = [];
+      Map<String, Map<String, List<String>>> parsedMealItems = {};
+
+      // Process each meal from the service data
+      menuData.menuStructure.forEach((mealName, mealStations) {
+        // Create a simple MealTime object
+        final mealTime = MealTime(
+          name: mealName,
+          startTime: const TimeOfDay(hour: 0, minute: 0),
+          endTime: const TimeOfDay(hour: 23, minute: 59),
+          originalText: mealName,
+        );
+        parsedMealTimes.add(mealTime);
+        parsedMealItems[mealName] = mealStations;
+      });
+
+      _tabController?.dispose();
+
+      setState(() {
+        mealTimes = parsedMealTimes;
+        mealItems = parsedMealItems;
+        // Clear the old cached food data since we're not storing nutrition in menus anymore
+        cachedFoodData.clear();
+      });
+
+      if (mealTimes.isNotEmpty) {
+        _tabController = TabController(
+          length: mealTimes.length,
+          vsync: this,
+          initialIndex: _findCurrentMealIndex(),
+        );
+
+        setState(() {
+          _isLoading = false;
+          _isClosed = false;
+        });
+      } else {
+        setState(() {
+          _isLoading = false;
+          _isClosed = true;
+          _tabController = TabController(
+            length: 0,
+            vsync: this,
+          );
+        });
+      }
+    } catch (e) {
+      debugPrint('Error processing menu data from service: $e');
+      setState(() {
+        _isLoading = false;
+        _isClosed = true;
+      });
+    }
   }
 
   void _toggleMultiSelectMode() {
@@ -331,7 +452,7 @@ class _CarolinaMenuState extends State<CarolinaMenu>
                   const CircularProgressIndicator(),
                   const SizedBox(height: 16),
                   Text(
-                    'Processing ${_itemsCache.length} items...',
+                    'Loading nutrition data for ${_itemsCache.length} items...',
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ],
@@ -342,26 +463,60 @@ class _CarolinaMenuState extends State<CarolinaMenu>
       },
     );
 
-    final completer = Completer<void>();
-    var checkCount = 0;
-
-    // Create a periodic timer to check if all items are processed
-    Timer.periodic(const Duration(milliseconds: 500), (timer) {
-      checkCount++;
-
-      // Check if we've processed all items OR if we've hit the timeout
-      if ((foodEntries.length == _itemsCache.length) || checkCount > 60) {
-        timer.cancel();
-        completer.complete();
+    // Process items by fetching nutrition data on-demand
+    List<FoodEntry> processedEntries = [];
+    for (String itemName in _itemsCache) {
+      try {
+        final nutritionData = await _fetchNutritionForItem(itemName);
+        if (nutritionData != null) {
+          final entry = _createFoodEntryFromNutrition(itemName, nutritionData);
+          processedEntries.add(entry);
+        } else {
+          // Add item with empty nutrition data if not found
+          processedEntries.add(FoodEntry(
+            foodItem: itemName,
+            calories: 0,
+            protein: 0,
+            carbs: 0,
+            fat: 0,
+            saturatedFat: 0,
+            transFat: 0,
+            cholesterol: 0,
+            fiber: 0,
+            sugar: 0,
+            calcium: 0,
+            iron: 0,
+            potassium: 0,
+            vitaminD: 0,
+            sodium: 0,
+          ));
+        }
+      } catch (e) {
+        debugPrint('Error fetching nutrition for $itemName: $e');
+        // Add item with empty nutrition data on error
+        processedEntries.add(FoodEntry(
+          foodItem: itemName,
+          calories: 0,
+          protein: 0,
+          carbs: 0,
+          fat: 0,
+          saturatedFat: 0,
+          transFat: 0,
+          cholesterol: 0,
+          fiber: 0,
+          sugar: 0,
+          calcium: 0,
+          iron: 0,
+          potassium: 0,
+          vitaminD: 0,
+          sodium: 0,
+        ));
       }
-    });
+    }
 
-    // Wait for all items to be processed
-    await completer.future;
-
-    // Clean up and navigate
     setState(() {
       _isAddingItems = false;
+      foodEntries = processedEntries;
     });
 
     if (!mounted) return;
@@ -385,301 +540,107 @@ class _CarolinaMenuState extends State<CarolinaMenu>
     });
   }
 
-  void _onMessageReceived(String message) {
+  // Fetch nutrition data for a specific item with local caching
+  Future<Map<String, String>?> _fetchNutritionForItem(String itemName) async {
     try {
-      final data = json.decode(message);
-
-      if (data is Map && data.containsKey('error')) {
-        _handleFailedItem();
-        return;
+      // First, try to get from local cache
+      final localData = await LocalNutritionCache.getNutrition(itemName);
+      if (localData != null) {
+        debugPrint('Local cache hit for $itemName');
+        return localData;
       }
 
-      if (data is List) {
-        _processNutritionData(data);
-      } else {
-        print('Unexpected data format received');
-        _handleFailedItem();
+      debugPrint('Local cache miss for $itemName, fetching from Firebase');
+
+      // Fetch directly from Firestore nutrition cache
+      final nutritionData =
+          await FirebaseNutritionService.getNutritionData(itemName);
+
+      if (nutritionData != null) {
+        debugPrint('Found nutrition data in Firebase for $itemName');
+
+        // Cache locally for faster future access
+        await LocalNutritionCache.setNutrition(
+            itemName, nutritionData.nutritionFacts);
+
+        return nutritionData.nutritionFacts;
       }
-    } catch (e) {
-      print('Error processing message: $e');
-      _handleFailedItem();
-    }
-  }
 
-  void _processNutritionData(List data) {
-    setState(() {
-      String dataString = data.join(', ');
-      List<String> entries = dataString.split(', ');
-      nutritionInfo.clear();
+      debugPrint(
+          'No nutrition data found for $itemName, trying cloud function fallback');
 
-      for (var entry in entries) {
-        final match = RegExp(r'(.+?)\s+(\d+.*)').firstMatch(entry);
-        if (match != null) {
-          String nutrient = match.group(1)!.trim();
-          String value = match.group(2)!.trim();
-          nutritionInfo[nutrient] = value;
-        }
-      }
-      _createAndAddFoodEntry();
-    });
-  }
-
-  // Helper method to check if items are from deli section
-  bool _isFromDeliSection(String itemName) {
-    for (var mealTime in mealTimes) {
-      var mealItems = this.mealItems[mealTime.originalText];
-      if (mealItems != null) {
-        // Check if the item exists in a station that contains "Deli" in its name
-        for (var station in mealItems.keys) {
-          if (station.toLowerCase().contains('deli') &&
-              mealItems[station]?.contains(itemName) == true) {
-            return true;
-          }
-        }
-      }
-    }
-    return false;
-  }
-
-  // Helper method to get all selected deli items
-  List<String> _getSelectedDeliItems() {
-    return _selectedItems.where(_isFromDeliSection).toList();
-  }
-
-// Helper method to check if an item is bread
-  bool _isBreadItem(String itemName) {
-    return itemName.toLowerCase().contains('bread');
-  }
-
-  // Helper method to create and add food entry
-  void _createAndAddFoodEntry() {
-    if (_selectedItems.isEmpty) return;
-
-    final currentItem = _selectedItems.first;
-    final isDeliItem = _isFromDeliSection(currentItem);
-    final deliItems = _getSelectedDeliItems();
-
-    // Handle deli items
-    if (isDeliItem) {
-      // Find existing sandwich entry or create new one
-      final existingSandwichIndex = foodEntries
-          .indexWhere((entry) => entry.foodItem.startsWith('Custom Sandwich'));
-
-      if (existingSandwichIndex == -1) {
-        // Create new sandwich entry
-        final sandwichName = 'Custom Sandwich (${deliItems.join(', ')})';
-        var foodEntry = _createFoodEntryFromNutrition(sandwichName);
-
-        // Double the nutrition values for bread items
-        if (_isBreadItem(currentItem)) {
-          foodEntry = FoodEntry(
-            foodItem: foodEntry.foodItem,
-            calories: foodEntry.calories * 2,
-            protein: foodEntry.protein * 2,
-            carbs: foodEntry.carbs * 2,
-            fat: foodEntry.fat * 2,
-            cholesterol: foodEntry.cholesterol * 2,
-            fiber: foodEntry.fiber * 2,
-            sugar: foodEntry.sugar * 2,
-            calcium: foodEntry.calcium * 2,
-            iron: foodEntry.iron * 2,
-            potassium: foodEntry.potassium * 2,
-            vitaminD: foodEntry.vitaminD * 2,
-            sodium: foodEntry.sodium * 2,
-          );
-        }
-
-        foodEntries.add(foodEntry);
-      } else {
-        // Update existing sandwich entry
-        final existingEntry = foodEntries[existingSandwichIndex];
-        final multiplier = _isBreadItem(currentItem) ? 2 : 1;
-        foodEntries[existingSandwichIndex] =
-            _updateFoodEntry(existingEntry, multiplier);
-      }
-    } else {
-      // Handle non-deli items
-      final foodEntry = _createFoodEntryFromNutrition(currentItem);
-      foodEntries.add(foodEntry);
-    }
-
-    // Remove processed item
-    _selectedItems.remove(currentItem);
-
-    // Process next item if available
-    if (_selectedItems.isNotEmpty) {
-      nutritionInfo.clear();
-      _fetchNutritionInfo(_selectedItems.first);
-    }
-  }
-
-// Helper method to create a new FoodEntry from nutrition info
-  FoodEntry _createFoodEntryFromNutrition(String name) {
-    return FoodEntry(
-      foodItem: name,
-      calories: double.tryParse(_findValue('Calories')) ?? 0,
-      protein: double.tryParse(_findValue('Protein').split(' ').first) ?? 0,
-      carbs:
-          double.tryParse(_findValue('Total Carbohydrate').split(' ').first) ??
-              0,
-      fat: double.tryParse(_findValue('Total Fat').split(' ').first) ?? 0,
-      cholesterol:
-          double.tryParse(_findValue('Cholesterol').split(' ').first) ?? 0,
-      fiber: double.tryParse(_findValue('Dietary Fiber').split(' ').first) ?? 0,
-      sugar: double.tryParse(_findValue('Sugars').split(' ').first) ?? 0,
-      calcium: double.tryParse(_findValue('Calcium').split(' ').first) ?? 0,
-      iron: double.tryParse(_findValue('Iron').split(' ').first) ?? 0,
-      potassium: double.tryParse(_findValue('Potassium').split(' ').first) ?? 0,
-      vitaminD: double.tryParse(_findValue('Vitamin D').split(' ').first) ?? 0,
-      sodium: double.tryParse(_findValue('Sodium').split(' ').first) ?? 0,
-    );
-  }
-
-  // Helper method to update an existing FoodEntry with additional nutrition values
-  FoodEntry _updateFoodEntry(FoodEntry existing, int multiplier) {
-    return FoodEntry(
-      foodItem: existing.foodItem,
-      calories: existing.calories +
-          (double.tryParse(_findValue('Calories')) ?? 0) * multiplier,
-      protein: existing.protein +
-          (double.tryParse(_findValue('Protein').split(' ').first) ?? 0) *
-              multiplier,
-      carbs: existing.carbs +
-          (double.tryParse(_findValue('Total Carbohydrate').split(' ').first) ??
-                  0) *
-              multiplier,
-      fat: existing.fat +
-          (double.tryParse(_findValue('Total Fat').split(' ').first) ?? 0) *
-              multiplier,
-      cholesterol: existing.cholesterol +
-          (double.tryParse(_findValue('Cholesterol').split(' ').first) ?? 0) *
-              multiplier,
-      fiber: existing.fiber +
-          (double.tryParse(_findValue('Dietary Fiber').split(' ').first) ?? 0) *
-              multiplier,
-      sugar: existing.sugar +
-          (double.tryParse(_findValue('Sugars').split(' ').first) ?? 0) *
-              multiplier,
-      calcium: existing.calcium +
-          (double.tryParse(_findValue('Calcium').split(' ').first) ?? 0) *
-              multiplier,
-      iron: existing.iron +
-          (double.tryParse(_findValue('Iron').split(' ').first) ?? 0) *
-              multiplier,
-      potassium: existing.potassium +
-          (double.tryParse(_findValue('Potassium').split(' ').first) ?? 0) *
-              multiplier,
-      vitaminD: existing.vitaminD +
-          (double.tryParse(_findValue('Vitamin D').split(' ').first) ?? 0) *
-              multiplier,
-      sodium: existing.sodium +
-          (double.tryParse(_findValue('Sodium').split(' ').first) ?? 0) *
-              multiplier,
-    );
-  }
-
-// Helper method to handle failed items
-  void _handleFailedItem() {
-    if (_selectedItems.isNotEmpty) {
-      setState(() {
-        _selectedItems.remove(_selectedItems.first);
+      // Fallback to cloud function if not in Firestore cache
+      final getNutritionFunction = _functions.httpsCallable('getNutrition');
+      final result = await getNutritionFunction.call({
+        'foodItem': itemName,
       });
 
-      if (_selectedItems.isNotEmpty) {
-        nutritionInfo.clear();
-        _fetchNutritionInfo(_selectedItems.first);
-      }
-    }
-  }
+      debugPrint('getNutrition function result for $itemName: ${result.data}');
 
-  String _findValue(String nutrient) {
-    final value = nutritionInfo[nutrient] ?? '';
-    return value;
-  }
+      if (result.data != null &&
+          result.data is Map &&
+          result.data['success'] == true) {
+        final cloudNutritionData = result.data['data'] as Map<String, dynamic>;
 
-  void _fetchNutritionInfo(String selectedItem) async {
-    // Allow some time for WebView to be fully loaded
-    try {
-      // Check if the WebView is ready by running a simple JavaScript
-      await _controller.runJavaScript('true');
-    } catch (e) {
-      // If there's an error, wait a bit longer before trying again
-      await Future.delayed(const Duration(seconds: 1));
-    }
-
-    try {
-      // Escape special characters in the item name
-      final escapedItem =
-          selectedItem.replaceAll('"', '\\"').replaceAll("'", "\\'");
-
-      await _controller.runJavaScript('''
-      (async function() {
-        try {
-          // Find the menu item
-          const menuItems = Array.from(document.querySelectorAll("li.menu-item-li a"));
-          const foundItem = menuItems.find(item => 
-            item.textContent.trim().includes("$escapedItem")
-          );
-          
-          if (!foundItem) {
-            console.error('Menu item not found');
-            NutritionInfoChannel.postMessage(JSON.stringify({error: "Menu item not found"}));
-            return;
-          }
-          
-          // Click the item
-          foundItem.click();
-          
-          // Wait for nutrition info to load
-          await new Promise(resolve => setTimeout(resolve, 1000));
-          
-          // Get nutrition info
-          const nutritionSlider = document.querySelector("#nutrition-slider");
-          if (!nutritionSlider) {
-            console.error('Nutrition slider not found');
-            NutritionInfoChannel.postMessage(JSON.stringify({error: "Nutrition info not found"}));
-            return;
-          }
-          
-          const nutritionFacts = [];
-          const nutritionRows = nutritionSlider.querySelectorAll(".nutrition-facts-table tr");
-          
-          nutritionRows.forEach(row => {
-            const label = row.querySelector("th")?.textContent?.trim();
-            if (label) {
-              nutritionFacts.push(label);
-            }
-          });
-          
-          if (nutritionFacts.length === 0) {
-            console.error('No nutrition facts found');
-            NutritionInfoChannel.postMessage(JSON.stringify({error: "No nutrition info found"}));
-            return;
-          }
-          
-          console.log('Sending nutrition facts:', nutritionFacts);
-          NutritionInfoChannel.postMessage(JSON.stringify(nutritionFacts));
-        } catch (error) {
-          console.error('Error in nutrition info fetch:', error);
-          NutritionInfoChannel.postMessage(JSON.stringify({error: error.toString()}));
-        }
-      })();
-    ''');
-    } catch (e) {
-      print('Error executing JavaScript: $e');
-      // Handle the failed item
-      if (_selectedItems.isNotEmpty) {
-        setState(() {
-          _selectedItems.remove(selectedItem);
+        // Convert to the expected format
+        Map<String, String> processedData = {};
+        cloudNutritionData.forEach((key, value) {
+          processedData[key] = value.toString();
         });
 
-        // Try the next item if available
-        if (_selectedItems.isNotEmpty) {
-          nutritionInfo.clear();
-          _fetchNutritionInfo(_selectedItems.first);
-        }
+        // Cache locally for faster future access
+        await LocalNutritionCache.setNutrition(itemName, processedData);
+
+        return processedData;
       }
+
+      return null;
+    } catch (e) {
+      debugPrint('Error fetching nutrition for $itemName: $e');
+      return null;
     }
+  }
+
+  // Create FoodEntry from nutrition data
+  FoodEntry _createFoodEntryFromNutrition(
+      String itemName, Map<String, String> nutritionData) {
+    return FoodEntry(
+      foodItem: itemName,
+      calories: double.tryParse(nutritionData['Calories'] ?? '0') ?? 0,
+      protein:
+          double.tryParse(nutritionData['Protein']?.split(' ').first ?? '0') ??
+              0,
+      carbs:
+          double.tryParse(nutritionData['Carbs']?.split(' ').first ?? '0') ?? 0,
+      fat: double.tryParse(nutritionData['Fat']?.split(' ').first ?? '0') ?? 0,
+      saturatedFat: double.tryParse(
+              nutritionData['Saturated Fat']?.split(' ').first ?? '0') ??
+          0,
+      transFat: double.tryParse(
+              nutritionData['Trans Fat']?.split(' ').first ?? '0') ??
+          0,
+      cholesterol: double.tryParse(
+              nutritionData['Cholesterol']?.split(' ').first ?? '0') ??
+          0,
+      fiber:
+          double.tryParse(nutritionData['Fiber']?.split(' ').first ?? '0') ?? 0,
+      sugar:
+          double.tryParse(nutritionData['Sugar']?.split(' ').first ?? '0') ?? 0,
+      calcium:
+          double.tryParse(nutritionData['Calcium']?.split(' ').first ?? '0') ??
+              0,
+      iron:
+          double.tryParse(nutritionData['Iron']?.split(' ').first ?? '0') ?? 0,
+      potassium: double.tryParse(
+              nutritionData['Potassium']?.split(' ').first ?? '0') ??
+          0,
+      vitaminD: double.tryParse(
+              nutritionData['Vitamin D']?.split(' ').first ?? '0') ??
+          0,
+      sodium:
+          double.tryParse(nutritionData['Sodium']?.split(' ').first ?? '0') ??
+              0,
+    );
   }
 
   void _onItemSelected(String itemName) async {
@@ -693,16 +654,64 @@ class _CarolinaMenuState extends State<CarolinaMenu>
       return;
     }
 
-    final result = await context.push<List<FoodEntry>>(
-      '/carolina-nutrition-info',
-      extra: {
-        'selectedItem': itemName,
-        'urlIdentifier': widget.urlIdentifier,
-        'nutritionTargets': widget.nutritionTargets,
+    // Show loading indicator for single item
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return Center(
+          child: Card(
+            child: Padding(
+              padding: const EdgeInsets.all(20.0),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const CircularProgressIndicator(),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Loading nutrition data for $itemName...',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
       },
     );
 
-    if (result != null && mounted) {
+    // Fetch nutrition data for this item
+    try {
+      final nutritionData = await _fetchNutritionForItem(itemName);
+
+      if (!context.mounted) return;
+      Navigator.of(context).pop(); // Dismiss loading dialog
+
+      FoodEntry foodEntry;
+      if (nutritionData != null) {
+        foodEntry = _createFoodEntryFromNutrition(itemName, nutritionData);
+      } else {
+        // Create entry with empty nutrition data if not found
+        foodEntry = FoodEntry(
+          foodItem: itemName,
+          calories: 0,
+          protein: 0,
+          carbs: 0,
+          fat: 0,
+          saturatedFat: 0,
+          transFat: 0,
+          cholesterol: 0,
+          fiber: 0,
+          sugar: 0,
+          calcium: 0,
+          iron: 0,
+          potassium: 0,
+          vitaminD: 0,
+          sodium: 0,
+        );
+      }
+
       final lastMenuParams = {
         'urlIdentifier': widget.urlIdentifier,
         'locationName': widget.locationName,
@@ -711,10 +720,29 @@ class _CarolinaMenuState extends State<CarolinaMenu>
 
       if (!context.mounted) return;
       context.pushReplacement('/homepage', extra: {
-        'foodEntries': result,
+        'foodEntries': [foodEntry],
         'showMenuReturn': true,
         'lastMenuParams': lastMenuParams,
       });
+    } catch (e) {
+      if (!context.mounted) return;
+      Navigator.of(context).pop(); // Dismiss loading dialog
+
+      // Show error dialog
+      showDialog(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Error'),
+          content: Text(
+              'Failed to load nutrition data for $itemName. Please try again.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
     }
   }
 
@@ -751,21 +779,6 @@ class _CarolinaMenuState extends State<CarolinaMenu>
 
   @override
   Widget build(BuildContext context) {
-    _controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setNavigationDelegate(
-        NavigationDelegate(
-          onPageFinished: (String url) {
-            if (_selectedItems.isNotEmpty) {
-              _fetchNutritionInfo(_selectedItems.first);
-            }
-          },
-        ),
-      )
-      ..addJavaScriptChannel('NutritionInfoChannel',
-          onMessageReceived: (JavaScriptMessage message) =>
-              _onMessageReceived(message.message))
-      ..loadRequest(Uri.parse(menuUrl));
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
       child: Scaffold(
@@ -813,7 +826,6 @@ class _CarolinaMenuState extends State<CarolinaMenu>
                             _selectedItems.clear();
                             _isMultiSelectMode = false;
                           });
-                          _updateMenuUrl();
                           fetchMenu();
                         },
                         tooltip: 'Previous day',
@@ -857,7 +869,6 @@ class _CarolinaMenuState extends State<CarolinaMenu>
                             _selectedItems.clear();
                             _isMultiSelectMode = false;
                           });
-                          _updateMenuUrl();
                           fetchMenu();
                         },
                         tooltip: 'Next day',
@@ -885,35 +896,21 @@ class _CarolinaMenuState extends State<CarolinaMenu>
             ? const Center(child: CircularProgressIndicator())
             : _isClosed
                 ? _buildClosedMessage()
-                : Stack(
-                    children: [
-                      if (_isAddingItems) ...[
-                        Opacity(
-                          opacity: 0,
-                          child: SizedBox(
-                            height: 1,
-                            width: 1,
-                            child: WebViewWidget(controller: _controller),
-                          ),
-                        ),
-                      ],
-                      if (_tabController != null)
-                        TabBarView(
-                          controller: _tabController,
-                          children: mealTimes
-                              .map((meal) => MealView(
-                                    meal: meal.originalText,
-                                    mealItems:
-                                        mealItems[meal.originalText] ?? {},
-                                    onItemSelected: _onItemSelected,
-                                    isMultiSelectMode: _isMultiSelectMode &&
-                                        _isSelectedDateToday,
-                                    selectedItems: _itemsCache,
-                                  ))
-                              .toList(),
-                        ),
-                    ],
-                  ),
+                : _tabController != null
+                    ? TabBarView(
+                        controller: _tabController,
+                        children: mealTimes
+                            .map((meal) => MealView(
+                                  meal: meal.originalText,
+                                  mealItems: mealItems[meal.originalText] ?? {},
+                                  onItemSelected: _onItemSelected,
+                                  isMultiSelectMode: _isMultiSelectMode &&
+                                      _isSelectedDateToday,
+                                  selectedItems: _itemsCache,
+                                ))
+                            .toList(),
+                      )
+                    : const Center(child: Text('No menu data available')),
         floatingActionButton: Stack(
           children: [
             if (!_isClosed && _isSelectedDateToday)
