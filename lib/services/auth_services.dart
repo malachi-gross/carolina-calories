@@ -100,6 +100,17 @@ class AuthService {
     }
   }
 
+  void anonymousAuthentication(BuildContext context) async {
+    try {
+      await FirebaseAuth.instance.signInAnonymously();
+      if (!context.mounted) return;
+      handleAuthenticationSuccess(context);
+    } on FirebaseAuthException catch (e) {
+      if (!context.mounted) return;
+      showErrorMessage(e.code, context);
+    }
+  }
+
   void handleAuthenticationSuccess(BuildContext context) async {
     showDialog(
       context: context,
