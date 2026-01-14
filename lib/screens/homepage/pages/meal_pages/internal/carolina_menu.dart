@@ -279,38 +279,93 @@ class _CarolinaMenuState extends State<CarolinaMenu>
       // New structure uses menuStructure instead of foodEntries
       final menuStructure = menuData['menuStructure'] as Map<String, dynamic>;
 
+      debugPrint('_processMenuData - Processing ${menuStructure.keys.length} meals');
+
       List<MealTime> parsedMealTimes = [];
       Map<String, Map<String, List<String>>> parsedMealItems = {};
 
-      // Process each meal (simplified - no nutrition data here)
+      // Process each meal
       menuStructure.forEach((mealName, mealData) {
-        // Create a simple MealTime object (we don't have time info from Firebase)
-        final mealTime = MealTime(
-          name: mealName,
-          startTime: const TimeOfDay(hour: 0, minute: 0),
-          endTime: const TimeOfDay(hour: 23, minute: 59),
-          originalText: mealName,
-        );
-        parsedMealTimes.add(mealTime);
+        debugPrint('Processing meal: $mealName');
+        TimeOfDay startTime = const TimeOfDay(hour: 0, minute: 0);
+        TimeOfDay endTime = const TimeOfDay(hour: 23, minute: 59);
+        String originalText = mealName;
 
-        parsedMealItems[mealName] = {};
+        Map<String, List<String>> stations = {};
 
-        // Process stations within the meal - now just strings, no nutrition data
         if (mealData is Map<String, dynamic>) {
-          mealData.forEach((stationName, stationData) {
-            if (stationData is List) {
-              List<String> items = [];
-              for (var item in stationData) {
-                if (item is String) {
-                  items.add(item);
+          // Extract meal time information
+          final startTimeStr = mealData['startTime'] as String?;
+          final endTimeStr = mealData['endTime'] as String?;
+          originalText = mealData['originalText'] as String? ?? mealName;
+
+          debugPrint('  Time: $startTimeStr - $endTimeStr');
+
+          // Parse start and end times if available
+          if (startTimeStr != null) {
+            final parsedStart = _parseTimeString(startTimeStr);
+            if (parsedStart != null) {
+              startTime = parsedStart;
+            }
+          }
+          if (endTimeStr != null) {
+            final parsedEnd = _parseTimeString(endTimeStr);
+            if (parsedEnd != null) {
+              endTime = parsedEnd;
+            }
+          }
+
+          // Extract stations - prioritize nested 'stations' structure
+          if (mealData.containsKey('stations') && mealData['stations'] is Map<String, dynamic>) {
+            // New structure: stations are nested under 'stations' key
+            final stationsData = mealData['stations'] as Map<String, dynamic>;
+            debugPrint('  Found stations key with ${stationsData.keys.length} stations');
+            stationsData.forEach((stationName, stationData) {
+              if (stationData is List) {
+                List<String> items = [];
+                for (var item in stationData) {
+                  if (item is String) {
+                    items.add(item);
+                  }
+                }
+                if (items.isNotEmpty) {
+                  stations[stationName] = items;
+                  debugPrint('    Station "$stationName": ${items.length} items');
                 }
               }
-              if (items.isNotEmpty) {
-                parsedMealItems[mealName]![stationName] = items;
+            });
+          } else {
+            // Old structure: stations are direct children (fallback for backward compatibility)
+            debugPrint('  Using flat structure (no stations key)');
+            mealData.forEach((key, value) {
+              if (key != 'startTime' && key != 'endTime' && key != 'originalText') {
+                if (value is List) {
+                  List<String> items = [];
+                  for (var item in value) {
+                    if (item is String) {
+                      items.add(item);
+                    }
+                  }
+                  if (items.isNotEmpty) {
+                    stations[key] = items;
+                    debugPrint('    Station "$key": ${items.length} items');
+                  }
+                }
               }
-            }
-          });
+            });
+          }
         }
+
+        debugPrint('  Total stations: ${stations.length}');
+
+        final mealTime = MealTime(
+          name: mealName,
+          startTime: startTime,
+          endTime: endTime,
+          originalText: originalText,
+        );
+        parsedMealTimes.add(mealTime);
+        parsedMealItems[mealName] = stations;
       });
 
       _tabController?.dispose();
@@ -357,17 +412,33 @@ class _CarolinaMenuState extends State<CarolinaMenu>
       List<MealTime> parsedMealTimes = [];
       Map<String, Map<String, List<String>>> parsedMealItems = {};
 
-      // Process each meal from the service data
-      menuData.menuStructure.forEach((mealName, mealStations) {
-        // Create a simple MealTime object
+      // Process each meal from the service data using the meals map
+      menuData.meals.forEach((mealName, mealInfo) {
+        TimeOfDay startTime = const TimeOfDay(hour: 0, minute: 0);
+        TimeOfDay endTime = const TimeOfDay(hour: 23, minute: 59);
+
+        // Parse start and end times if available
+        if (mealInfo.startTime != null) {
+          final parsedStart = _parseTimeString(mealInfo.startTime!);
+          if (parsedStart != null) {
+            startTime = parsedStart;
+          }
+        }
+        if (mealInfo.endTime != null) {
+          final parsedEnd = _parseTimeString(mealInfo.endTime!);
+          if (parsedEnd != null) {
+            endTime = parsedEnd;
+          }
+        }
+
         final mealTime = MealTime(
           name: mealName,
-          startTime: const TimeOfDay(hour: 0, minute: 0),
-          endTime: const TimeOfDay(hour: 23, minute: 59),
-          originalText: mealName,
+          startTime: startTime,
+          endTime: endTime,
+          originalText: mealInfo.originalText ?? mealName,
         );
         parsedMealTimes.add(mealTime);
-        parsedMealItems[mealName] = mealStations;
+        parsedMealItems[mealName] = mealInfo.stations;
       });
 
       _tabController?.dispose();
@@ -902,7 +973,7 @@ class _CarolinaMenuState extends State<CarolinaMenu>
                         children: mealTimes
                             .map((meal) => MealView(
                                   meal: meal.originalText,
-                                  mealItems: mealItems[meal.originalText] ?? {},
+                                  mealItems: mealItems[meal.name] ?? {},
                                   onItemSelected: _onItemSelected,
                                   isMultiSelectMode: _isMultiSelectMode &&
                                       _isSelectedDateToday,

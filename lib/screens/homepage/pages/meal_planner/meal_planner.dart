@@ -242,7 +242,7 @@ class _MealPlannerState extends State<MealPlanner> {
   Widget build(BuildContext context) {
     return Theme(
       data: Theme.of(context).copyWith(
-        cardTheme: CardTheme(
+        cardTheme: CardThemeData(
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),

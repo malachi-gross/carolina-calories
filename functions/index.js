@@ -93,19 +93,39 @@ exports.dailyMenuScraper = onSchedule({
     const sevenDaysAgo = new Date();
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
 
-    const oldMenus = await db
-        .collection("menuData")
-        .where("updatedAt", "<", sevenDaysAgo.toISOString())
-        .get();
+    let totalDeleted = 0;
 
-    const batch = db.batch();
-    oldMenus.forEach((doc) => {
-      batch.delete(doc.ref);
-    });
+    // Clean up each location separately
+    for (const location of DINING_LOCATIONS) {
+      try {
+        const oldMenus = await db
+            .collection("menuData")
+            .doc(location)
+            .collection(location)
+            .where("updatedAt", "<", sevenDaysAgo.toISOString())
+            .get();
 
-    if (!oldMenus.empty) {
-      await batch.commit();
-      logger.info(`Cleaned up ${oldMenus.size} old menu documents`);
+        if (!oldMenus.empty) {
+          const batch = db.batch();
+          oldMenus.forEach((doc) => {
+            batch.delete(doc.ref);
+          });
+          await batch.commit();
+          totalDeleted += oldMenus.size;
+          logger.info(
+              `Cleaned up ${oldMenus.size} old menu documents for ${location}`,
+          );
+        }
+      } catch (locationError) {
+        logger.error(
+            `Failed to clean up old menu data for ${location}:`,
+            locationError,
+        );
+      }
+    }
+
+    if (totalDeleted > 0) {
+      logger.info(`Total cleaned up: ${totalDeleted} old menu documents`);
     }
   } catch (error) {
     logger.error("Failed to clean up old menu data:", error);
@@ -156,29 +176,34 @@ exports.getMenu = onCall({
   try {
     const db = admin.firestore();
 
-    // Try to find the most recent menu data for this location and date
-    const snapshot = await db
-        .collection("menuData")
-        .where("location", "==", location)
-        .where("menuDate", "==", date)
-        .orderBy("updatedAt", "desc")
-        .limit(1)
-        .get();
+    // Convert "today" to actual date format if needed
+    let actualDate = date;
+    if (date === "today") {
+      const today = new Date();
+      actualDate = today.toISOString().split("T")[0]; // YYYY-MM-DD format
+    }
 
-    if (snapshot.empty) {
-      logger.warn(`No menu data found for ${location} on ${date}`);
+    // Try to find the menu data for this location and date
+    const docRef = db
+        .collection("menuData")
+        .doc(location)
+        .collection(location)
+        .doc(actualDate);
+    const doc = await docRef.get();
+
+    if (!doc.exists) {
+      logger.warn(`No menu data found for ${location} on ${actualDate}`);
       return {
         success: false,
-        message: `No menu data available for ${location} on ${date}`,
+        message: `No menu data available for ${location} on ${actualDate}`,
         data: null,
       };
     }
 
-    const menuDoc = snapshot.docs[0];
-    const menuData = menuDoc.data();
+    const menuData = doc.data();
 
     logger.info(`Returning cached menu data for ${location}`, {
-      docId: menuDoc.id,
+      docId: doc.id,
       lastUpdated: menuData.updatedAt,
     });
 
@@ -199,8 +224,8 @@ exports.healthCheck = onCall(async () => {
     const db = admin.firestore();
     const nutritionCache = new NutritionCache();
 
-    // Check database connectivity
-    await db.collection("menuData").limit(1).get();
+    // Check database connectivity by checking first location
+    await db.collection("menuData").doc("chase").get();
 
     // Get cache statistics
     const cacheSize = await nutritionCache.getCacheSize();

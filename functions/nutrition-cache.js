@@ -31,13 +31,34 @@ class NutritionCache {
 
       if (doc.exists) {
         const data = doc.data();
-        // Check if cache entry is still valid (not older than 30 days)
-        const cacheDate = data.createdAt ?
-          data.createdAt.toDate() : new Date(0);
+        // Check if cache entry is still valid
+        // (not older than 30 days based on lastHit)
+        const lastHitDate = data.lastHit ?
+          data.lastHit.toDate() :
+          (data.createdAt ? data.createdAt.toDate() : new Date(0));
         const thirtyDaysAgo = new Date();
         thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
-        if (cacheDate > thirtyDaysAgo) {
+        if (lastHitDate > thirtyDaysAgo) {
+          // Update lastHit timestamp
+          try {
+            // Check if we're in emulator environment
+            const isEmulator = process.env.FUNCTIONS_EMULATOR === "true" ||
+              process.env.FIREBASE_CONFIG === undefined;
+
+            if (isEmulator) {
+              await docRef.update({lastHit: new Date()});
+            } else {
+              await docRef.update({
+                lastHit: admin.firestore.FieldValue.serverTimestamp(),
+              });
+            }
+          } catch (error) {
+            // Log error but don't fail the get operation
+            logger.warn(
+                `Failed to update lastHit for ${foodItem}: ${error.message}`,
+            );
+          }
           this.hits++;
           return data.nutritionData;
         } else {
@@ -67,23 +88,27 @@ class NutritionCache {
       const normalizedKey = this.normalizeKey(foodItem);
       const docRef = this.db.collection(this.collectionName).doc(normalizedKey);
 
-      await docRef.set({
-        foodItem: foodItem,
-        nutritionData: nutritionData,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-      }).catch((error) => {
-        // Fallback for emulator environment
-        if (error.message.includes("serverTimestamp")) {
-          return docRef.set({
-            foodItem: foodItem,
-            nutritionData: nutritionData,
-            createdAt: new Date(),
-            updatedAt: new Date(),
-          });
-        }
-        throw error;
-      });
+      // Check if we're in emulator environment
+      const isEmulator = process.env.FUNCTIONS_EMULATOR === "true" ||
+        process.env.FIREBASE_CONFIG === undefined;
+
+      if (isEmulator) {
+        await docRef.set({
+          foodItem: foodItem,
+          nutritionData: nutritionData,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          lastHit: new Date(),
+        });
+      } else {
+        await docRef.set({
+          foodItem: foodItem,
+          nutritionData: nutritionData,
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          lastHit: admin.firestore.FieldValue.serverTimestamp(),
+        });
+      }
 
       logger.debug(`Cached nutrition data for ${foodItem}`);
     } catch (error) {
@@ -146,7 +171,7 @@ class NutritionCache {
 
       const snapshot = await this.db
           .collection(this.collectionName)
-          .where("createdAt", "<", cutoffDate)
+          .where("lastHit", "<", cutoffDate)
           .get();
 
       const batch = this.db.batch();
@@ -159,7 +184,10 @@ class NutritionCache {
 
       if (deleteCount > 0) {
         await batch.commit();
-        logger.info(`Cleaned up ${deleteCount} stale cache entries`);
+        logger.info(
+            `Cleaned up ${deleteCount} stale cache entries ` +
+          `(unused for ${daysOld} days)`,
+        );
       }
 
       return deleteCount;

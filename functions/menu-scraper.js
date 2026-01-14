@@ -3,7 +3,7 @@ const cheerio = require("cheerio");
 const puppeteer = require("puppeteer");
 const admin = require("firebase-admin");
 const logger = require("firebase-functions/logger");
-const { NutritionCache } = require("./nutrition-cache");
+const {NutritionCache} = require("./nutrition-cache");
 
 /**
  * Helper function for timing calculations
@@ -23,6 +23,37 @@ function formatDuration(start, end) {
   parts.push(`${seconds}s`);
 
   return parts.join(" ");
+}
+
+/**
+ * Parses mealtime text to extract name and time range
+ * @param {string} mealText - The full mealtime text
+ * @return {Object} Object with name, startTime, and endTime
+ */
+function parseMealtime(mealText) {
+  // Match pattern: Name (startTime-endTime) or Name (startTime - endTime)
+  const match = mealText.match(/^(.+?)\s*\(([^-]+)\s*-\s*([^)]+)\)$/);
+
+  if (match) {
+    const name = match[1].trim();
+    const startTime = match[2].trim();
+    const endTime = match[3].trim();
+
+    return {
+      name: name,
+      startTime: startTime,
+      endTime: endTime,
+      originalText: mealText,
+    };
+  }
+
+  // If no time pattern is found, return the original text as name
+  return {
+    name: mealText.trim(),
+    startTime: null,
+    endTime: null,
+    originalText: mealText,
+  };
 }
 
 /**
@@ -57,6 +88,13 @@ function parseNutritionFacts(factsArray) {
  * @return {Promise<Object>} The processed menu data and food entries
  */
 async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
+  // Convert "today" to actual date format
+  let actualDate = date;
+  if (date === "today") {
+    const today = new Date();
+    actualDate = today.toISOString().split("T")[0]; // YYYY-MM-DD format
+  }
+
   const menuUrl = `https://dining.unc.edu/locations/${menuIdentifier}/?date=${date}`;
   const startTime = Date.now();
   const nutritionCache = new NutritionCache();
@@ -68,9 +106,9 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
   const db = admin.firestore();
 
   const timings = {
-    menuFetch: { start: 0, end: 0 },
-    menuParse: { start: 0, end: 0 },
-    browserSetup: { start: 0, end: 0 },
+    menuFetch: {start: 0, end: 0},
+    menuParse: {start: 0, end: 0},
+    browserSetup: {start: 0, end: 0},
     meals: {},
   };
 
@@ -85,13 +123,13 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
   let menuResponse;
   try {
     logger.info("Fetching menu page...");
-    menuResponse = await axios.get(menuUrl, { timeout: 30000 });
+    menuResponse = await axios.get(menuUrl, {timeout: 30000});
     timings.menuFetch.end = Date.now();
     logger.info(
-      `Menu page fetched successfully (${formatDuration(
-        timings.menuFetch.start,
-        timings.menuFetch.end,
-      )})`,
+        `Menu page fetched successfully (${formatDuration(
+            timings.menuFetch.start,
+            timings.menuFetch.end,
+        )})`,
     );
   } catch (error) {
     logger.error("Error fetching menu:", error);
@@ -113,18 +151,25 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
   $("div.c-tabs-nav button div").each((i, el) => {
     const mealText = $(el).text().trim();
     if (mealText) {
-      mealTimes.push(mealText);
+      const parsedMeal = parseMealtime(mealText);
+      mealTimes.push(parsedMeal);
     }
   });
-  logger.info(`Found ${mealTimes.length} meal times: ${mealTimes.join(", ")}`);
+  logger.info(`Found ${mealTimes.length} meal times: 
+    ${mealTimes.map((m) => m.name).join(", ")}`);
 
   // Maps station names to an array of food items
   const menuData = {};
   const mealSections = $("div.c-tab");
   let totalItems = 0;
 
-  mealTimes.forEach((mealName, i) => {
-    menuData[mealName] = {};
+  mealTimes.forEach((mealInfo, i) => {
+    menuData[mealInfo.name] = {
+      startTime: mealInfo.startTime,
+      endTime: mealInfo.endTime,
+      originalText: mealInfo.originalText,
+      stations: {},
+    };
     const mealSection = $(mealSections[i]);
     let stationCount = 0;
     let itemCount = 0;
@@ -138,22 +183,23 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
         if (text) items.push(text);
       });
       if (items.length > 0) {
-        menuData[mealName][stationName] = items;
+        menuData[mealInfo.name].stations[stationName] = items;
         stationCount++;
         itemCount += items.length;
       }
     });
 
-    logger.info(`${mealName}: ${stationCount} stations, ${itemCount} items`);
+    logger.info(`${mealInfo.name}: 
+      ${stationCount} stations, ${itemCount} items`);
     totalItems += itemCount;
   });
 
   timings.menuParse.end = Date.now();
   logger.info(
-    `Menu structure extracted (${formatDuration(
-      timings.menuParse.start,
-      timings.menuParse.end,
-    )})`,
+      `Menu structure extracted (${formatDuration(
+          timings.menuParse.start,
+          timings.menuParse.end,
+      )})`,
   );
 
   // 3. Launch Puppeteer to fetch nutrition info
@@ -161,9 +207,9 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
   logger.info("Launching browser for nutrition data...");
 
   const browser = await puppeteer.launch({
-    headless: true,
+    headless: "new", // Use new headless mode which is less detectable
     timeout: 0,
-    slowMo: 0,
+    slowMo: 100, // Add slight delay to appear more human-like
     args: [
       "--disable-gpu",
       "--disable-dev-shm-usage",
@@ -171,36 +217,212 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
       "--no-first-run",
       "--no-sandbox",
       "--no-zygote",
-      "--window-size=1280,720",
+      "--window-size=1920,1080", // More common screen size
       "--disable-extensions",
       "--disable-background-timer-throttling",
       "--disable-backgrounding-occluded-windows",
       "--disable-renderer-backgrounding",
       "--memory-pressure-off",
       "--max_old_space_size=4096",
+      // Anti-detection flags
+      "--disable-blink-features=AutomationControlled",
+      "--disable-features=VizDisplayCompositor",
+      "--user-agent=Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) " +
+        "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
     ],
   });
 
   let page = await browser.newPage();
-  await page.setDefaultTimeout(15000); // 15 second timeout for wait ops
-  await page.setDefaultNavigationTimeout(30000); // 30 second nav timeout
 
-  // Configure page for better resource management
+  // Set a realistic viewport
+  await page.setViewport({width: 1920, height: 1080});
+
+  // Set realistic user agent and other headers
+  await page.setUserAgent(
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 " +
+        "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  );
+  await page.setExtraHTTPHeaders({
+    "Accept": "text/html,application/xhtml+xml,application/xml;" +
+      "q=0.9,image/webp,image/apng,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9",
+    "Accept-Encoding": "gzip, deflate, br",
+    "DNT": "1",
+    "Connection": "keep-alive",
+    "Upgrade-Insecure-Requests": "1",
+  });
+
+  // Remove webdriver property
+  await page.evaluateOnNewDocument(() => {
+    Object.defineProperty(navigator, "webdriver", {
+      get: () => undefined,
+    });
+  });
+
+  await page.setDefaultTimeout(30000); // 30 second timeout for wait ops
+  await page.setDefaultNavigationTimeout(60000); // 60 second nav timeout
+
+  // Configure page for better resource management (but less aggressive)
   await page.setRequestInterception(true);
   page.on("request", (req) => {
-    if (req.resourceType() === "image" || req.resourceType() === "font") {
+    // Only block images to save bandwidth, allow everything else
+    if (req.resourceType() === "image") {
       req.abort();
     } else {
       req.continue();
     }
   });
 
+  // Navigate to menu page once at the beginning
+  logger.info("Initial navigation to menu page...");
+
+  // Add a small delay to appear more human-like
+  await new Promise((resolve) => setTimeout(resolve, 2000));
+
+  try {
+    await page.goto(menuUrl, {
+      waitUntil: "networkidle2", // Wait for network to be mostly idle
+      timeout: 60000,
+    });
+  } catch (gotoError) {
+    logger.warn(
+        `Initial navigation failed, trying alternative approach: ` +
+        `${gotoError.message}`,
+    );
+
+    // Try navigating to the main site first, then to the specific page
+    try {
+      await page.goto("https://dining.unc.edu", {
+        waitUntil: "networkidle2",
+        timeout: 30000,
+      });
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+
+      await page.goto(menuUrl, {
+        waitUntil: "networkidle2",
+        timeout: 60000,
+      });
+    } catch (alternativeError) {
+      logger.error(
+          `Alternative navigation also failed: ` +
+          `${alternativeError.message}`,
+      );
+      throw alternativeError;
+    }
+  }
+
+  // Wait for page to be fully interactive with improved selector detection
+  let pageReady = false;
+
+  // Add debug info about page content
+  try {
+    const pageTitle = await page.title();
+    const pageUrl = page.url();
+    logger.info(`Page loaded: ${pageTitle} at ${pageUrl}`);
+
+    // Check what's actually on the page
+    const bodyContent = await page.evaluate(() => {
+      return {
+        hasBody: !!document.body,
+        bodyClass: document.body?.className || "",
+        contentLength: document.body?.innerHTML?.length || 0,
+        allButtons: document.querySelectorAll("button").length,
+        allLinks: document.querySelectorAll("a").length,
+        allDivs: document.querySelectorAll("div").length,
+        hasMenu: !!document.querySelector("[class*=\"menu\"]"),
+        hasTabs: !!document.querySelector("[class*=\"tab\"]"),
+        hasNav: !!document.querySelector("[class*=\"nav\"]"),
+      };
+    });
+    logger.info("Page content analysis:", bodyContent);
+  } catch (debugError) {
+    logger.warn("Debug info collection failed:", debugError.message);
+  }
+
+  // Updated selectors based on modern web patterns
+  const initialSelectors = [
+    // Try original selectors first
+    "div.c-tabs-nav button",
+    "li.menu-item-li a",
+    ".menu-item-li a",
+    // Try more generic selectors
+    "[class*='tab'] button",
+    "[class*='menu'] a",
+    "button[class*='tab']",
+    "a[class*='menu']",
+    // Very generic fallbacks
+    "button",
+    "a",
+  ];
+
+  for (const selector of initialSelectors) {
+    try {
+      await page.waitForSelector(selector, {timeout: 5000});
+      pageReady = true;
+      logger.info(`Initial page loaded with selector: ${selector}`);
+
+      // Count how many elements this selector finds
+      const count = await page.evaluate((sel) => {
+        return document.querySelectorAll(sel).length;
+      }, selector);
+      logger.info(`Found ${count} elements matching ${selector}`);
+      break;
+    } catch (e) {
+      logger.warn(`Initial selector ${selector} not found: ${e.message}`);
+    }
+  }
+
+  if (!pageReady) {
+    // Final attempt - just check if page has basic content
+    try {
+      await page.waitForSelector("body", {timeout: 5000});
+      const hasContent = await page.evaluate(() => {
+        return document.body && document.body.innerHTML.length > 1000;
+      });
+
+      if (hasContent) {
+        logger.warn(
+            "Page loaded but with unexpected structure - continuing anyway",
+        );
+        pageReady = true;
+      }
+    } catch (e) {
+      // Really can't load the page
+    }
+  }
+
+  if (!pageReady) {
+    // Take a screenshot for debugging if possible
+    try {
+      await page.screenshot({path: "/tmp/failed-page.png", fullPage: true});
+      logger.info("Screenshot saved to /tmp/failed-page.png");
+    } catch (screenshotError) {
+      logger.warn("Could not take screenshot:", screenshotError.message);
+    }
+
+    // Dump HTML content for debugging
+    try {
+      const htmlContent = await page.content();
+      const fs = require("fs");
+      fs.writeFileSync("/tmp/failed-page.html", htmlContent);
+      logger.info("HTML content saved to /tmp/failed-page.html");
+
+      // Log a snippet of the HTML to see what we got
+      const snippet = htmlContent.substring(0, 1000);
+      logger.info("Page HTML snippet:", snippet);
+    } catch (htmlError) {
+      logger.warn("Could not save HTML content:", htmlError.message);
+    }
+
+    throw new Error("Initial page load failed - menu page not accessible");
+  }
+
   timings.browserSetup.end = Date.now();
   logger.info(
-    `Browser launched successfully (${formatDuration(
-      timings.browserSetup.start,
-      timings.browserSetup.end,
-    )})`,
+      `Browser launched successfully (${formatDuration(
+          timings.browserSetup.start,
+          timings.browserSetup.end,
+      )})`,
   );
 
   // Initialize two separate structures: lightweight menu and detailed nutrition
@@ -217,14 +439,19 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
     };
     logger.info(`Processing ${mealName}...`);
 
-    menuStructure[mealName] = {};
+    menuStructure[mealName] = {
+      startTime: menuData[mealName].startTime,
+      endTime: menuData[mealName].endTime,
+      originalText: menuData[mealName].originalText,
+      stations: {},
+    };
 
-    for (const stationName of Object.keys(menuData[mealName])) {
-      const items = menuData[mealName][stationName];
+    for (const stationName of Object.keys(menuData[mealName].stations)) {
+      const items = menuData[mealName].stations[stationName];
       logger.info(`Station: ${stationName} (${items.length} items)`);
 
       // Store only item names in menu structure
-      menuStructure[mealName][stationName] = items;
+      menuStructure[mealName].stations[stationName] = items;
 
       for (const foodItem of items) {
         currentItemCount++;
@@ -234,25 +461,25 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
         if (cachedNutrition) {
           nutritionItemsProcessed++;
           logger.debug(
-            `Cache hit for "${foodItem}" ` +
+              `Cache hit for "${foodItem}" ` +
             `(${currentItemCount}/${totalItems})`,
           );
           continue; // Skip scraping if already cached
         }
 
         logger.info(
-          `Processing nutrition for ${mealName}: ` +
+            `Processing nutrition for ${mealName}: ` +
           `Item ${currentItemCount}/${totalItems} - ${foodItem}`,
         );
 
         try {
-          // Refresh page every 50 items to prevent memory buildup
-          if (currentItemCount % 50 === 0 && currentItemCount > 0) {
+          // Refresh page every 100 items to prevent memory buildup
+          if (currentItemCount % 100 === 0 && currentItemCount > 0) {
             logger.info(`Refreshing page after ${currentItemCount} items`);
             await page.close();
             page = await browser.newPage();
-            await page.setDefaultTimeout(15000);
-            await page.setDefaultNavigationTimeout(30000);
+            await page.setDefaultTimeout(30000);
+            await page.setDefaultNavigationTimeout(60000);
 
             await page.setRequestInterception(true);
             page.on("request", (req) => {
@@ -263,82 +490,480 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
                 req.continue();
               }
             });
+
+            // Re-navigate to menu page after refresh
+            await page.goto(menuUrl, {
+              waitUntil: "domcontentloaded",
+              timeout: 60000,
+            });
+
+            // Wait for page readiness after refresh
+            let refreshPageReady = false;
+            const refreshSelectors = [
+              "div.c-tabs-nav button",
+              "li.menu-item-li a",
+              ".menu-item-li a",
+              "[class*='tab'] button",
+              "[class*='menu'] a",
+              "button",
+              "a",
+            ];
+
+            for (const selector of refreshSelectors) {
+              try {
+                await page.waitForSelector(selector, {timeout: 5000});
+                refreshPageReady = true;
+                logger.info(
+                    `Page refresh successful with selector: ${selector}`,
+                );
+                break;
+              } catch (e) {
+                // Try next selector
+              }
+            }
+
+            // Final fallback - just check if body exists and has content
+            if (!refreshPageReady) {
+              try {
+                await page.waitForSelector("body", {timeout: 5000});
+                const hasContent = await page.evaluate(() => {
+                  return document.body && document.body.innerHTML.length > 1000;
+                });
+                if (hasContent) {
+                  refreshPageReady = true;
+                  logger.warn("Page refresh: basic content detected");
+                }
+              } catch (e) {
+                // Still failed
+              }
+            }
+
+            if (!refreshPageReady) {
+              logger.warn(
+                  "Page refresh failed - continuing with " +
+                    "degraded functionality",
+              );
+              // Don't throw error, just continue with warning
+            }
+
             pageRefreshCount++;
           }
 
-          // Add retry logic for navigation with exponential backoff
-          let navigationSuccessful = false;
-          for (let attempt = 1; attempt <= 5; attempt++) {
-            try {
-              await page.goto(menuUrl, {
-                waitUntil: "domcontentloaded",
-                timeout: 30000,
-              });
-
-              // Wait for page to be fully interactive
-              await page.waitForSelector("li.menu-item-li a", { timeout: 10000 });
-              navigationSuccessful = true;
-              break;
-            } catch (navError) {
-              logger.warn(
-                `Navigation attempt ${attempt} failed for "${foodItem}": ` +
-                `${navError.message}`,
-              );
-              if (attempt === 5) {
-                throw navError;
-              }
-              // Exponential backoff: 2s, 4s, 8s, 16s
-              const waitTime = Math.min(2000 * Math.pow(2, attempt - 1), 16000);
-              await new Promise((resolve) => setTimeout(resolve, waitTime));
-            }
-          }
-
-          if (!navigationSuccessful) {
-            throw new Error("Failed to navigate after 5 attempts");
-          }
-
           /* eslint-disable no-undef */
-          const nutritionFacts = await page.evaluate(async (selectedItem) => {
-            // Helper function to wait for element
-            const waitForElement = async (selector, timeout = 8000) => {
-              const startTime = Date.now();
-              while (Date.now() - startTime < timeout) {
-                const element = document.querySelector(selector);
-                if (element) return element;
-                await new Promise((resolve) => requestAnimationFrame(resolve));
-              }
-              return null;
-            };
+          const nutritionFacts = await page.evaluate(
+              async (selectedItem, currentMealName) => {
+              // Helper function to wait for element with longer timeouts
+                const waitForElement = async (selector, timeout = 15000) => {
+                  const startTime = Date.now();
+                  while (Date.now() - startTime < timeout) {
+                    const element = document.querySelector(selector);
+                    if (element) return element;
+                    await new Promise((resolve) =>
+                      requestAnimationFrame(resolve),
+                    );
+                  }
+                  return null;
+                };
 
-            // Find and click the menu item
-            const menuItems = document.querySelectorAll("li.menu-item-li a");
-            const menuItemsArray = Array.from(menuItems);
-            const foundItem = menuItemsArray.find((item) =>
-              item.textContent.trim().includes(selectedItem),
-            );
-            if (!foundItem) return null;
+                // First, ensure we're on the correct meal tab
+                const mealTabs = document.querySelectorAll(
+                    "div.c-tabs-nav button",
+                );
+                let targetTab = null;
 
-            foundItem.click();
+                for (const tab of mealTabs) {
+                  const tabText = tab.textContent.trim();
+                  if (tabText.includes(currentMealName)) {
+                    targetTab = tab;
+                    break;
+                  }
+                }
 
-            // Wait for nutrition slider to appear and be populated
-            const slider = await waitForElement("#nutrition-slider");
-            if (!slider) return null;
+                if (targetTab) {
+                  targetTab.click();
+                  // Wait longer for tab content to load in cloud
+                  // environment
+                  await new Promise((resolve) => setTimeout(resolve, 2000));
+                }
 
-            // Additional wait for nutrition facts table to be populated
-            const nutritionTable = await waitForElement(
-              ".nutrition-facts-table tr",
-            );
-            if (!nutritionTable) return null;
+                // Wait for menu items with specific focus on
+                // nutrition-enabled items
+                let menuItems = [];
 
-            const rows = slider.querySelectorAll(".nutrition-facts-table tr");
-            return Array.from(rows).map((row) => {
-              const labelEl = row.querySelector("th");
-              const valueEl = row.querySelector("td");
-              const label = labelEl ? labelEl.textContent.trim() : "";
-              const value = valueEl ? valueEl.textContent.trim() : "";
-              return label + " " + value;
-            });
-          }, foodItem);
+                // First, try to find items specifically with nutrition data
+                const nutritionSelectors = [
+                  "a.show-nutrition",
+                  "li.menu-item-li a.show-nutrition",
+                  ".menu-item-li a.show-nutrition",
+                  "[class*='menu-item'] a.show-nutrition",
+                ];
+
+                console.log(
+                    `Looking for nutrition-enabled menu items for meal: ` +
+                    `${currentMealName}`,
+                );
+
+                for (const selector of nutritionSelectors) {
+                  await waitForElement(selector, 5000);
+                  const foundElements = document.querySelectorAll(
+                      selector,
+                  );
+                  console.log(
+                      `Nutrition selector "${selector}" found ` +
+                      `${foundElements.length} items`,
+                  );
+
+                  if (foundElements.length > 0) {
+                  // Filter to only items with data-recipe
+                  // (nutrition data available)
+                    const nutritionItems = Array.from(foundElements)
+                        .filter((item) => {
+                          const hasRecipeData =
+                            item.hasAttribute("data-recipe");
+                          const text = item.textContent.trim();
+                          console.log(
+                              `Item "${text}": has data-recipe=` +
+                          `${hasRecipeData}, recipe-id=` +
+                          `${item.getAttribute("data-recipe")}`,
+                          );
+                          return hasRecipeData && text.length > 0;
+                        });
+
+                    if (nutritionItems.length > 0) {
+                      menuItems = nutritionItems;
+                      console.log(
+                          `Found ${menuItems.length} nutrition-enabled ` +
+                          `menu items`,
+                      );
+                      break;
+                    }
+                  }
+                }
+
+                // Fallback to general menu items if no
+                // nutrition-specific ones found
+                if (menuItems.length === 0) {
+                  console.log(
+                      "No nutrition-enabled items found, falling back to " +
+                      "general menu items",
+                  );
+                  const fallbackSelectors = [
+                    "li.menu-item-li a",
+                    ".menu-item-li a",
+                    "[class*='menu-item'] a",
+                    "li a",
+                  ];
+
+                  for (const selector of fallbackSelectors) {
+                    await waitForElement(selector, 5000);
+                    const foundElements = document.querySelectorAll(
+                        selector,
+                    );
+                    console.log(
+                        `Fallback selector "${selector}" found ` +
+                        `${foundElements.length} items`,
+                    );
+
+                    if (foundElements.length > 0) {
+                    // Filter out navigation and unwanted links
+                      const filteredItems = Array.from(foundElements)
+                          .filter((item) => {
+                            const text = item.textContent.trim();
+                            const href = item.href || "";
+                            return text.length > 0 &&
+                        text.length < 100 &&
+                        !href.includes("location") &&
+                        !href.includes("menu-plan") &&
+                        !text.toLowerCase().includes("home") &&
+                        !text.toLowerCase().includes("about") &&
+                        !text.toLowerCase().includes("contact");
+                          });
+
+                      if (filteredItems.length > 0) {
+                        menuItems = filteredItems;
+                        console.log(
+                            `After filtering, found ${menuItems.length} ` +
+                            `potential food items`,
+                        );
+                        break;
+                      }
+                    }
+                  }
+                }
+
+                if (menuItems.length === 0) {
+                  console.log(
+                      `No menu items found with any selector for meal: ` +
+                        `${currentMealName}`,
+                  );
+                  return null;
+                }
+
+                // Find and click the specific menu item
+                const menuItemsArray = Array.from(menuItems);
+                const foundItem = menuItemsArray.find((item) =>
+                  item.textContent.trim().includes(selectedItem),
+                );
+                if (!foundItem) {
+                  console.log(
+                      `Food item "${selectedItem}" not found in ` +
+                        `${menuItems.length} available items`,
+                  );
+                  return null;
+                }
+
+                console.log(`Clicking on menu item: "${selectedItem}"`);
+
+                // Scroll the item into view and ensure it's clickable
+                foundItem.scrollIntoView({
+                  behavior: "smooth",
+                  block: "center",
+                });
+                await new Promise((resolve) => setTimeout(resolve, 1000));
+
+                // Try clicking with different methods for better
+                // reliability
+                let clickSuccessful = false;
+                const clickMethods = [
+                  () => foundItem.click(),
+                  () => foundItem.dispatchEvent(
+                      new MouseEvent("click", {bubbles: true}),
+                  ),
+                  () => foundItem.dispatchEvent(
+                      new MouseEvent("mousedown", {bubbles: true}),
+                  ) &&
+                  foundItem.dispatchEvent(
+                      new MouseEvent("mouseup", {bubbles: true}),
+                  ) &&
+                  foundItem.dispatchEvent(
+                      new MouseEvent("click", {bubbles: true}),
+                  ),
+                ];
+
+                for (let i = 0; i < clickMethods.length; i++) {
+                  try {
+                    console.log(
+                        `Attempting click method ${i + 1} for ` +
+                        `"${selectedItem}"`,
+                    );
+                    clickMethods[i]();
+
+                    // Wait a bit and check if modal started appearing
+                    await new Promise((resolve) => setTimeout(resolve, 2000));
+
+                    const quickCheck = document.querySelector(
+                        "#nutrition-slider",
+                    );
+                    if (quickCheck) {
+                      console.log(
+                          `Click method ${i + 1} succeeded - modal detected`,
+                      );
+                      clickSuccessful = true;
+                      break;
+                    }
+                  } catch (error) {
+                    console.log(
+                        `Click method ${i + 1} failed: ${error.message}`,
+                    );
+                  }
+                }
+
+                if (!clickSuccessful) {
+                  console.log(
+                      `All click methods failed for "${selectedItem}"`,
+                  );
+                }
+
+                // Wait for nutrition modal/slider to appear with
+                // enhanced detection
+                let nutritionContainer = null;
+                const modalSelectors = [
+                  "#nutrition-slider",
+                  "[id*='nutrition']",
+                  "[class*='nutrition'][role='dialog']",
+                  "[class*='modal']",
+                  "[class*='popup']",
+                ];
+
+                console.log("Waiting for nutrition modal to appear...");
+
+                // Give more time for modal to appear and be
+                // populated
+                for (let attempt = 0; attempt < 3; attempt++) {
+                  console.log(
+                      `Modal detection attempt ${attempt + 1}`,
+                  );
+
+                  for (const selector of modalSelectors) {
+                    nutritionContainer = await waitForElement(
+                        selector,
+                        8000,
+                    );
+                    if (nutritionContainer) {
+                      console.log(
+                          `Found nutrition container with selector: ` +
+                          `${selector}`,
+                      );
+
+                      // Make sure modal has content, not just the
+                      // container
+                      const hasContent =
+                        nutritionContainer.innerHTML.length > 100;
+                      console.log(
+                          `Modal has content: ${hasContent} ` +
+                          `(${nutritionContainer.innerHTML.length} chars)`,
+                      );
+
+                      if (hasContent) {
+                        break;
+                      } else {
+                        console.log(
+                            "Modal found but appears empty, waiting longer...",
+                        );
+                        await new Promise((resolve) =>
+                          setTimeout(resolve, 3000),
+                        );
+                      }
+                    }
+                  }
+
+                  if (
+                    nutritionContainer &&
+                    nutritionContainer.innerHTML.length > 100
+                  ) {
+                    break;
+                  }
+
+                  if (attempt < 2) {
+                    console.log("Modal not ready, retrying...");
+                    await new Promise((resolve) =>
+                      setTimeout(resolve, 2000),
+                    );
+                  }
+                }
+
+                if (!nutritionContainer) {
+                  console.log(
+                      "No nutrition modal found after all attempts",
+                  );
+                  return null;
+                }
+
+                console.log("Nutrition modal found and ready");
+
+                // Wait specifically for nutrition facts table to be
+                // populated
+                console.log("Looking for nutrition facts table...");
+                let nutritionTable = null;
+                const tableSelectors = [
+                  ".nutrition-facts-table",
+                  "table.nutrition-facts-table",
+                  "[class*='nutrition-facts']",
+                  "[class*='nutrition'] table",
+                  "table",
+                ];
+
+                for (const selector of tableSelectors) {
+                  nutritionTable = await waitForElement(selector, 5000);
+                  if (nutritionTable) {
+                    console.log(
+                        `Found nutrition table with selector: ${selector}`,
+                    );
+
+                    // Check if table has actual data rows
+                    const rows = nutritionTable.querySelectorAll("tr");
+                    console.log(`Table has ${rows.length} rows`);
+
+                    if (rows.length > 1) {
+                      // More than just header
+                      break;
+                    } else {
+                      console.log(
+                          "Table found but has no data rows, " +
+                          "continuing search...",
+                      );
+                      nutritionTable = null;
+                    }
+                  }
+                }
+
+                if (!nutritionTable) {
+                  console.log("No nutrition table found in modal");
+                  // Log modal content for debugging
+                  console.log(
+                      "Modal content:",
+                      nutritionContainer.innerHTML.substring(0, 500),
+                  );
+                  return null;
+                }
+
+                // Extract nutrition data with enhanced parsing
+                const rows = nutritionContainer.querySelectorAll(
+                    ".nutrition-facts-table tr",
+                );
+                console.log(
+                    `Extracting data from ${rows.length} nutrition table rows`,
+                );
+
+                if (rows.length === 0) {
+                  console.log("No nutrition data rows found");
+                  return null;
+                }
+
+                const nutritionData = [];
+                Array.from(rows).forEach((row, index) => {
+                  try {
+                  // Look for nutrition label and value in different
+                  // patterns
+                    const thElements = row.querySelectorAll("th");
+                    const tdElements = row.querySelectorAll("td");
+
+                    let label = "";
+                    let value = "";
+
+                    if (thElements.length > 0) {
+                    // Pattern: <th>Label Value</th> or
+                    // <th>Label</th><td>Value</td>
+                      const thText = thElements[0].textContent.trim();
+                      if (tdElements.length > 0) {
+                        label = thText;
+                        value =
+                          tdElements[tdElements.length - 1].textContent.trim();
+                      } else {
+                      // All in one th element, try to split
+                        const parts = thText.split(/\s+/);
+                        if (parts.length >= 2) {
+                          label = parts.slice(0, -1).join(" ");
+                          value = parts[parts.length - 1];
+                        } else {
+                          label = thText;
+                        }
+                      }
+                    } else if (tdElements.length >= 2) {
+                    // Pattern: <td>Label</td><td>Value</td>
+                      label = tdElements[0].textContent.trim();
+                      value =
+                        tdElements[tdElements.length - 1].textContent.trim();
+                    }
+
+                    if (label && label.length > 0) {
+                      const combined = `${label} ${value}`.trim();
+                      nutritionData.push(combined);
+                      console.log(`Row ${index}: "${combined}"`);
+                    }
+                  } catch (error) {
+                    console.log(`Error parsing row ${index}: ${error.message}`);
+                  }
+                });
+
+                console.log(
+                    `Successfully extracted ${nutritionData.length} ` +
+                    `nutrition facts`,
+                );
+                return nutritionData.filter(
+                    (item) => item.trim().length > 0,
+                );
+              }, foodItem, mealName);
           /* eslint-enable no-undef */
 
           if (nutritionFacts && nutritionFacts.length > 0) {
@@ -347,24 +972,122 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
             nutritionItemsProcessed++;
             logger.info(`Cached nutrition data for "${foodItem}"`);
           } else {
-            logger.warn(`No nutrition info found for "${foodItem}"`);
+            logger.warn(
+                `No nutrition info found for "${foodItem}" in meal ` +
+              `"${mealName}" - item may not exist or page structure changed`,
+            );
           }
         } catch (error) {
           logger.error(
-            `Error processing nutrition for "${foodItem}": ${error.message}`,
+              `Error processing nutrition for "${foodItem}" in meal ` +
+            `"${mealName}": ${error.message}`,
           );
+
+          // Enhanced error debugging
+          try {
+            const debugInfo = await page.evaluate(() => {
+              return {
+                url: window.location.href,
+                title: document.title,
+                bodyClass: document.body?.className || "",
+                hasNutritionSlider: !!document.querySelector(
+                    "#nutrition-slider",
+                ),
+                hasNutritionElements: document.querySelectorAll(
+                    "[class*='nutrition']",
+                ).length,
+                hasModals: document.querySelectorAll(
+                    "[class*='modal']",
+                ).length,
+                allButtons: document.querySelectorAll("button").length,
+                allLinks: document.querySelectorAll("a").length,
+                visibleElements: Array.from(
+                    document.querySelectorAll("*"),
+                )
+                    .filter((el) => el.offsetParent !== null).length,
+              };
+            });
+            logger.debug(
+                `Debug info for failed item "${foodItem}":`,
+                debugInfo,
+            );
+
+            // Take a screenshot on error for debugging
+            if (currentItemCount <= 5) {
+              // Only for first few failures to avoid spam
+              try {
+                await page.screenshot({
+                  path: `/tmp/error-${foodItem.replace(
+                      /[^a-zA-Z0-9]/g,
+                      "_",
+                  )}.png`,
+                  fullPage: false,
+                });
+                logger.info(`Error screenshot saved for ${foodItem}`);
+              } catch (screenshotError) {
+                logger.debug(
+                    `Could not take error screenshot: ` +
+                    `${screenshotError.message}`,
+                );
+              }
+            }
+          } catch (debugError) {
+            logger.debug(
+                `Could not collect debug info: ${debugError.message}`,
+            );
+          }
+
+          logger.debug(`Full error details:`, {
+            foodItem,
+            mealName,
+            currentItemCount,
+            totalItems,
+            error: error.stack,
+          });
         }
 
-        // Enhanced cleanup to prevent memory buildup
+        // Enhanced cleanup to prevent memory buildup and close
+        // nutrition modals
         try {
           await page.evaluate(() => {
-            // Clear any open modals/sliders and clean up DOM
+            // Close nutrition slider specifically
             /* eslint-disable-next-line no-undef */
-            const slider = document.querySelector("#nutrition-slider");
-            if (slider) {
-              slider.style.display = "none";
-              slider.innerHTML = "";
+            const closeButton = document.querySelector(
+                ".close-nutrition, #nutrition-slider .close, " +
+                  "[aria-label*=\"Close\"]",
+            );
+            if (closeButton) {
+              console.log(
+                  "Clicking close button for nutrition modal",
+              );
+              closeButton.click();
             }
+
+            // Hide and clear any remaining modals/sliders
+            /* eslint-disable-next-line no-undef */
+            const modalSelectors = [
+              "#nutrition-slider",
+              "[id*='nutrition']",
+              "[class*='nutrition'][role='dialog']",
+              "[class*='modal']",
+              "[class*='popup']",
+              ".modal",
+              ".popup",
+            ];
+
+            modalSelectors.forEach((selector) => {
+              const elements = document.querySelectorAll(selector);
+              elements.forEach((element) => {
+                if (element && element.style) {
+                  element.style.display = "none";
+                  element.style.visibility = "hidden";
+                  element.style.opacity = "0";
+                  if (element.remove) {
+                    // element.remove(); // Don't remove, just hide
+                  }
+                }
+              });
+            });
 
             // Force garbage collection in the page context
             // eslint-disable-next-line no-undef
@@ -373,27 +1096,39 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
               window.gc();
             }
           });
+
+          // Give a moment for modal to close
+          await new Promise((resolve) => setTimeout(resolve, 1000));
         } catch (cleanupError) {
           // Ignore cleanup errors
           logger.debug(
-            `Cleanup error for "${foodItem}": ${cleanupError.message}`,
+              `Cleanup error for "${foodItem}": ${cleanupError.message}`,
           );
         }
 
-        // Progressive delay - longer delays for more items processed
-        const baseDelay = 500;
-        const additionalDelay = Math.floor(currentItemCount / 100) * 200;
-        const totalDelay = Math.min(baseDelay + additionalDelay, 2000);
+        // Progressive delay - longer delays for more items processed,
+        // with extra time for modal interactions
+        const baseDelay = 2000;
+        // Increased base delay for modal interactions
+        const additionalDelay = Math.floor(currentItemCount / 25) * 1000;
+        // More aggressive scaling
+        const totalDelay = Math.min(baseDelay + additionalDelay, 5000);
+        // Higher max delay
+
+        console.log(
+            `Waiting ${totalDelay}ms before next item ` +
+            `(item ${currentItemCount}/${totalItems})`,
+        );
         await new Promise((resolve) => setTimeout(resolve, totalDelay));
       }
     }
 
     timings.meals[mealName].end = Date.now();
     logger.info(
-      `${mealName} completed (${formatDuration(
-        timings.meals[mealName].start,
-        timings.meals[mealName].end,
-      )})`,
+        `${mealName} completed (${formatDuration(
+            timings.meals[mealName].start,
+            timings.meals[mealName].end,
+        )})`,
     );
   }
 
@@ -403,7 +1138,7 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
   // Create the final result object with lightweight menu structure
   const result = {
     location: menuIdentifier,
-    menuDate: date,
+    menuDate: actualDate,
     menuStructure: menuStructure, // Only item names and structure
     updatedAt: new Date().toISOString(),
     scrapingStats: {
@@ -413,11 +1148,18 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
     },
   };
 
-  // Store in Firestore
+  // Store in Firestore with new structure: menuData/{location}/{date}
   try {
-    const docId = `${menuIdentifier}_${date}`;
-    await db.collection("menuData").doc(docId).set(result);
-    logger.info(`Menu data stored in Firestore with ID: ${docId}`);
+    await db
+        .collection("menuData")
+        .doc(menuIdentifier)
+        .collection(menuIdentifier)
+        .doc(actualDate)
+        .set(result);
+    logger.info(
+        `Menu data stored in Firestore at: ` +
+      `menuData/${menuIdentifier}/${actualDate}`,
+    );
   } catch (error) {
     logger.error("Error storing menu data in Firestore:", error);
   }
@@ -440,4 +1182,4 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
   return result;
 }
 
-module.exports = { fetchDailyMenu };
+module.exports = {fetchDailyMenu};

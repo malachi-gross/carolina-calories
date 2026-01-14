@@ -4,7 +4,7 @@ module.exports = {
     node: true,
   },
   parserOptions: {
-    "ecmaVersion": 2018,
+    "ecmaVersion": 2020,
   },
   extends: [
     "eslint:recommended",
@@ -24,5 +24,9 @@ module.exports = {
       rules: {},
     },
   ],
-  globals: {},
+  globals: {
+    document: "readonly",
+    window: "readonly",
+    navigator: "readonly",
+  },
 };
