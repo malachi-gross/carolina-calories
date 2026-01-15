@@ -228,7 +228,7 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
       "--disable-blink-features=AutomationControlled",
       "--disable-features=VizDisplayCompositor",
       "--user-agent=Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) " +
-        "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+      "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
     ],
   });
 
@@ -240,7 +240,7 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
   // Set realistic user agent and other headers
   await page.setUserAgent(
       "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 " +
-        "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+    "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
   );
   await page.setExtraHTTPHeaders({
     "Accept": "text/html,application/xhtml+xml,application/xml;" +
@@ -287,7 +287,7 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
   } catch (gotoError) {
     logger.warn(
         `Initial navigation failed, trying alternative approach: ` +
-        `${gotoError.message}`,
+      `${gotoError.message}`,
     );
 
     // Try navigating to the main site first, then to the specific page
@@ -305,7 +305,7 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
     } catch (alternativeError) {
       logger.error(
           `Alternative navigation also failed: ` +
-          `${alternativeError.message}`,
+        `${alternativeError.message}`,
       );
       throw alternativeError;
     }
@@ -541,7 +541,7 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
             if (!refreshPageReady) {
               logger.warn(
                   "Page refresh failed - continuing with " +
-                    "degraded functionality",
+                "degraded functionality",
               );
               // Don't throw error, just continue with warning
             }
@@ -600,7 +600,7 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
 
                 console.log(
                     `Looking for nutrition-enabled menu items for meal: ` +
-                    `${currentMealName}`,
+                `${currentMealName}`,
                 );
 
                 for (const selector of nutritionSelectors) {
@@ -610,7 +610,7 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
                   );
                   console.log(
                       `Nutrition selector "${selector}" found ` +
-                      `${foundElements.length} items`,
+                  `${foundElements.length} items`,
                   );
 
                   if (foundElements.length > 0) {
@@ -619,12 +619,12 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
                     const nutritionItems = Array.from(foundElements)
                         .filter((item) => {
                           const hasRecipeData =
-                            item.hasAttribute("data-recipe");
+                        item.hasAttribute("data-recipe");
                           const text = item.textContent.trim();
                           console.log(
                               `Item "${text}": has data-recipe=` +
-                          `${hasRecipeData}, recipe-id=` +
-                          `${item.getAttribute("data-recipe")}`,
+                        `${hasRecipeData}, recipe-id=` +
+                        `${item.getAttribute("data-recipe")}`,
                           );
                           return hasRecipeData && text.length > 0;
                         });
@@ -633,7 +633,7 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
                       menuItems = nutritionItems;
                       console.log(
                           `Found ${menuItems.length} nutrition-enabled ` +
-                          `menu items`,
+                      `menu items`,
                       );
                       break;
                     }
@@ -645,7 +645,7 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
                 if (menuItems.length === 0) {
                   console.log(
                       "No nutrition-enabled items found, falling back to " +
-                      "general menu items",
+                  "general menu items",
                   );
                   const fallbackSelectors = [
                     "li.menu-item-li a",
@@ -661,7 +661,7 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
                     );
                     console.log(
                         `Fallback selector "${selector}" found ` +
-                        `${foundElements.length} items`,
+                    `${foundElements.length} items`,
                     );
 
                     if (foundElements.length > 0) {
@@ -671,19 +671,19 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
                             const text = item.textContent.trim();
                             const href = item.href || "";
                             return text.length > 0 &&
-                        text.length < 100 &&
-                        !href.includes("location") &&
-                        !href.includes("menu-plan") &&
-                        !text.toLowerCase().includes("home") &&
-                        !text.toLowerCase().includes("about") &&
-                        !text.toLowerCase().includes("contact");
+                          text.length < 100 &&
+                          !href.includes("location") &&
+                          !href.includes("menu-plan") &&
+                          !text.toLowerCase().includes("home") &&
+                          !text.toLowerCase().includes("about") &&
+                          !text.toLowerCase().includes("contact");
                           });
 
                       if (filteredItems.length > 0) {
                         menuItems = filteredItems;
                         console.log(
                             `After filtering, found ${menuItems.length} ` +
-                            `potential food items`,
+                        `potential food items`,
                         );
                         break;
                       }
@@ -694,7 +694,7 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
                 if (menuItems.length === 0) {
                   console.log(
                       `No menu items found with any selector for meal: ` +
-                        `${currentMealName}`,
+                  `${currentMealName}`,
                   );
                   return null;
                 }
@@ -707,7 +707,7 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
                 if (!foundItem) {
                   console.log(
                       `Food item "${selectedItem}" not found in ` +
-                        `${menuItems.length} available items`,
+                  `${menuItems.length} available items`,
                   );
                   return null;
                 }
@@ -744,7 +744,7 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
                   try {
                     console.log(
                         `Attempting click method ${i + 1} for ` +
-                        `"${selectedItem}"`,
+                    `"${selectedItem}"`,
                     );
                     clickMethods[i]();
 
@@ -802,16 +802,16 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
                     if (nutritionContainer) {
                       console.log(
                           `Found nutrition container with selector: ` +
-                          `${selector}`,
+                      `${selector}`,
                       );
 
                       // Make sure modal has content, not just the
                       // container
                       const hasContent =
-                        nutritionContainer.innerHTML.length > 100;
+                      nutritionContainer.innerHTML.length > 100;
                       console.log(
                           `Modal has content: ${hasContent} ` +
-                          `(${nutritionContainer.innerHTML.length} chars)`,
+                      `(${nutritionContainer.innerHTML.length} chars)`,
                       );
 
                       if (hasContent) {
@@ -829,7 +829,7 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
 
                   if (
                     nutritionContainer &&
-                    nutritionContainer.innerHTML.length > 100
+                  nutritionContainer.innerHTML.length > 100
                   ) {
                     break;
                   }
@@ -875,12 +875,12 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
                     console.log(`Table has ${rows.length} rows`);
 
                     if (rows.length > 1) {
-                      // More than just header
+                    // More than just header
                       break;
                     } else {
                       console.log(
                           "Table found but has no data rows, " +
-                          "continuing search...",
+                      "continuing search...",
                       );
                       nutritionTable = null;
                     }
@@ -928,7 +928,7 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
                       if (tdElements.length > 0) {
                         label = thText;
                         value =
-                          tdElements[tdElements.length - 1].textContent.trim();
+                        tdElements[tdElements.length - 1].textContent.trim();
                       } else {
                       // All in one th element, try to split
                         const parts = thText.split(/\s+/);
@@ -943,7 +943,7 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
                     // Pattern: <td>Label</td><td>Value</td>
                       label = tdElements[0].textContent.trim();
                       value =
-                        tdElements[tdElements.length - 1].textContent.trim();
+                      tdElements[tdElements.length - 1].textContent.trim();
                     }
 
                     if (label && label.length > 0) {
@@ -958,7 +958,7 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
 
                 console.log(
                     `Successfully extracted ${nutritionData.length} ` +
-                    `nutrition facts`,
+                `nutrition facts`,
                 );
                 return nutritionData.filter(
                     (item) => item.trim().length > 0,
@@ -1027,7 +1027,7 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
               } catch (screenshotError) {
                 logger.debug(
                     `Could not take error screenshot: ` +
-                    `${screenshotError.message}`,
+                  `${screenshotError.message}`,
                 );
               }
             }
@@ -1054,7 +1054,7 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
             /* eslint-disable-next-line no-undef */
             const closeButton = document.querySelector(
                 ".close-nutrition, #nutrition-slider .close, " +
-                  "[aria-label*=\"Close\"]",
+              "[aria-label*=\"Close\"]",
             );
             if (closeButton) {
               console.log(
@@ -1117,7 +1117,7 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
 
         console.log(
             `Waiting ${totalDelay}ms before next item ` +
-            `(item ${currentItemCount}/${totalItems})`,
+          `(item ${currentItemCount}/${totalItems})`,
         );
         await new Promise((resolve) => setTimeout(resolve, totalDelay));
       }
@@ -1153,12 +1153,12 @@ async function fetchDailyMenu(menuIdentifier = "chase", date = "today") {
     await db
         .collection("menuData")
         .doc(menuIdentifier)
-        .collection(menuIdentifier)
+        .collection("dates")
         .doc(actualDate)
         .set(result);
     logger.info(
         `Menu data stored in Firestore at: ` +
-      `menuData/${menuIdentifier}/${actualDate}`,
+      `menuData/${menuIdentifier}/dates/${actualDate}`,
     );
   } catch (error) {
     logger.error("Error storing menu data in Firestore:", error);

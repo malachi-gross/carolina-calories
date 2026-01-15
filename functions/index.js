@@ -64,7 +64,7 @@ exports.dailyMenuScraper = onSchedule({
       });
       logger.info(
           `Successfully scraped ${location}: ` +
-                `${result.scrapingStats.totalItems} items`,
+        `${result.scrapingStats.totalItems} items`,
       );
 
       // Add delay between locations to be respectful to the server
@@ -101,7 +101,7 @@ exports.dailyMenuScraper = onSchedule({
         const oldMenus = await db
             .collection("menuData")
             .doc(location)
-            .collection(location)
+            .collection("items")
             .where("updatedAt", "<", sevenDaysAgo.toISOString())
             .get();
 
@@ -187,7 +187,7 @@ exports.getMenu = onCall({
     const docRef = db
         .collection("menuData")
         .doc(location)
-        .collection(location)
+        .collection("items")
         .doc(actualDate);
     const doc = await docRef.get();
 
@@ -225,7 +225,8 @@ exports.healthCheck = onCall(async () => {
     const nutritionCache = new NutritionCache();
 
     // Check database connectivity by checking first location
-    await db.collection("menuData").doc("chase").get();
+    await db.collection("menuData").doc("chase")
+        .collection("items").limit(1).get();
 
     // Get cache statistics
     const cacheSize = await nutritionCache.getCacheSize();
