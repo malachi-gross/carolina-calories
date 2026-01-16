@@ -4,8 +4,8 @@ const {fetchDailyMenu} = require("./menu-scraper");
 
 // Simple test function to verify the menu scraper works
 exports.testMenuScraper = onCall({
-  memory: "4GiB",
-  timeoutSeconds: 540,
+  memory: "1GiB",
+  timeoutSeconds: 300,
   maxInstances: 1,
 }, async (request) => {
   const {location = "chase", date = "today"} = request.data;

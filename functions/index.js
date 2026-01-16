@@ -31,17 +31,18 @@ const DINING_LOCATIONS = [
   "the-corner-cafe",
   "grab-go",
   "italian-pizzeria-iii-2",
-  "1-5-0-2",
   "blue-ram",
   "law-bar",
+  "cafe-1789",
+  "first-draft-deli",
 ];
 
 // Scheduled function to scrape menus daily at 2 AM EST
 exports.dailyMenuScraper = onSchedule({
   schedule: "0 2 * * *", // 2 AM every day
   timeZone: "America/New_York",
-  memory: "4GiB",
-  timeoutSeconds: 540, // 9 minutes
+  memory: "1GiB",
+  timeoutSeconds: 300, // 5 minutes
   maxInstances: 1,
 }, async (event) => {
   logger.info("Starting daily menu scraping job");
@@ -56,7 +57,10 @@ exports.dailyMenuScraper = onSchedule({
   for (const location of DINING_LOCATIONS) {
     try {
       logger.info(`Scraping menu for ${location}`);
-      const result = await fetchDailyMenu(location, "today");
+      const futureDate = new Date();
+      futureDate.setDate(futureDate.geatDate() + 30);
+      const dateString = futureDate.toISOString().split("T")[0];
+      const result = await fetchDailyMenu(location, dateString);
       results.successful.push({
         location,
         itemCount: result.scrapingStats.totalItems,
@@ -139,8 +143,8 @@ exports.dailyMenuScraper = onSchedule({
 
 // Manual refresh function (callable from the app)
 exports.refreshMenu = onCall({
-  memory: "4GiB",
-  timeoutSeconds: 540,
+  memory: "1GiB",
+  timeoutSeconds: 300,
   maxInstances: 3,
 }, async (request) => {
   const {location = "chase", date = "today"} = request.data;
