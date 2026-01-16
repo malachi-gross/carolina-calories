@@ -107,46 +107,29 @@ class FirebaseMenuService {
   static final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
   /// Get menu data directly from Firestore for a specific location and date
+  /// Data is stored at: menuData/{location}/dates/{date}
   static Future<MenuData?> getMenuData(String location, String date) async {
     try {
       debugPrint('Fetching menu data for location: $location, date: $date');
 
-      // Try to get the document directly using the expected document ID format
-
+      // Get the document directly using the correct path structure
       final docSnapshot = await _firestore
           .collection('menuData')
           .doc(location)
-          .collection(location)
+          .collection('dates')
           .doc(date)
           .get();
 
       if (docSnapshot.exists) {
         final docData = docSnapshot.data();
         if (docData != null) {
+          debugPrint('Found menu data at menuData/$location/dates/$date');
           return MenuData.fromMap(docData);
         }
       }
 
-      debugPrint('Direct lookup failed, trying query method');
-
-      // Fallback to querying if direct lookup fails
-      final querySnapshot = await _firestore
-          .collection('menuData')
-          .where('location', isEqualTo: location)
-          .where('menuDate', isEqualTo: date)
-          .orderBy('updatedAt', descending: true)
-          .limit(1)
-          .get();
-
-      if (querySnapshot.docs.isEmpty) {
-        debugPrint('No menu data found for $location on $date');
-        return null;
-      }
-
-      final docData = querySnapshot.docs.first.data();
-      debugPrint('Found menu data via query: ${docData.keys}');
-
-      return MenuData.fromMap(docData);
+      debugPrint('No menu data found for $location on $date');
+      return null;
     } catch (e) {
       debugPrint('Error fetching menu data: $e');
       return null;
@@ -155,8 +138,8 @@ class FirebaseMenuService {
 
   /// Get menu data for today
   static Future<MenuData?> getTodayMenu(String location) async {
-    String now = DateTime.now().toIso8601String();
-    return getMenuData(location, now);
+    final dateStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
+    return getMenuData(location, dateStr);
   }
 
   /// Get menu data for a specific date
@@ -169,27 +152,14 @@ class FirebaseMenuService {
   /// Check if menu data exists for a location and date
   static Future<bool> hasMenuData(String location, String date) async {
     try {
-      // Try direct document lookup first
       final docSnapshot = await _firestore
           .collection('menuData')
           .doc(location)
-          .collection(location)
+          .collection('dates')
           .doc(date)
           .get();
 
-      if (docSnapshot.exists) {
-        return true;
-      }
-
-      // Fallback to query method
-      final querySnapshot = await _firestore
-          .collection('menuData')
-          .where('location', isEqualTo: location)
-          .where('menuDate', isEqualTo: date)
-          .limit(1)
-          .get();
-
-      return querySnapshot.docs.isNotEmpty;
+      return docSnapshot.exists;
     } catch (e) {
       debugPrint('Error checking menu data existence: $e');
       return false;
