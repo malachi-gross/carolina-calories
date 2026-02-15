@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 import 'package:carolina_calories/models/daily_log.dart';
+import 'package:carolina_calories/services/food_log_service.dart';
 import '../../../../models/food_entry.dart';
 import '../../../../utils/void_methods/error_message.dart';
 import 'widgets/daily_summary.dart';
@@ -24,9 +23,6 @@ class FoodLog extends StatefulWidget {
 }
 
 class _FoodLogState extends State<FoodLog> {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  final FirebaseAuth _auth = FirebaseAuth.instance;
-
   DateTime _selectedDate = DateTime.now();
   DailyLog? _dailyLog;
   bool _isLoading = true;
@@ -48,19 +44,22 @@ class _FoodLogState extends State<FoodLog> {
     setState(() => _isLoading = true);
 
     try {
-      final dateStr = DateFormat('yyyy-MM-dd').format(_selectedDate);
-      final logDoc = await _firestore
-          .collection('users')
-          .doc(_auth.currentUser!.uid)
-          .collection('logs')
-          .doc(dateStr)
-          .get();
+      final foodLogService = context.read<FoodLogService>();
 
-      setState(() {
-        _dailyLog =
-            logDoc.exists ? DailyLog.fromJson(logDoc.data()!) : DailyLog();
-        _isLoading = false;
-      });
+      if (_isToday) {
+        // Use today's log from service (has real-time updates)
+        setState(() {
+          _dailyLog = foodLogService.todayLog;
+          _isLoading = false;
+        });
+      } else {
+        // Load historical date
+        final log = await foodLogService.getLogForDate(_selectedDate);
+        setState(() {
+          _dailyLog = log;
+          _isLoading = false;
+        });
+      }
     } catch (e) {
       debugPrint('Error loading daily log: $e');
       setState(() => _isLoading = false);
@@ -85,17 +84,13 @@ class _FoodLogState extends State<FoodLog> {
     if (!_isToday || _dailyLog == null) return;
 
     try {
-      setState(() {
-        _dailyLog!.increaseMultiplier(entry);
-      });
+      final foodLogService = context.read<FoodLogService>();
+      await foodLogService.quickAdd(entry);
 
-      final dateStr = DateFormat('yyyy-MM-dd').format(_selectedDate);
-      await _firestore
-          .collection('users')
-          .doc(_auth.currentUser!.uid)
-          .collection('logs')
-          .doc(dateStr)
-          .set(_dailyLog!.toJson());
+      // Update local state from service
+      setState(() {
+        _dailyLog = foodLogService.todayLog;
+      });
     } catch (e) {
       if (!mounted) return;
       showErrorMessage('Failed to add item', context);
@@ -106,17 +101,13 @@ class _FoodLogState extends State<FoodLog> {
     if (!_isToday || _dailyLog == null) return;
 
     try {
-      setState(() {
-        _dailyLog!.decreaseMultiplier(entry);
-      });
+      final foodLogService = context.read<FoodLogService>();
+      await foodLogService.removeEntry(entry);
 
-      final dateStr = DateFormat('yyyy-MM-dd').format(_selectedDate);
-      await _firestore
-          .collection('users')
-          .doc(_auth.currentUser!.uid)
-          .collection('logs')
-          .doc(dateStr)
-          .set(_dailyLog!.toJson());
+      // Update local state from service
+      setState(() {
+        _dailyLog = foodLogService.todayLog;
+      });
     } catch (e) {
       if (!mounted) return;
       showErrorMessage('Failed to remove item', context);
@@ -127,18 +118,13 @@ class _FoodLogState extends State<FoodLog> {
     if (!_isToday || _dailyLog == null) return;
 
     try {
-      int index = _dailyLog!.entries.indexOf(entry);
-      setState(() {
-        _dailyLog!.removeEntry(index);
-      });
+      final foodLogService = context.read<FoodLogService>();
+      await foodLogService.deleteEntry(entry);
 
-      final dateStr = DateFormat('yyyy-MM-dd').format(_selectedDate);
-      await _firestore
-          .collection('users')
-          .doc(_auth.currentUser!.uid)
-          .collection('logs')
-          .doc(dateStr)
-          .set(_dailyLog!.toJson());
+      // Update local state from service
+      setState(() {
+        _dailyLog = foodLogService.todayLog;
+      });
     } catch (e) {
       if (!mounted) return;
       showErrorMessage('Failed to delete item', context);
@@ -173,6 +159,12 @@ class _FoodLogState extends State<FoodLog> {
 
   @override
   Widget build(BuildContext context) {
+    // Watch the service for real-time updates when viewing today
+    if (_isToday) {
+      final foodLogService = context.watch<FoodLogService>();
+      _dailyLog = foodLogService.todayLog;
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: const Text(

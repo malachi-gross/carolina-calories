@@ -1,18 +1,16 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../../../config/app_theme.dart';
 import '../../../../models/food_entry.dart';
 import '../../../../models/menu_models/bojangles_model.dart';
 import '../../../../models/menu_models/chick_fil_a_model.dart';
 import '../../../../models/menu_models/subway_model.dart';
+import '../../../../services/firebase_menu_service.dart';
 
 class MealSelector extends StatefulWidget {
   final String mealTime;
   final String dateStr;
-  final Map<String, Map<String, Map<String, List<String>>>> diningHallMenus;
+  final Map<String, DailyMenu?> diningHallMenus;
   final Function(FoodEntry) onMealSelected;
 
   const MealSelector({
@@ -29,10 +27,7 @@ class MealSelector extends StatefulWidget {
 
 class _MealSelectorState extends State<MealSelector> {
   final TextEditingController _searchController = TextEditingController();
-  String _selectedItem = '';
   String _searchQuery = '';
-  bool _isLoadingNutrition = false;
-  late WebViewController _webViewController;
   String _selectedVenue = 'Chase';
 
   @override
@@ -67,17 +62,9 @@ class _MealSelectorState extends State<MealSelector> {
           const SizedBox(height: 16),
           // Menu Items List
           Expanded(
-            child: Stack(
-              children: [
-                _selectedVenue == 'Chase' || _selectedVenue == 'Top of Lenoir'
-                    ? _buildDiningHallMenu()
-                    : _buildExternalMenu(),
-                if (_isLoadingNutrition) _buildLoadingOverlay(),
-                if (_selectedVenue == 'Chase' ||
-                    _selectedVenue == 'Top of Lenoir')
-                  _buildHiddenWebView(),
-              ],
-            ),
+            child: _selectedVenue == 'Chase' || _selectedVenue == 'Top of Lenoir'
+                ? _buildDiningHallMenu()
+                : _buildExternalMenu(),
           ),
         ],
       ),
@@ -198,7 +185,7 @@ class _MealSelectorState extends State<MealSelector> {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: Theme.of(context).primaryColor.withOpacity(0.1),
+                    color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Icon(
@@ -251,30 +238,71 @@ class _MealSelectorState extends State<MealSelector> {
     );
   }
 
-  // Existing methods remain the same
+  /// Get stations for the current mealtime from DailyMenu
+  List<Station> _getStationsForMealTime() {
+    final dailyMenu = widget.diningHallMenus[_selectedVenue];
+    if (dailyMenu == null) return [];
+
+    final mealData = dailyMenu.mealtimes
+        .where((m) => m.name == widget.mealTime)
+        .firstOrNull;
+    return mealData?.stations ?? [];
+  }
+
   Widget _buildDiningHallMenu() {
+    final stations = _getStationsForMealTime();
+
+    if (stations.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.restaurant_menu, size: 48, color: Colors.grey.shade400),
+            const SizedBox(height: 16),
+            Text(
+              'No menu available for ${widget.mealTime}',
+              style: TextStyle(color: Colors.grey.shade600),
+            ),
+          ],
+        ),
+      );
+    }
+
     return ListView.builder(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      itemCount:
-          (widget.diningHallMenus[_selectedVenue]?[widget.mealTime]?.length ??
-              0),
+      itemCount: stations.length,
       itemBuilder: (context, index) {
-        final stations =
-            widget.diningHallMenus[_selectedVenue]?[widget.mealTime] ?? {};
-        final station = stations.keys.elementAt(index);
-        final items = stations[station] ?? [];
-        final filteredItems = items
-            .where((item) => item.toLowerCase().contains(_searchQuery))
+        final station = stations[index];
+        final filteredItems = station.items
+            .where((item) => item.name.toLowerCase().contains(_searchQuery))
             .toList();
 
         if (filteredItems.isEmpty) return const SizedBox.shrink();
 
-        return _buildStationCard(station, filteredItems);
+        return _buildStationCard(station.name, filteredItems);
       },
     );
   }
 
-  Widget _buildStationCard(String station, List<String> items) {
+  /// Create FoodEntry from FoodItem with cached nutrition data
+  FoodEntry _createFoodEntryFromItem(FoodItem item) {
+    final nutrition = item.nutrition;
+    return FoodEntry(
+      foodItem: item.name,
+      calories: nutrition?.calories?.toDouble() ?? 0,
+      protein: nutrition?.protein ?? 0,
+      carbs: nutrition?.totalCarbohydrates ?? 0,
+      fat: nutrition?.totalFat ?? 0,
+      saturatedFat: nutrition?.saturatedFat ?? 0,
+      transFat: nutrition?.transFat ?? 0,
+      cholesterol: nutrition?.cholesterol ?? 0,
+      fiber: nutrition?.dietaryFiber ?? 0,
+      sugar: nutrition?.sugars ?? 0,
+      sodium: nutrition?.sodium ?? 0,
+    );
+  }
+
+  Widget _buildStationCard(String station, List<FoodItem> items) {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       shape: RoundedRectangleBorder(
@@ -288,7 +316,7 @@ class _MealSelectorState extends State<MealSelector> {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: Theme.of(context).primaryColor.withOpacity(0.1),
+                color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Icon(
@@ -315,192 +343,31 @@ class _MealSelectorState extends State<MealSelector> {
                     vertical: 4,
                   ),
                   title: Text(
-                    item,
+                    item.name,
                     style: const TextStyle(
                       fontSize: 15,
                     ),
                   ),
+                  subtitle: item.nutrition != null
+                      ? Text(
+                          '${item.nutrition!.calories ?? 0} kcal • ${item.nutrition!.protein?.round() ?? 0}g protein',
+                          style: const TextStyle(
+                            color: AppTheme.carolinaBlue,
+                          ),
+                        )
+                      : null,
                   trailing: const Icon(
                     Icons.add_circle_outline,
                     color: Colors.grey,
                   ),
-                  onTap: () => _fetchNutritionInfo(
-                    item,
-                    _selectedVenue.toLowerCase().replaceAll(' ', '-'),
-                  ),
+                  onTap: () {
+                    final foodEntry = _createFoodEntryFromItem(item);
+                    widget.onMealSelected(foodEntry);
+                  },
                 ))
             .toList(),
       ),
     );
   }
 
-  Widget _buildLoadingOverlay() {
-    return Container(
-      color: Colors.black45,
-      child: Center(
-        child: Card(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 24,
-              vertical: 16,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const CircularProgressIndicator(),
-                const SizedBox(height: 16),
-                Text(
-                  'Loading nutrition information...',
-                  style: TextStyle(
-                    color: Theme.of(context).primaryColor,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHiddenWebView() {
-    _webViewController = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..addJavaScriptChannel('NutritionInfoChannel',
-          onMessageReceived: (JavaScriptMessage message) =>
-              _onMessageReceived(message.message))
-      ..loadRequest(Uri.parse(
-          'https://dining.unc.edu/locations/chase/?date=${widget.dateStr}'));
-
-    return Opacity(
-      opacity: 0,
-      child: SizedBox(
-        height: 1,
-        width: 1,
-        child: WebViewWidget(
-          controller: _webViewController,
-        ),
-      ),
-    );
-  }
-
-  Future<void> _fetchNutritionInfo(
-      String selectedItem, String diningHall) async {
-    setState(() {
-      _isLoadingNutrition = true;
-      _selectedItem = selectedItem;
-    });
-
-    // Allow some time for WebView to be fully loaded
-    try {
-      // Check if the WebView is ready by running a simple JavaScript
-      await _webViewController.runJavaScript('true');
-    } catch (e) {
-      // If there's an error, wait a bit longer before trying again
-      await Future.delayed(const Duration(seconds: 1));
-    }
-
-    await _webViewController.runJavaScript('''
-      const menuItems = document.querySelectorAll("li.menu-item-li a");
-      let foundItem = null;
-
-      for (let item of menuItems) {
-        if (item.textContent.trim().includes("$selectedItem")) {
-          foundItem = item;
-          break;
-        }
-      }
-
-      if (foundItem) {
-        foundItem.click();
-        
-        setTimeout(() => {
-          const nutritionSlider = document.querySelector("#nutrition-slider");
-          if (nutritionSlider) {
-            const nutritionFacts = [];
-            const nutritionRows = nutritionSlider.querySelectorAll(".nutrition-facts-table tr");
-            
-            nutritionRows.forEach(row => {
-              const label = row.querySelector("th")?.textContent.trim();
-              
-              if (label != null) {
-                  nutritionFacts.push(label);
-              }
-            });
-
-            if (Object.keys(nutritionFacts).length === 0) {
-              NutritionInfoChannel.postMessage(JSON.stringify({error: "No nutrition info found."}));
-            } else {
-              NutritionInfoChannel.postMessage(JSON.stringify(nutritionFacts));
-            }
-          } else {
-            NutritionInfoChannel.postMessage(JSON.stringify({error: "Nutrition info not found."}));
-          }
-        }, 1000);
-      } else {
-        NutritionInfoChannel.postMessage(JSON.stringify({error: "Menu item not found."}));
-      }
-    ''');
-  }
-
-  void _onMessageReceived(String message) {
-    var data = json.decode(message);
-
-    if (data is List) {
-      Map<String, String> nutritionInfo = {};
-      String dataString = data.join(', ');
-      List<String> entries = dataString.split(', ');
-
-      for (var entry in entries) {
-        final match = RegExp(r'(.+?)\s+(\d+.*)').firstMatch(entry);
-        if (match != null) {
-          String nutrient = match.group(1)!.trim();
-          String value = match.group(2)!.trim();
-          nutritionInfo[nutrient] = value;
-        }
-      }
-
-      _createFoodEntryFromNutrition(nutritionInfo);
-    }
-    setState(() {
-      _isLoadingNutrition = false;
-    });
-  }
-
-  void _createFoodEntryFromNutrition(Map<String, String> nutritionInfo) {
-    String findValue(String nutrient) {
-      final value = nutritionInfo[nutrient] ?? '0';
-      return value;
-    }
-
-    double parseNutrientValue(String nutrient) {
-      final value = findValue(nutrient).split(' ').first;
-      final parsed = double.tryParse(value) ?? 0;
-      return parsed;
-    }
-
-    final foodEntry = FoodEntry(
-      foodItem: _selectedItem,
-      calories: parseNutrientValue('Calories'),
-      protein: parseNutrientValue('Protein'),
-      carbs: parseNutrientValue('Total Carbohydrate'),
-      fat: parseNutrientValue('Total Fat'),
-      saturatedFat: parseNutrientValue('Saturated Fat'),
-      transFat: parseNutrientValue('Trans Fat'),
-      cholesterol: parseNutrientValue('Cholesterol'),
-      fiber: parseNutrientValue('Dietary Fiber'),
-      sugar: parseNutrientValue('Sugars'),
-      calcium: parseNutrientValue('Calcium'),
-      iron: parseNutrientValue('Iron'),
-      potassium: parseNutrientValue('Potassium'),
-      vitaminD: parseNutrientValue('Vitamin D'),
-      sodium: parseNutrientValue('Sodium'),
-    );
-
-    widget.onMealSelected(foodEntry);
-  }
 }

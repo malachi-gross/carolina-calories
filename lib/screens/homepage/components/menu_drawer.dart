@@ -1,12 +1,12 @@
 import 'package:carolina_calories/utils/void_methods/logout_user.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:carolina_calories/services/user_service.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../../../config/app_theme.dart';
 
-class MenuDrawer extends StatefulWidget {
+class MenuDrawer extends StatelessWidget {
   final Map<String, dynamic>? nutritionTargets;
   final bool isWeightGain;
 
@@ -17,43 +17,12 @@ class MenuDrawer extends StatefulWidget {
   });
 
   @override
-  State<MenuDrawer> createState() => _MenuDrawerState();
-}
-
-class _MenuDrawerState extends State<MenuDrawer> {
-  final FirebaseAuth _auth = FirebaseAuth.instance;
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  String _userName = '';
-
-  @override
-  void initState() {
-    super.initState();
-    _loadUserName();
-  }
-
-  Future<void> _loadUserName() async {
-    try {
-      final userDoc = await _firestore
-          .collection('users')
-          .doc(_auth.currentUser!.uid)
-          .get();
-
-      setState(() {
-        _userName = userDoc.data()?['name'] ?? '';
-      });
-    } catch (e) {
-      debugPrint('Error loading user name: $e');
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final bool isEmailAccount = _auth.currentUser?.email != null;
-    final String userEmail = _auth.currentUser?.email ?? '';
-    final String userNumber = _auth.currentUser?.phoneNumber ?? '';
-    final formattedNumber = userNumber != ''
-        ? '+1 (${userNumber.substring(2, 5)}) ${userNumber.substring(5, 8)}-${userNumber.substring(8)}'
-        : '';
+    final userService = context.watch<UserService>();
+    final userName = userService.userName;
+    final isEmailAccount = userService.isEmailAccount;
+    final userEmail = userService.email;
+    final formattedNumber = userService.formattedPhoneNumber;
 
     return Drawer(
       child: Column(
@@ -73,7 +42,7 @@ class _MenuDrawerState extends State<MenuDrawer> {
                         end: Alignment.bottomCenter,
                         colors: [
                           AppTheme.carolinaBlue,
-                          AppTheme.carolinaBlue.withOpacity(0.8),
+                          AppTheme.carolinaBlue.withValues(alpha: 0.8),
                         ],
                       ),
                     ),
@@ -91,7 +60,7 @@ class _MenuDrawerState extends State<MenuDrawer> {
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          _userName,
+                          userName,
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 20,
@@ -101,7 +70,7 @@ class _MenuDrawerState extends State<MenuDrawer> {
                         Text(
                           isEmailAccount ? userEmail : formattedNumber,
                           style: TextStyle(
-                            color: Colors.white.withOpacity(0.9),
+                            color: Colors.white.withValues(alpha: 0.9),
                             fontSize: 14,
                           ),
                         ),
@@ -124,7 +93,7 @@ class _MenuDrawerState extends State<MenuDrawer> {
                     leading: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: AppTheme.carolinaBlue.withOpacity(0.1),
+                        color: AppTheme.carolinaBlue.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: const Icon(
@@ -141,8 +110,8 @@ class _MenuDrawerState extends State<MenuDrawer> {
                     onTap: () {
                       Navigator.pop(context);
                       context.push('/food-log', extra: {
-                        'nutritionTargets': widget.nutritionTargets,
-                        'isWeightGain': widget.isWeightGain,
+                        'nutritionTargets': nutritionTargets,
+                        'isWeightGain': isWeightGain,
                       });
                     },
                   ),
@@ -150,7 +119,7 @@ class _MenuDrawerState extends State<MenuDrawer> {
                     leading: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: AppTheme.carolinaBlue.withOpacity(0.1),
+                        color: AppTheme.carolinaBlue.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: const Icon(
@@ -167,7 +136,7 @@ class _MenuDrawerState extends State<MenuDrawer> {
                     onTap: () {
                       Navigator.pop(context);
                       context.push('/favorites-page',
-                          extra: widget.nutritionTargets);
+                          extra: nutritionTargets);
                     },
                   ),
                   const Divider(indent: 16, endIndent: 16),
@@ -187,7 +156,7 @@ class _MenuDrawerState extends State<MenuDrawer> {
                     leading: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: AppTheme.carolinaBlue.withOpacity(0.1),
+                        color: AppTheme.carolinaBlue.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: const Icon(
@@ -204,7 +173,7 @@ class _MenuDrawerState extends State<MenuDrawer> {
                     onTap: () {
                       Navigator.pop(context);
                       context.push('/meal-planner',
-                          extra: widget.nutritionTargets);
+                          extra: nutritionTargets);
                     },
                   ),
                 ],
@@ -216,7 +185,7 @@ class _MenuDrawerState extends State<MenuDrawer> {
             leading: Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: AppTheme.carolinaBlue.withOpacity(0.1),
+                color: AppTheme.carolinaBlue.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: const Icon(
@@ -241,7 +210,7 @@ class _MenuDrawerState extends State<MenuDrawer> {
             leading: Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: Colors.red.withOpacity(0.1),
+                color: Colors.red.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: const Icon(
