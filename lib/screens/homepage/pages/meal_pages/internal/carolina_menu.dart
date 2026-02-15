@@ -583,8 +583,7 @@ class _MealViewState extends State<MealView> {
                             final nutrition = item.nutrition;
                             String subtitle = 'No nutrition data';
                             if (nutrition != null) {
-                              subtitle =
-                                  'Cals: ${nutrition.calories ?? 'N/A'}'
+                              subtitle = 'Cals: ${nutrition.calories ?? 'N/A'}'
                                   ' | P: ${nutrition.protein ?? 'N/A'}g'
                                   ' | C: ${nutrition.totalCarbohydrates ?? 'N/A'}g'
                                   ' | F: ${nutrition.totalFat ?? 'N/A'}g';
@@ -601,8 +600,8 @@ class _MealViewState extends State<MealView> {
                                 subtitle: Text(subtitle),
                                 trailing: widget.isMultiSelectMode
                                     ? Checkbox(
-                                        value: widget.selectedItems
-                                            .contains(item),
+                                        value:
+                                            widget.selectedItems.contains(item),
                                         onChanged: (_) =>
                                             widget.onItemSelected(item),
                                       )
@@ -621,5 +620,3 @@ class _MealViewState extends State<MealView> {
           );
   }
 }
-
-

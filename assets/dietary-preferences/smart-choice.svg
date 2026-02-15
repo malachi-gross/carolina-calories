@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360" xmlns:xlink="http://www.w3.org/1999/xlink" role="img" focusable="false"><title>Smart Choice</title>
+  <defs>
+    <path d="M0 359.94V0h360v359.94z"></path>
+  </defs>
+  <g fill="none" fill-rule="evenodd">
+    <path fill="#9F9EC3" d="M360 180c0 99.411-80.589 180-180 180C80.588 360 0 279.411 0 180S80.588 0 180 0c99.411 0 180 80.589 180 180" mask="url(#b)"></path>
+    <path fill="#393A48" d="M301.946 138.935l-37.341-37.342-113.887 113.512-55.323-55.321-37.341 37.341 92.664 92.663 37.341-37.341 113.887-113.512"></path>
+  </g>
+</svg>
