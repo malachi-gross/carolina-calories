@@ -1,0 +1,333 @@
+import json
+import logging
+import re
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime, timezone
+from time import sleep
+from typing import Optional
+
+import requests
+from bs4 import BeautifulSoup
+
+# Firebase Functions and Admin imports
+from firebase_functions import https_fn
+from firebase_admin import initialize_app
+
+# Initialize Firebase Admin SDK
+initialize_app()
+
+# Configure logging for Cloud Functions
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(levelname)s - %(message)s"
+)
+logger = logging.getLogger(__name__)
+
+# Your list of UNC Dining Locations
+DINING_LOCATIONS = [
+    "chase", "top-of-lenoir", "mediterranean-deli", "la-farm-bakery-2",
+    "the-scoop", "bandidos-3", "cholanad", "mediterranean-deli-2",
+    "mccoll-grill", "the-corner-cafe", "grab-go", "italian-pizzeria-iii-2",
+    "blue-ram", "law-bar", "cafe-1789", "first-draft-deli"
+]
+
+class UNCDiningScraper:
+    """Scraper for UNC dining menus and nutrition data across all locations."""
+    BASE_URL = "https://dining.unc.edu/locations/{}/"
+    NUTRITION_API_URL = "https://dining.unc.edu/wp-content/themes/nmc_dining/ajax-content/recipe.php"
+
+    def __init__(self, location_id: str, date: str):
+        self.location_id = location_id
+        self.date = date
+        self.nutrition_cache: dict = {}
+        self.session = requests.Session()
+        self.page_soup: Optional[BeautifulSoup] = None
+
+    def scrape(self) -> dict:
+        logger.info(f"Starting scrape for {self.location_id} on {self.date}")
+
+        result = {
+            "location_id": self.location_id,
+            "date": self.date,
+            "scraped_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+            "mealtimes": []
+        }
+
+        # Dynamically inject the location ID into the URL
+        url = self.BASE_URL.format(self.location_id) + f"?date={self.date}"
+        
+        response = self.session.get(url, timeout=30)
+        response.raise_for_status()
+
+        self.page_soup = BeautifulSoup(response.text, "html.parser")
+        
+        # Try to pull the actual formatted name of the dining hall, or default to formatting the ID
+        title_el = self.page_soup.select_one("h1.location-title, h1.page-title")
+        result["location_name"] = title_el.get_text(strip=True) if title_el else self.location_id.replace("-", " ").title()
+
+        result["mealtimes"] = self._extract_mealtimes()
+        return result
+
+    def _extract_mealtimes(self) -> list:
+        mealtimes = []
+        mealtime_pattern = re.compile(
+            r'(.+?)\s*\((\d{1,2}(?::\d{2})?(?:am|pm))\s*-\s*(\d{1,2}(?::\d{2})?(?:am|pm))\)',
+            re.IGNORECASE
+        )
+        tabs = self.page_soup.select("#menu-tabs [id^='tabid-']")
+
+        if not tabs:
+            return self._extract_mealtimes_from_structure()
+
+        for tab in tabs:
+            try:
+                tab_id = tab.get("id")
+                tab_num = tab_id.replace("tabid-", "")
+                content_panel_id = f"tabinfo-{tab_num}"
+
+                text = tab.get_text(strip=True)
+                if not text:
+                    continue
+
+                match = mealtime_pattern.match(text)
+                if match:
+                    meal_name = match.group(1).strip()
+                    start_time = self._parse_time(match.group(2))
+                    end_time = self._parse_time(match.group(3))
+                else:
+                    meal_name = text
+                    start_time = None
+                    end_time = None
+
+                stations = self._extract_stations(content_panel_id)
+                mealtimes.append({"name": meal_name, "start_time": start_time, "end_time": end_time, "stations": stations})
+            except Exception as e:
+                continue
+        return mealtimes
+
+    def _extract_mealtimes_from_structure(self) -> list:
+        mealtimes = []
+        meal_sections = self.page_soup.find_all(class_=re.compile(r'meal|period|menu-section', re.IGNORECASE))
+        if not meal_sections:
+            stations = self._extract_stations(None)
+            if stations:
+                mealtimes.append({"name": "Menu", "start_time": None, "end_time": None, "stations": stations})
+        return mealtimes
+
+    def _parse_time(self, time_str: str) -> str:
+        time_str = time_str.lower().strip()
+        if ':' in time_str:
+            match = re.match(r'(\d{1,2}):(\d{2})(am|pm)', time_str)
+            if match:
+                hours, minutes, period = int(match.group(1)), int(match.group(2)), match.group(3)
+        else:
+            match = re.match(r'(\d{1,2})(am|pm)', time_str)
+            if match:
+                hours, minutes, period = int(match.group(1)), 0, match.group(2)
+            else:
+                return time_str
+
+        if period == 'pm' and hours != 12: hours += 12
+        elif period == 'am' and hours == 12: hours = 0
+        return f"{hours:02d}:{minutes:02d}"
+
+    def _extract_stations(self, content_panel_id: Optional[str]) -> list:
+        stations = []
+        content_panel = self.page_soup.select_one(f"#{content_panel_id}") if content_panel_id else self.page_soup
+        if not content_panel:
+            return stations
+
+        station_elements = content_panel.select(".menu-station")
+        if station_elements:
+            for station_el in station_elements:
+                name_el = station_el.select_one("button.toggle-menu-station-data, h3, h4, .station-name, .menu-station-title")
+                station_name = name_el.get_text(strip=True) if name_el else "Unknown Station"
+                items = self._extract_food_items_from_element(station_el)
+                stations.append({"name": station_name, "items": items})
+            return stations
+
+        station_selectors = ["h3.menu-station-title", "h3.station-title", ".station-header h3", "h3[class*='station']", ".station-name", "h4.station-title"]
+        station_header_elements = next((content_panel.select(sel) for sel in station_selectors if content_panel.select(sel)), [])
+
+        if not station_header_elements:
+            items = self._extract_food_items_from_element(content_panel)
+            if items: stations.append({"name": "Menu Items", "items": items})
+            return stations
+
+        for station_el in station_header_elements:
+            station_name = station_el.get_text(strip=True)
+            parent = station_el.find_parent(class_=re.compile(r'station|menu-section', re.IGNORECASE)) or station_el.find_parent()
+            items = self._extract_food_items_from_element(parent) if parent else []
+            if station_name: stations.append({"name": station_name, "items": items})
+        return stations
+
+    def _extract_food_items_from_element(self, element) -> list:
+        items = []
+        for link in element.select("a.show-nutrition[data-recipe], a[data-recipe], [data-recipe]"):
+            item = self._parse_food_item(link)
+            if item: items.append(item)
+        return items
+
+    def _parse_food_item(self, element) -> Optional[dict]:
+        recipe_id = element.get("data-recipe")
+        if not recipe_id: return None
+
+        name = element.get_text(strip=True) or element.get("title", "Unknown Item")
+        classes = element.get("class", [])
+        if isinstance(classes, str): classes = classes.split()
+
+        allergens, properties = [], []
+        for cls in classes:
+            if cls.startswith("allergen-has_"): allergens.append(cls.replace("allergen-has_", "").replace("_", " "))
+            elif cls.startswith("prop-"): properties.append(cls.replace("prop-", "").replace("-", " "))
+
+        parent = element.find_parent(class_=re.compile(r'menu-item|food-item', re.IGNORECASE))
+        if parent:
+            parent_classes = parent.get("class", [])
+            if isinstance(parent_classes, str): parent_classes = parent_classes.split()
+            for cls in parent_classes:
+                if cls.startswith("allergen-has_"):
+                    allergen = cls.replace("allergen-has_", "").replace("_", " ")
+                    if allergen not in allergens: allergens.append(allergen)
+                elif cls.startswith("prop-"):
+                    prop = cls.replace("prop-", "").replace("-", " ")
+                    if prop not in properties: properties.append(prop)
+
+        return {"name": name, "recipe_id": recipe_id, "allergens": allergens, "properties": properties, "nutrition": None}
+
+    def _fetch_nutrition(self, recipe_id: str, max_retries: int = 3) -> Optional[dict]:
+        if recipe_id in self.nutrition_cache: return self.nutrition_cache[recipe_id]
+
+        url = f"{self.NUTRITION_API_URL}?recipe={recipe_id}&hide_allergens=0"
+        for attempt in range(max_retries):
+            try:
+                response = self.session.get(url, timeout=10)
+                response.raise_for_status()
+                nutrition = self._parse_nutrition_html(response.json().get("html", ""))
+                self.nutrition_cache[recipe_id] = nutrition
+                return nutrition
+            except (requests.exceptions.RequestException, json.JSONDecodeError):
+                if attempt < max_retries - 1: sleep(2 ** attempt)
+                continue
+        return None
+
+    def _parse_nutrition_html(self, html: str) -> dict:
+        soup = BeautifulSoup(html, "html.parser")
+        nutrition = {}
+
+        serving_size_el = soup.find(string=re.compile(r'amount per serving', re.IGNORECASE))
+        if serving_size_el and serving_size_el.find_parent():
+            match = re.sub(r'amount per serving', '', serving_size_el.find_parent().get_text(strip=True), flags=re.IGNORECASE).strip()
+            if match: nutrition["serving_size"] = serving_size_el.find_parent().get_text(strip=True)
+
+        calories_el = soup.find("td", string=re.compile(r'^\s*calories\s*$', re.IGNORECASE))
+        if calories_el and calories_el.find_next_sibling("td"):
+            cal_match = re.search(r'(\d+)', calories_el.find_next_sibling("td").get_text(strip=True))
+            if cal_match: nutrition["calories"] = int(cal_match.group(1))
+
+        nutrients = [
+            ("total_fat", r'total\s*fat', "g"), ("saturated_fat", r'saturated\s*fat', "g"),
+            ("trans_fat", r'trans\s*fat', "g"), ("cholesterol", r'cholesterol', "mg"),
+            ("sodium", r'sodium', "mg"), ("total_carbohydrates", r'total\s*carbohydrate', "g"),
+            ("dietary_fiber", r'dietary\s*fiber', "g"), ("sugars", r'sugars?', "g"), ("protein", r'protein', "g"),
+        ]
+
+        for n_key, pattern, default_unit in nutrients:
+            for row in soup.find_all("tr"):
+                if re.compile(pattern, re.IGNORECASE).search(row.get_text(strip=True)):
+                    amt_match = re.search(r'(\d+(?:\.\d+)?)\s*(g|mg|%)?', row.get_text(strip=True))
+                    if amt_match:
+                        nutrition[n_key] = {"amount": float(amt_match.group(1)), "unit": amt_match.group(2) or default_unit}
+                        break
+        return nutrition
+
+    def fetch_all_nutrition(self, mealtimes: list, max_workers: int = 3) -> None:
+        recipe_items = {}
+        for mealtime in mealtimes:
+            for station in mealtime.get("stations", []):
+                for item in station.get("items", []):
+                    if item.get("recipe_id"):
+                        recipe_items.setdefault(item["recipe_id"], []).append(item)
+
+        with ThreadPoolExecutor(max_workers=max_workers) as executor:
+            futures = {executor.submit(self._fetch_nutrition, rid): rid for rid in recipe_items.keys()}
+            for future in as_completed(futures):
+                try:
+                    nutrition = future.result()
+                    for item in recipe_items[futures[future]]: item["nutrition"] = nutrition
+                except Exception as e:
+                    logger.error(f"Error fetching nutrition for {futures[future]}: {e}")
+
+
+# ==========================================
+# FIREBASE CLOUD FUNCTION ENTRY POINT
+# Memory bumped to 1024MB, Timeout bumped to 540s (9 minutes)
+# ==========================================
+@https_fn.on_request(timeout_sec=540, memory=1024)
+def scrape_unc_dining(req: https_fn.Request) -> https_fn.Response:
+    from firebase_admin import firestore
+    db = firestore.client()
+    
+    # 1. Parse Arguments
+    target_date = req.args.get("date", datetime.now().strftime("%Y-%m-%d"))
+    skip_nutrition = req.args.get("skip_nutrition", "false").lower() == "true"
+    
+    # Bonus testing feature: Let you scrape just one location via URL 
+    # (e.g. ?location=chase). If omitted, scrapes all of them!
+    target_location = req.args.get("location", "all").lower()
+    
+    try:
+        datetime.strptime(target_date, "%Y-%m-%d")
+    except ValueError:
+        return https_fn.Response("Invalid date format. Use YYYY-MM-DD.", status=400)
+
+    locations_to_scrape = [target_location] if target_location != "all" else DINING_LOCATIONS
+    
+    # 2. Set up a tracking summary
+    results_summary = {"successful": [], "failed": [], "skipped_empty": []}
+
+    # 3. Define the scraper task for a single location
+    def process_location(loc_id):
+        scraper = UNCDiningScraper(loc_id, target_date)
+        data = scraper.scrape()
+        
+        # Some dining halls are closed/empty on certain days
+        if not data.get("mealtimes"):
+            return loc_id, "skipped_empty", None
+            
+        if not skip_nutrition:
+            scraper.fetch_all_nutrition(data["mealtimes"], max_workers=3)
+            
+        return loc_id, "success", data
+
+    # 4. Run the scraper for multiple locations concurrently
+    # Uses 5 threads for locations, which then use 3 threads each for nutrition
+    with ThreadPoolExecutor(max_workers=5) as executor:
+        futures = {executor.submit(process_location, loc): loc for loc in locations_to_scrape}
+        
+        for future in as_completed(futures):
+            loc_id = futures[future]
+            try:
+                loc_id, status, data = future.result()
+                if status == "success":
+                    # 🔥 The New Subcollection Firestore Structure! 🔥
+                    # Path: locations/{loc_id}/daily_menus/{target_date}
+                    doc_ref = db.collection("locations").document(loc_id).collection("daily_menus").document(target_date)
+                    doc_ref.set(data)
+                    results_summary["successful"].append(loc_id)
+                else:
+                    results_summary["skipped_empty"].append(loc_id)
+            except Exception as e:
+                logger.error(f"Failed to process {loc_id}: {e}")
+                results_summary["failed"].append({"location": loc_id, "error": str(e)})
+
+    # 5. Return a nice JSON summary of everything that happened
+    return https_fn.Response(
+        json.dumps({
+            "status": "complete",
+            "date_scraped": target_date,
+            "summary": results_summary
+        }),
+        status=200,
+        mimetype="application/json"
+    )
