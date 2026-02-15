@@ -1,8 +1,6 @@
 import 'package:carolina_calories/models/food_entry.dart';
-import 'package:carolina_calories/services/firebase_nutrition_service.dart';
-import 'package:carolina_calories/utils/local_nutrition_cache.dart';
+import 'package:carolina_calories/services/firebase_menu_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -10,14 +8,12 @@ import 'package:go_router/go_router.dart';
 import '../../../../../config/app_theme.dart';
 
 class CarolinaNutritionInfo extends StatefulWidget {
-  final String selectedItem;
-  final String urlIdentifier;
+  final FoodItem foodItem;
   final Map<String, dynamic>? nutritionTargets;
 
   const CarolinaNutritionInfo({
     super.key,
-    required this.selectedItem,
-    required this.urlIdentifier,
+    required this.foodItem,
     required this.nutritionTargets,
   });
 
@@ -27,11 +23,10 @@ class CarolinaNutritionInfo extends StatefulWidget {
 
 class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
   Map<String, String> nutritionInfo = {};
-  bool isLoading = true;
+  bool isLoading = false;
 
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
-  late final FirebaseFunctions _functions;
   bool _isFavorite = false;
 
   double multiplier = 1.0;
@@ -39,209 +34,35 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
   @override
   void initState() {
     super.initState();
-    // Initialize Firebase Functions with proper region
-    _functions = FirebaseFunctions.instance;
-    // Uncomment the line below if your functions are deployed to a specific region
-    // _functions.useFunctionsEmulator('localhost', 5001); // for local testing
-    
     _checkIfFavorite();
-    _fetchNutritionFromCache();
+    _processNutrition();
   }
-  
-  Future<void> _fetchNutritionFromCache() async {
-    try {
-      debugPrint('Fetching nutrition for item: ${widget.selectedItem}');
-      
-      // First, try local cache for immediate response
-      final localData = await LocalNutritionCache.getNutrition(widget.selectedItem);
-      if (localData != null) {
-        debugPrint('Local cache hit for ${widget.selectedItem}');
-        _processNutritionFromDirectFetch(localData);
-        return;
-      }
 
-      debugPrint('Local cache miss, fetching from Firebase');
-
-      // Fetch directly from Firestore nutrition cache
-      final nutritionData = await FirebaseNutritionService.getNutritionData(widget.selectedItem);
-      
-      if (nutritionData != null) {
-        debugPrint('Found nutrition data in Firebase for ${widget.selectedItem}');
-        
-        // Cache locally for faster future access
-        await LocalNutritionCache.setNutrition(widget.selectedItem, nutritionData.nutritionFacts);
-        
-        _processNutritionFromDirectFetch(nutritionData.nutritionFacts);
-        return;
-      }
-
-      debugPrint('No nutrition data found in Firebase cache, trying cloud function');
-
-      // Fallback to Firebase Functions if not in Firestore cache
-      final getNutritionFunction = _functions.httpsCallable('getNutrition');
-      final result = await getNutritionFunction.call({
-        'foodItem': widget.selectedItem,
-      });
-      
-      debugPrint('getNutrition function result: ${result.data}');
-      
-      if (result.data != null && result.data is Map && result.data['success'] == true) {
-        final cloudNutritionData = result.data['data'] as Map<String, dynamic>;
-        
-        // Convert to string map for consistency
-        Map<String, String> processedData = {};
-        cloudNutritionData.forEach((key, value) {
-          processedData[key] = value.toString();
-        });
-        
-        debugPrint('Found nutrition data from cloud function: $processedData');
-        
-        // Cache locally for faster future access
-        await LocalNutritionCache.setNutrition(widget.selectedItem, processedData);
-        
-        _processNutritionFromDirectFetch(processedData);
-      } else {
-        debugPrint('No nutrition data found, trying to refresh menu and retry');
-        // Try to refresh the menu first, then retry
-        await _refreshAndFindItem();
-      }
-    } catch (e) {
-      debugPrint('Error fetching nutrition: $e');
-      debugPrint('Error type: ${e.runtimeType}');
-      
-      // Try to refresh as fallback
-      try {
-        debugPrint('Attempting refresh as fallback');
-        await _refreshAndFindItem();
-      } catch (refreshError) {
-        debugPrint('Refresh also failed: $refreshError');
-        // Show error state only if refresh also fails
-        setState(() {
-          isLoading = false;
-        });
-        _showErrorDialog();
-      }
-    }
-  }
-  
-  Future<void> _refreshAndFindItem() async {
-    try {
-      debugPrint('Refreshing menu to get latest nutrition data');
-      final refreshFunction = _functions.httpsCallable('refreshMenu');
-      final result = await refreshFunction.call({
-        'location': widget.urlIdentifier,
-        'date': 'today',
-      });
-      
-      if (result.data != null && result.data is Map && result.data['success'] == true) {
-        debugPrint('Menu refreshed, now trying to get nutrition data again');
-        
-        // After refresh, try to get nutrition data from Firebase first
-        final nutritionData = await FirebaseNutritionService.getNutritionData(widget.selectedItem);
-        
-        if (nutritionData != null) {
-          debugPrint('Found nutrition data in Firebase after refresh');
-          await LocalNutritionCache.setNutrition(widget.selectedItem, nutritionData.nutritionFacts);
-          _processNutritionFromDirectFetch(nutritionData.nutritionFacts);
-          return;
-        }
-        
-        // If still not in Firebase cache, try cloud function
-        final getNutritionFunction = _functions.httpsCallable('getNutrition');
-        final nutritionResult = await getNutritionFunction.call({
-          'foodItem': widget.selectedItem,
-        });
-        
-        if (nutritionResult.data != null && nutritionResult.data is Map && 
-            nutritionResult.data['success'] == true) {
-          final cloudNutritionData = nutritionResult.data['data'] as Map<String, dynamic>;
-          
-          // Convert to string map for consistency
-          Map<String, String> processedData = {};
-          cloudNutritionData.forEach((key, value) {
-            processedData[key] = value.toString();
-          });
-          
-          await LocalNutritionCache.setNutrition(widget.selectedItem, processedData);
-          _processNutritionFromDirectFetch(processedData);
-        } else {
-          setState(() {
-            isLoading = false;
-          });
-          _showErrorDialog();
-        }
-      } else {
-        setState(() {
-          isLoading = false;
-        });
-        _showErrorDialog();
-      }
-    } catch (e) {
-      debugPrint('Error refreshing menu: $e');
+  void _processNutrition() {
+    final nutrition = widget.foodItem.nutrition;
+    if (nutrition == null) {
       setState(() {
         isLoading = false;
       });
-      _showErrorDialog();
+      return;
     }
-  }
-  
-  void _processNutritionFromDirectFetch(Map<String, String> nutritionData) {
+
     setState(() {
-      isLoading = false;
       nutritionInfo = {
-        'Calories': nutritionData['Calories'] ?? '0',
-        'Protein': nutritionData['Protein']?.contains(' g') == true ? 
-            nutritionData['Protein']! : '${nutritionData['Protein'] ?? '0'} g',
-        'Total Carbohydrate': nutritionData['Carbs']?.contains(' g') == true ? 
-            nutritionData['Carbs']! : '${nutritionData['Carbs'] ?? '0'} g',
-        'Total Fat': nutritionData['Fat']?.contains(' g') == true ? 
-            nutritionData['Fat']! : '${nutritionData['Fat'] ?? '0'} g',
-        'Saturated Fat': nutritionData['Saturated Fat']?.contains(' g') == true ? 
-            nutritionData['Saturated Fat']! : '${nutritionData['Saturated Fat'] ?? '0'} g',
-        'Trans Fat': nutritionData['Trans Fat']?.contains(' g') == true ? 
-            nutritionData['Trans Fat']! : '${nutritionData['Trans Fat'] ?? '0'} g',
-        'Cholesterol': nutritionData['Cholesterol']?.contains(' mg') == true ? 
-            nutritionData['Cholesterol']! : '${nutritionData['Cholesterol'] ?? '0'} mg',
-        'Sodium': nutritionData['Sodium']?.contains(' mg') == true ? 
-            nutritionData['Sodium']! : '${nutritionData['Sodium'] ?? '0'} mg',
-        'Dietary Fiber': nutritionData['Fiber']?.contains(' g') == true ? 
-            nutritionData['Fiber']! : '${nutritionData['Fiber'] ?? '0'} g',
-        'Sugars': nutritionData['Sugar']?.contains(' g') == true ? 
-            nutritionData['Sugar']! : '${nutritionData['Sugar'] ?? '0'} g',
-        'Calcium': nutritionData['Calcium']?.contains(' mg') == true ? 
-            nutritionData['Calcium']! : '${nutritionData['Calcium'] ?? '0'} mg',
-        'Iron': nutritionData['Iron']?.contains(' mg') == true ? 
-            nutritionData['Iron']! : '${nutritionData['Iron'] ?? '0'} mg',
-        'Potassium': nutritionData['Potassium']?.contains(' mg') == true ? 
-            nutritionData['Potassium']! : '${nutritionData['Potassium'] ?? '0'} mg',
-        'Vitamin D': nutritionData['Vitamin D']?.contains(' mcg') == true ? 
-            nutritionData['Vitamin D']! : '${nutritionData['Vitamin D'] ?? '0'} mcg',
-        'Amount Per Serving': nutritionData['Amount Per Serving'] ?? '1 serving',
+        'Calories': nutrition.calories?.toString() ?? '0',
+        'Protein': '${nutrition.protein?.toString() ?? '0'} g',
+        'Total Carbohydrate': '${nutrition.totalCarbohydrates?.toString() ?? '0'} g',
+        'Total Fat': '${nutrition.totalFat?.toString() ?? '0'} g',
+        'Saturated Fat': '${nutrition.saturatedFat?.toString() ?? '0'} g',
+        'Trans Fat': '${nutrition.transFat?.toString() ?? '0'} g',
+        'Cholesterol': '${nutrition.cholesterol?.toString() ?? '0'} mg',
+        'Sodium': '${nutrition.sodium?.toString() ?? '0'} mg',
+        'Dietary Fiber': '${nutrition.dietaryFiber?.toString() ?? '0'} g',
+        'Sugars': '${nutrition.sugars?.toString() ?? '0'} g',
+        'Amount Per Serving': nutrition.servingSize ?? '1 serving',
       };
+      isLoading = false;
     });
-  }
-  
-  void _showErrorDialog() {
-    if (!mounted) return;
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Item Not Found'),
-        content: Text(
-          'Could not find nutrition information for "${widget.selectedItem}". '
-          'This item may no longer be available or the menu may have been updated.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              context.pop();
-            },
-            child: const Text('OK'),
-          ),
-        ],
-      ),
-    );
   }
 
   Future<void> _checkIfFavorite() async {
@@ -250,7 +71,7 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
           .collection('users')
           .doc(_auth.currentUser!.uid)
           .collection('menu_favorites')
-          .doc(widget.selectedItem)
+          .doc(widget.foodItem.name)
           .get();
 
       if (!mounted) return;
@@ -264,41 +85,21 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
 
   Future<void> _toggleFavorite() async {
     try {
-      final foodEntry = FoodEntry(
-        foodItem: widget.selectedItem,
-        calories: double.tryParse(_findValue('Calories')) ?? 0,
-        protein: double.tryParse(_findValue('Protein').split(' ').first) ?? 0,
-        carbs: double.tryParse(
-                _findValue('Total Carbohydrate').split(' ').first) ??
-            0,
-        fat: double.tryParse(_findValue('Total Fat').split(' ').first) ?? 0,
-        cholesterol:
-            double.tryParse(_findValue('Cholesterol').split(' ').first) ?? 0,
-        fiber:
-            double.tryParse(_findValue('Dietary Fiber').split(' ').first) ?? 0,
-        sugar: double.tryParse(_findValue('Sugars').split(' ').first) ?? 0,
-        calcium: double.tryParse(_findValue('Calcium').split(' ').first) ?? 0,
-        iron: double.tryParse(_findValue('Iron').split(' ').first) ?? 0,
-        potassium:
-            double.tryParse(_findValue('Potassium').split(' ').first) ?? 0,
-        vitaminD:
-            double.tryParse(_findValue('Vitamin D').split(' ').first) ?? 0,
-        sodium: double.tryParse(_findValue('Sodium').split(' ').first) ?? 0,
-      );
+      final foodEntry = _createFoodEntry();
 
       if (_isFavorite) {
         await _firestore
             .collection('users')
             .doc(_auth.currentUser!.uid)
             .collection('menu_favorites')
-            .doc(widget.selectedItem)
+            .doc(widget.foodItem.name)
             .delete();
       } else {
         await _firestore
             .collection('users')
             .doc(_auth.currentUser!.uid)
             .collection('menu_favorites')
-            .doc(widget.selectedItem)
+            .doc(widget.foodItem.name)
             .set(foodEntry.toJson());
       }
 
@@ -380,7 +181,7 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
                                 children: [
                                   const SizedBox(height: 100),
                                   Text(
-                                    widget.selectedItem,
+                                    widget.foodItem.name,
                                     style: const TextStyle(
                                       color: AppTheme.white,
                                       fontSize: 24,
@@ -453,56 +254,25 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
   }
 
   void _addToDaily() {
-    final foodEntry = FoodEntry(
-      foodItem: widget.selectedItem,
+    final foodEntry = _createFoodEntry();
+    context.pop([foodEntry]);
+  }
+
+  FoodEntry _createFoodEntry() {
+    return FoodEntry(
+      foodItem: widget.foodItem.name,
       multiplier: multiplier,
-      calories: double.parse(
-          (double.tryParse(_findValue('Calories')) ?? 0).toStringAsFixed(1)),
-      protein: double.parse(
-          (double.tryParse(_findValue('Protein').split(' ').first) ?? 0)
-              .toStringAsFixed(1)),
-      carbs: double.parse(
-          (double.tryParse(_findValue('Total Carbohydrate').split(' ').first) ??
-                  0)
-              .toStringAsFixed(1)),
-      fat: double.parse(
-          (double.tryParse(_findValue('Total Fat').split(' ').first) ?? 0)
-              .toStringAsFixed(1)),
-      saturatedFat: double.parse(
-          (double.tryParse(_findValue('Saturated Fat').split(' ').first) ?? 0)
-              .toStringAsFixed(1)),
-      transFat: double.parse(
-          (double.tryParse(_findValue('Trans Fat').split(' ').first) ?? 0)
-              .toStringAsFixed(1)),
-      cholesterol: double.parse(
-          (double.tryParse(_findValue('Cholesterol').split(' ').first) ?? 0)
-              .toStringAsFixed(1)),
-      fiber: double.parse(
-          (double.tryParse(_findValue('Dietary Fiber').split(' ').first) ?? 0)
-              .toStringAsFixed(1)),
-      sugar: double.parse(
-          (double.tryParse(_findValue('Sugars').split(' ').first) ?? 0)
-              .toStringAsFixed(1)),
-      calcium: double.parse(
-          (double.tryParse(_findValue('Calcium').split(' ').first) ?? 0)
-              .toStringAsFixed(1)),
-      iron: double.parse(
-          (double.tryParse(_findValue('Iron').split(' ').first) ?? 0)
-              .toStringAsFixed(1)),
-      potassium: double.parse(
-          (double.tryParse(_findValue('Potassium').split(' ').first) ?? 0)
-              .toStringAsFixed(1)),
-      vitaminD: double.parse(
-          (double.tryParse(_findValue('Vitamin D').split(' ').first) ?? 0)
-              .toStringAsFixed(1)),
-      sodium: double.parse(
-          (double.tryParse(_findValue('Sodium').split(' ').first) ?? 0)
-              .toStringAsFixed(1)),
+      calories: widget.foodItem.nutrition?.calories?.toDouble() ?? 0,
+      protein: widget.foodItem.nutrition?.protein ?? 0,
+      carbs: widget.foodItem.nutrition?.totalCarbohydrates ?? 0,
+      fat: widget.foodItem.nutrition?.totalFat ?? 0,
+      saturatedFat: widget.foodItem.nutrition?.saturatedFat ?? 0,
+      transFat: widget.foodItem.nutrition?.transFat ?? 0,
+      cholesterol: widget.foodItem.nutrition?.cholesterol ?? 0,
+      fiber: widget.foodItem.nutrition?.dietaryFiber ?? 0,
+      sugar: widget.foodItem.nutrition?.sugars ?? 0,
+      sodium: widget.foodItem.nutrition?.sodium ?? 0,
     );
-
-    final foodEntries = [foodEntry];
-
-    context.pop(foodEntries);
   }
 
   String _calculatePercentage(String nutrient, String value) {
@@ -564,7 +334,8 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
   }
 
   Widget _buildCalorieCard() {
-    final calories = double.tryParse(_findValue('Calories')) ?? 0;
+    final calories =
+        double.tryParse(_findValue('Calories').replaceAll(',', '')) ?? 0;
     final targetCalories =
         widget.nutritionTargets?['calories']?.toDouble() ?? 2000;
     final percentage = ((calories / targetCalories) * 100).round();

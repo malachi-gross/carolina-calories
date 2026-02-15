@@ -1,12 +1,8 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:carolina_calories/models/food_entry.dart';
 import 'package:carolina_calories/services/firebase_menu_service.dart';
-import 'package:carolina_calories/services/firebase_nutrition_service.dart';
-import 'package:carolina_calories/utils/local_nutrition_cache.dart';
 import 'package:carolina_calories/utils/void_methods/error_message.dart';
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -17,13 +13,11 @@ class MealTime {
   final String name;
   final TimeOfDay startTime;
   final TimeOfDay endTime;
-  final String originalText;
 
   MealTime({
     required this.name,
     required this.startTime,
     required this.endTime,
-    required this.originalText,
   });
 
   bool isCurrentlyActive() {
@@ -63,20 +57,14 @@ class CarolinaMenu extends StatefulWidget {
 class _CarolinaMenuState extends State<CarolinaMenu>
     with TickerProviderStateMixin {
   late DateTime selectedDate;
-  List<MealTime> mealTimes = [];
-  Map<String, Map<String, List<String>>> mealItems = {};
-  Map<String, Map<String, List<Map<String, dynamic>>>> cachedFoodData = {};
+  DailyMenu? _dailyMenu;
   TabController? _tabController;
   bool _isMultiSelectMode = false;
 
-  final Set<String> _selectedItems = {};
-  final Set<String> _itemsCache = {};
-  List<FoodEntry> foodEntries = [];
+  final Set<FoodItem> _selectedItems = {};
   bool _isAddingItems = false;
   bool _isClosed = false;
   bool _isLoading = true;
-
-  late final FirebaseFunctions _functions;
 
   bool get _isSelectedDateToday {
     final now = DateTime.now();
@@ -89,12 +77,6 @@ class _CarolinaMenuState extends State<CarolinaMenu>
   void initState() {
     super.initState();
     selectedDate = DateTime.now();
-
-    // Initialize Firebase Functions
-    _functions = FirebaseFunctions.instance;
-    // Uncomment the line below if your functions are deployed to a specific region
-    // _functions.useFunctionsEmulator('localhost', 5001); // for local testing
-
     fetchMenu();
   }
 
@@ -123,124 +105,46 @@ class _CarolinaMenuState extends State<CarolinaMenu>
     }
   }
 
-  TimeOfDay? _parseTimeString(String timeStr) {
-    timeStr = timeStr.toLowerCase().trim();
-    final isPM = timeStr.contains('pm');
-    timeStr = timeStr.replaceAll('am', '').replaceAll('pm', '').trim();
-
-    try {
-      if (timeStr.contains(':')) {
-        final parts = timeStr.split(':');
-        var hour = int.parse(parts[0]);
-        final minute = int.parse(parts[1]);
-
-        if (isPM && hour != 12) {
-          hour += 12;
-        } else if (!isPM && hour == 12) {
-          hour = 0;
-        }
-
-        return TimeOfDay(hour: hour, minute: minute);
-      } else {
-        var hour = int.parse(timeStr);
-        if (isPM && hour != 12) {
-          hour += 12;
-        } else if (!isPM && hour == 12) {
-          hour = 0;
-        }
-        return TimeOfDay(hour: hour, minute: 0);
-      }
-    } catch (e) {
-      return null;
-    }
-  }
-
-  MealTime? _parseMealTimeString(String text) {
-    final timeRegex = RegExp(r'(.*?)\s*\((.*?)-(.*?)\)');
-    final match = timeRegex.firstMatch(text);
-
-    if (match != null) {
-      final mealName = match.group(1)?.trim();
-      final startTimeStr = match.group(2)?.trim();
-      final endTimeStr = match.group(3)?.trim();
-
-      if (mealName != null && startTimeStr != null && endTimeStr != null) {
-        final startTime = _parseTimeString(startTimeStr);
-        final endTime = _parseTimeString(endTimeStr);
-
-        if (startTime != null && endTime != null) {
-          return MealTime(
-            name: mealName,
-            startTime: startTime,
-            endTime: endTime,
-            originalText: text,
-          );
-        }
-      }
-    }
-    return null;
+  TimeOfDay _parseTimeString(String? timeStr) {
+    if (timeStr == null) return const TimeOfDay(hour: 0, minute: 0);
+    final parts = timeStr.split(':');
+    return TimeOfDay(hour: int.parse(parts[0]), minute: int.parse(parts[1]));
   }
 
   int _findCurrentMealIndex() {
-    for (int i = 0; i < mealTimes.length; i++) {
-      if (mealTimes[i].isCurrentlyActive()) {
+    final now = TimeOfDay.now();
+    if (_dailyMenu == null) return 0;
+
+    for (int i = 0; i < _dailyMenu!.mealtimes.length; i++) {
+      final meal = _dailyMenu!.mealtimes[i];
+      final startTime = _parseTimeString(meal.startTime);
+      final endTime = _parseTimeString(meal.endTime);
+      final mealTime =
+          MealTime(name: meal.name, startTime: startTime, endTime: endTime);
+      if (mealTime.isCurrentlyActive()) {
         return i;
       }
     }
-
-    final now = TimeOfDay.now();
-    final currentMinutes = now.hour * 60 + now.minute;
-
-    int nextMealIndex = 0;
-    int minDifference = 24 * 60;
-
-    for (int i = 0; i < mealTimes.length; i++) {
-      final startMinutes =
-          mealTimes[i].startTime.hour * 60 + mealTimes[i].startTime.minute;
-      var difference = startMinutes - currentMinutes;
-
-      if (difference < 0) {
-        difference += 24 * 60;
-      }
-
-      if (difference < minDifference) {
-        minDifference = difference;
-        nextMealIndex = i;
-      }
-    }
-
-    return nextMealIndex;
+    return 0;
   }
 
   Future<void> fetchMenu() async {
     try {
       final dateStr = DateFormat('yyyy-MM-dd').format(selectedDate);
-
-      debugPrint(
-          'Fetching menu for location: ${widget.urlIdentifier}, date: $dateStr');
-
-      // Try to get menu data directly from Firestore
       final menuData =
           await FirebaseMenuService.getMenuData(widget.urlIdentifier, dateStr);
 
-      if (menuData != null) {
-        _processMenuDataFromService(menuData);
-      } else {
-        debugPrint('No cached data, trying to refresh');
-        // If no cached data, try to refresh the menu using cloud function
-        await _refreshMenu(dateStr);
+      if (mounted) {
+        setState(() {
+          _dailyMenu = menuData;
+          _isClosed = menuData == null;
+          _isLoading = false;
+          _setupTabController();
+        });
       }
     } catch (e) {
       debugPrint('Error fetching menu: $e');
-      debugPrint('Error type: ${e.runtimeType}');
-
-      // Fallback to refresh if direct fetch fails
-      try {
-        final dateStr = DateFormat('yyyy-MM-dd').format(selectedDate);
-        debugPrint('Attempting refresh as fallback');
-        await _refreshMenu(dateStr);
-      } catch (refreshError) {
-        debugPrint('Refresh also failed: $refreshError');
+      if (mounted) {
         setState(() {
           _isLoading = false;
           _isClosed = true;
@@ -249,234 +153,14 @@ class _CarolinaMenuState extends State<CarolinaMenu>
     }
   }
 
-  Future<void> _refreshMenu(String dateParam) async {
-    try {
-      final refreshFunction = _functions.httpsCallable('refreshMenu');
-      final result = await refreshFunction.call({
-        'location': widget.urlIdentifier,
-        'date': dateParam,
-      });
-
-      if (result.data['success'] == true) {
-        _processMenuData(result.data['data']);
-      } else {
-        setState(() {
-          _isLoading = false;
-          _isClosed = true;
-        });
-      }
-    } catch (e) {
-      debugPrint('Error refreshing menu: $e');
-      setState(() {
-        _isLoading = false;
-        _isClosed = true;
-      });
-    }
-  }
-
-  void _processMenuData(Map<String, dynamic> menuData) {
-    try {
-      // New structure uses menuStructure instead of foodEntries
-      final menuStructure = menuData['menuStructure'] as Map<String, dynamic>;
-
-      debugPrint('_processMenuData - Processing ${menuStructure.keys.length} meals');
-
-      List<MealTime> parsedMealTimes = [];
-      Map<String, Map<String, List<String>>> parsedMealItems = {};
-
-      // Process each meal
-      menuStructure.forEach((mealName, mealData) {
-        debugPrint('Processing meal: $mealName');
-        TimeOfDay startTime = const TimeOfDay(hour: 0, minute: 0);
-        TimeOfDay endTime = const TimeOfDay(hour: 23, minute: 59);
-        String originalText = mealName;
-
-        Map<String, List<String>> stations = {};
-
-        if (mealData is Map<String, dynamic>) {
-          // Extract meal time information
-          final startTimeStr = mealData['startTime'] as String?;
-          final endTimeStr = mealData['endTime'] as String?;
-          originalText = mealData['originalText'] as String? ?? mealName;
-
-          debugPrint('  Time: $startTimeStr - $endTimeStr');
-
-          // Parse start and end times if available
-          if (startTimeStr != null) {
-            final parsedStart = _parseTimeString(startTimeStr);
-            if (parsedStart != null) {
-              startTime = parsedStart;
-            }
-          }
-          if (endTimeStr != null) {
-            final parsedEnd = _parseTimeString(endTimeStr);
-            if (parsedEnd != null) {
-              endTime = parsedEnd;
-            }
-          }
-
-          // Extract stations - prioritize nested 'stations' structure
-          if (mealData.containsKey('stations') && mealData['stations'] is Map<String, dynamic>) {
-            // New structure: stations are nested under 'stations' key
-            final stationsData = mealData['stations'] as Map<String, dynamic>;
-            debugPrint('  Found stations key with ${stationsData.keys.length} stations');
-            stationsData.forEach((stationName, stationData) {
-              if (stationData is List) {
-                List<String> items = [];
-                for (var item in stationData) {
-                  if (item is String) {
-                    items.add(item);
-                  }
-                }
-                if (items.isNotEmpty) {
-                  stations[stationName] = items;
-                  debugPrint('    Station "$stationName": ${items.length} items');
-                }
-              }
-            });
-          } else {
-            // Old structure: stations are direct children (fallback for backward compatibility)
-            debugPrint('  Using flat structure (no stations key)');
-            mealData.forEach((key, value) {
-              if (key != 'startTime' && key != 'endTime' && key != 'originalText') {
-                if (value is List) {
-                  List<String> items = [];
-                  for (var item in value) {
-                    if (item is String) {
-                      items.add(item);
-                    }
-                  }
-                  if (items.isNotEmpty) {
-                    stations[key] = items;
-                    debugPrint('    Station "$key": ${items.length} items');
-                  }
-                }
-              }
-            });
-          }
-        }
-
-        debugPrint('  Total stations: ${stations.length}');
-
-        final mealTime = MealTime(
-          name: mealName,
-          startTime: startTime,
-          endTime: endTime,
-          originalText: originalText,
-        );
-        parsedMealTimes.add(mealTime);
-        parsedMealItems[mealName] = stations;
-      });
-
-      _tabController?.dispose();
-
-      setState(() {
-        mealTimes = parsedMealTimes;
-        mealItems = parsedMealItems;
-        // Clear the old cached food data since we're not storing nutrition in menus anymore
-        cachedFoodData.clear();
-      });
-
-      if (mealTimes.isNotEmpty) {
-        _tabController = TabController(
-          length: mealTimes.length,
-          vsync: this,
-          initialIndex: _findCurrentMealIndex(),
-        );
-
-        setState(() {
-          _isLoading = false;
-          _isClosed = false;
-        });
-      } else {
-        setState(() {
-          _isLoading = false;
-          _isClosed = true;
-          _tabController = TabController(
-            length: 0,
-            vsync: this,
-          );
-        });
-      }
-    } catch (e) {
-      debugPrint('Error processing menu data: $e');
-      setState(() {
-        _isLoading = false;
-        _isClosed = true;
-      });
-    }
-  }
-
-  void _processMenuDataFromService(MenuData menuData) {
-    try {
-      List<MealTime> parsedMealTimes = [];
-      Map<String, Map<String, List<String>>> parsedMealItems = {};
-
-      // Process each meal from the service data using the meals map
-      menuData.meals.forEach((mealName, mealInfo) {
-        TimeOfDay startTime = const TimeOfDay(hour: 0, minute: 0);
-        TimeOfDay endTime = const TimeOfDay(hour: 23, minute: 59);
-
-        // Parse start and end times if available
-        if (mealInfo.startTime != null) {
-          final parsedStart = _parseTimeString(mealInfo.startTime!);
-          if (parsedStart != null) {
-            startTime = parsedStart;
-          }
-        }
-        if (mealInfo.endTime != null) {
-          final parsedEnd = _parseTimeString(mealInfo.endTime!);
-          if (parsedEnd != null) {
-            endTime = parsedEnd;
-          }
-        }
-
-        final mealTime = MealTime(
-          name: mealName,
-          startTime: startTime,
-          endTime: endTime,
-          originalText: mealInfo.originalText ?? mealName,
-        );
-        parsedMealTimes.add(mealTime);
-        parsedMealItems[mealName] = mealInfo.stations;
-      });
-
-      _tabController?.dispose();
-
-      setState(() {
-        mealTimes = parsedMealTimes;
-        mealItems = parsedMealItems;
-        // Clear the old cached food data since we're not storing nutrition in menus anymore
-        cachedFoodData.clear();
-      });
-
-      if (mealTimes.isNotEmpty) {
-        _tabController = TabController(
-          length: mealTimes.length,
-          vsync: this,
-          initialIndex: _findCurrentMealIndex(),
-        );
-
-        setState(() {
-          _isLoading = false;
-          _isClosed = false;
-        });
-      } else {
-        setState(() {
-          _isLoading = false;
-          _isClosed = true;
-          _tabController = TabController(
-            length: 0,
-            vsync: this,
-          );
-        });
-      }
-    } catch (e) {
-      debugPrint('Error processing menu data from service: $e');
-      setState(() {
-        _isLoading = false;
-        _isClosed = true;
-      });
+  void _setupTabController() {
+    _tabController?.dispose();
+    if (_dailyMenu != null && _dailyMenu!.mealtimes.isNotEmpty) {
+      _tabController = TabController(
+        length: _dailyMenu!.mealtimes.length,
+        vsync: this,
+        initialIndex: _findCurrentMealIndex(),
+      );
     }
   }
 
@@ -489,14 +173,12 @@ class _CarolinaMenuState extends State<CarolinaMenu>
     });
   }
 
-  void _toggleItemSelection(String itemName) {
+  void _toggleItemSelection(FoodItem item) {
     setState(() {
-      if (_selectedItems.contains(itemName)) {
-        _itemsCache.remove(itemName);
-        _selectedItems.remove(itemName);
+      if (_selectedItems.contains(item)) {
+        _selectedItems.remove(item);
       } else {
-        _itemsCache.add(itemName);
-        _selectedItems.add(itemName);
+        _selectedItems.add(item);
       }
     });
   }
@@ -505,95 +187,10 @@ class _CarolinaMenuState extends State<CarolinaMenu>
     setState(() {
       _isAddingItems = true;
     });
-    if (_itemsCache.isEmpty) return;
 
-    // Show loading indicator
-    if (!mounted) return;
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext context) {
-        return Center(
-          child: Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20.0),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const CircularProgressIndicator(),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Loading nutrition data for ${_itemsCache.length} items...',
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-
-    // Process items by fetching nutrition data on-demand
-    List<FoodEntry> processedEntries = [];
-    for (String itemName in _itemsCache) {
-      try {
-        final nutritionData = await _fetchNutritionForItem(itemName);
-        if (nutritionData != null) {
-          final entry = _createFoodEntryFromNutrition(itemName, nutritionData);
-          processedEntries.add(entry);
-        } else {
-          // Add item with empty nutrition data if not found
-          processedEntries.add(FoodEntry(
-            foodItem: itemName,
-            calories: 0,
-            protein: 0,
-            carbs: 0,
-            fat: 0,
-            saturatedFat: 0,
-            transFat: 0,
-            cholesterol: 0,
-            fiber: 0,
-            sugar: 0,
-            calcium: 0,
-            iron: 0,
-            potassium: 0,
-            vitaminD: 0,
-            sodium: 0,
-          ));
-        }
-      } catch (e) {
-        debugPrint('Error fetching nutrition for $itemName: $e');
-        // Add item with empty nutrition data on error
-        processedEntries.add(FoodEntry(
-          foodItem: itemName,
-          calories: 0,
-          protein: 0,
-          carbs: 0,
-          fat: 0,
-          saturatedFat: 0,
-          transFat: 0,
-          cholesterol: 0,
-          fiber: 0,
-          sugar: 0,
-          calcium: 0,
-          iron: 0,
-          potassium: 0,
-          vitaminD: 0,
-          sodium: 0,
-        ));
-      }
-    }
-
-    setState(() {
-      _isAddingItems = false;
-      foodEntries = processedEntries;
-    });
+    final entries = _selectedItems.map(_createFoodEntryFromFoodItem).toList();
 
     if (!mounted) return;
-
-    // Dismiss loading indicator
-    Navigator.of(context).pop();
 
     final lastMenuParams = {
       'urlIdentifier': widget.urlIdentifier,
@@ -601,219 +198,52 @@ class _CarolinaMenuState extends State<CarolinaMenu>
       'nutritionTargets': widget.nutritionTargets,
     };
 
-    if (!mounted) return;
-
-    // Navigate back to homepage
     context.pushReplacement('/homepage', extra: {
-      'foodEntries': foodEntries,
+      'foodEntries': entries,
       'showMenuReturn': true,
       'lastMenuParams': lastMenuParams,
     });
   }
 
-  // Fetch nutrition data for a specific item with local caching
-  Future<Map<String, String>?> _fetchNutritionForItem(String itemName) async {
-    try {
-      // First, try to get from local cache
-      final localData = await LocalNutritionCache.getNutrition(itemName);
-      if (localData != null) {
-        debugPrint('Local cache hit for $itemName');
-        return localData;
-      }
-
-      debugPrint('Local cache miss for $itemName, fetching from Firebase');
-
-      // Fetch directly from Firestore nutrition cache
-      final nutritionData =
-          await FirebaseNutritionService.getNutritionData(itemName);
-
-      if (nutritionData != null) {
-        debugPrint('Found nutrition data in Firebase for $itemName');
-
-        // Cache locally for faster future access
-        await LocalNutritionCache.setNutrition(
-            itemName, nutritionData.nutritionFacts);
-
-        return nutritionData.nutritionFacts;
-      }
-
-      debugPrint(
-          'No nutrition data found for $itemName, trying cloud function fallback');
-
-      // Fallback to cloud function if not in Firestore cache
-      final getNutritionFunction = _functions.httpsCallable('getNutrition');
-      final result = await getNutritionFunction.call({
-        'foodItem': itemName,
-      });
-
-      debugPrint('getNutrition function result for $itemName: ${result.data}');
-
-      if (result.data != null &&
-          result.data is Map &&
-          result.data['success'] == true) {
-        final cloudNutritionData = result.data['data'] as Map<String, dynamic>;
-
-        // Convert to the expected format
-        Map<String, String> processedData = {};
-        cloudNutritionData.forEach((key, value) {
-          processedData[key] = value.toString();
-        });
-
-        // Cache locally for faster future access
-        await LocalNutritionCache.setNutrition(itemName, processedData);
-
-        return processedData;
-      }
-
-      return null;
-    } catch (e) {
-      debugPrint('Error fetching nutrition for $itemName: $e');
-      return null;
-    }
-  }
-
-  // Create FoodEntry from nutrition data
-  FoodEntry _createFoodEntryFromNutrition(
-      String itemName, Map<String, String> nutritionData) {
+  FoodEntry _createFoodEntryFromFoodItem(FoodItem item) {
     return FoodEntry(
-      foodItem: itemName,
-      calories: double.tryParse(nutritionData['Calories'] ?? '0') ?? 0,
-      protein:
-          double.tryParse(nutritionData['Protein']?.split(' ').first ?? '0') ??
-              0,
-      carbs:
-          double.tryParse(nutritionData['Carbs']?.split(' ').first ?? '0') ?? 0,
-      fat: double.tryParse(nutritionData['Fat']?.split(' ').first ?? '0') ?? 0,
-      saturatedFat: double.tryParse(
-              nutritionData['Saturated Fat']?.split(' ').first ?? '0') ??
-          0,
-      transFat: double.tryParse(
-              nutritionData['Trans Fat']?.split(' ').first ?? '0') ??
-          0,
-      cholesterol: double.tryParse(
-              nutritionData['Cholesterol']?.split(' ').first ?? '0') ??
-          0,
-      fiber:
-          double.tryParse(nutritionData['Fiber']?.split(' ').first ?? '0') ?? 0,
-      sugar:
-          double.tryParse(nutritionData['Sugar']?.split(' ').first ?? '0') ?? 0,
-      calcium:
-          double.tryParse(nutritionData['Calcium']?.split(' ').first ?? '0') ??
-              0,
-      iron:
-          double.tryParse(nutritionData['Iron']?.split(' ').first ?? '0') ?? 0,
-      potassium: double.tryParse(
-              nutritionData['Potassium']?.split(' ').first ?? '0') ??
-          0,
-      vitaminD: double.tryParse(
-              nutritionData['Vitamin D']?.split(' ').first ?? '0') ??
-          0,
-      sodium:
-          double.tryParse(nutritionData['Sodium']?.split(' ').first ?? '0') ??
-              0,
+      foodItem: item.name,
+      calories: item.nutrition?.calories?.toDouble() ?? 0,
+      protein: item.nutrition?.protein ?? 0,
+      carbs: item.nutrition?.totalCarbohydrates ?? 0,
+      fat: item.nutrition?.totalFat ?? 0,
+      saturatedFat: item.nutrition?.saturatedFat ?? 0,
+      transFat: item.nutrition?.transFat ?? 0,
+      cholesterol: item.nutrition?.cholesterol ?? 0,
+      fiber: item.nutrition?.dietaryFiber ?? 0,
+      sugar: item.nutrition?.sugars ?? 0,
+      sodium: item.nutrition?.sodium ?? 0,
     );
   }
 
-  void _onItemSelected(String itemName) async {
-    if (!_isSelectedDateToday) {
-      showErrorMessage('future-nutrition-info', context);
-      return;
-    }
-
+  void _onItemSelected(FoodItem item) async {
     if (_isMultiSelectMode) {
-      _toggleItemSelection(itemName);
+      _toggleItemSelection(item);
       return;
     }
 
-    // Show loading indicator for single item
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext context) {
-        return Center(
-          child: Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20.0),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const CircularProgressIndicator(),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Loading nutrition data for $itemName...',
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
+    final result = await context.push('/carolina-nutrition-info', extra: {
+      'foodItem': item,
+      'nutritionTargets': widget.nutritionTargets,
+    });
 
-    // Fetch nutrition data for this item
-    try {
-      final nutritionData = await _fetchNutritionForItem(itemName);
-
-      if (!context.mounted) return;
-      Navigator.of(context).pop(); // Dismiss loading dialog
-
-      FoodEntry foodEntry;
-      if (nutritionData != null) {
-        foodEntry = _createFoodEntryFromNutrition(itemName, nutritionData);
-      } else {
-        // Create entry with empty nutrition data if not found
-        foodEntry = FoodEntry(
-          foodItem: itemName,
-          calories: 0,
-          protein: 0,
-          carbs: 0,
-          fat: 0,
-          saturatedFat: 0,
-          transFat: 0,
-          cholesterol: 0,
-          fiber: 0,
-          sugar: 0,
-          calcium: 0,
-          iron: 0,
-          potassium: 0,
-          vitaminD: 0,
-          sodium: 0,
-        );
-      }
-
+    if (result != null && result is List<FoodEntry>) {
       final lastMenuParams = {
         'urlIdentifier': widget.urlIdentifier,
         'locationName': widget.locationName,
         'nutritionTargets': widget.nutritionTargets,
       };
 
-      if (!context.mounted) return;
       context.pushReplacement('/homepage', extra: {
-        'foodEntries': [foodEntry],
+        'foodEntries': result,
         'showMenuReturn': true,
         'lastMenuParams': lastMenuParams,
       });
-    } catch (e) {
-      if (!context.mounted) return;
-      Navigator.of(context).pop(); // Dismiss loading dialog
-
-      // Show error dialog
-      showDialog(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Error'),
-          content: Text(
-              'Failed to load nutrition data for $itemName. Please try again.'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('OK'),
-            ),
-          ],
-        ),
-      );
     }
   }
 
@@ -859,13 +289,12 @@ class _CarolinaMenuState extends State<CarolinaMenu>
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
           actions: [
-            // Calendar Icon Button
             IconButton(
               icon: const Icon(Icons.calendar_today),
               onPressed: () => _selectDate(context),
               tooltip: 'Select date',
             ),
-            if (_isClosed == false && _isSelectedDateToday)
+            if (!_isClosed && _isSelectedDateToday)
               IconButton(
                 icon: Icon(_isMultiSelectMode ? Icons.check : Icons.checklist),
                 onPressed: _toggleMultiSelectMode,
@@ -877,18 +306,14 @@ class _CarolinaMenuState extends State<CarolinaMenu>
             preferredSize: const Size.fromHeight(72),
             child: Column(
               children: [
-                // Date display with navigation
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16.0),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      // Previous Day Button
                       IconButton(
-                        icon: const Icon(
-                          Icons.chevron_left,
-                          color: Colors.white,
-                        ),
+                        icon:
+                            const Icon(Icons.chevron_left, color: Colors.white),
                         onPressed: () {
                           setState(() {
                             selectedDate =
@@ -901,7 +326,6 @@ class _CarolinaMenuState extends State<CarolinaMenu>
                         },
                         tooltip: 'Previous day',
                       ),
-                      // Date Text
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -918,20 +342,14 @@ class _CarolinaMenuState extends State<CarolinaMenu>
                           if (!_isSelectedDateToday)
                             const Padding(
                               padding: EdgeInsets.only(left: 8.0),
-                              child: Icon(
-                                Icons.info_outline,
-                                color: Colors.white70,
-                                size: 16,
-                              ),
+                              child: Icon(Icons.info_outline,
+                                  color: Colors.white70, size: 16),
                             ),
                         ],
                       ),
-                      // Next Day Button
                       IconButton(
-                        icon: const Icon(
-                          Icons.chevron_right,
-                          color: Colors.white,
-                        ),
+                        icon: const Icon(Icons.chevron_right,
+                            color: Colors.white),
                         onPressed: () {
                           setState(() {
                             selectedDate =
@@ -948,13 +366,14 @@ class _CarolinaMenuState extends State<CarolinaMenu>
                   ),
                 ),
                 if (!_isClosed &&
-                    mealTimes.isNotEmpty &&
+                    _dailyMenu != null &&
+                    _dailyMenu!.mealtimes.isNotEmpty &&
                     _tabController != null)
                   TabBar(
                     controller: _tabController,
                     isScrollable: true,
-                    tabs: mealTimes
-                        .map((meal) => Tab(text: meal.originalText))
+                    tabs: _dailyMenu!.mealtimes
+                        .map((meal) => Tab(text: meal.name))
                         .toList(),
                     labelColor: Colors.white,
                     unselectedLabelColor: Colors.white70,
@@ -967,17 +386,16 @@ class _CarolinaMenuState extends State<CarolinaMenu>
             ? const Center(child: CircularProgressIndicator())
             : _isClosed
                 ? _buildClosedMessage()
-                : _tabController != null
+                : _tabController != null && _dailyMenu != null
                     ? TabBarView(
                         controller: _tabController,
-                        children: mealTimes
+                        children: _dailyMenu!.mealtimes
                             .map((meal) => MealView(
-                                  meal: meal.originalText,
-                                  mealItems: mealItems[meal.name] ?? {},
+                                  meal: meal,
                                   onItemSelected: _onItemSelected,
                                   isMultiSelectMode: _isMultiSelectMode &&
                                       _isSelectedDateToday,
-                                  selectedItems: _itemsCache,
+                                  selectedItems: _selectedItems,
                                 ))
                             .toList(),
                       )
@@ -986,12 +404,13 @@ class _CarolinaMenuState extends State<CarolinaMenu>
           children: [
             if (!_isClosed && _isSelectedDateToday)
               Positioned(
+                bottom: 16,
+                right: 16,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    // Multi-select FAB
-                    if (_isMultiSelectMode && _itemsCache.isNotEmpty)
+                    if (_isMultiSelectMode && _selectedItems.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 16),
                         child: FloatingActionButton.extended(
@@ -1003,18 +422,14 @@ class _CarolinaMenuState extends State<CarolinaMenu>
                               const Icon(Icons.add),
                               const SizedBox(width: 8),
                               Text(
-                                'Add ${_itemsCache.length} items',
+                                'Add ${_selectedItems.length} items',
                                 style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w500,
-                                ),
+                                    fontSize: 16, fontWeight: FontWeight.w500),
                               ),
                             ],
                           ),
                         ),
                       ),
-
-                    // Search FAB
                     if (!_isMultiSelectMode)
                       FloatingActionButton(
                         heroTag: 'search_historical',
@@ -1030,7 +445,6 @@ class _CarolinaMenuState extends State<CarolinaMenu>
                                   'locationName': widget.locationName,
                                   'nutritionTargets': widget.nutritionTargets,
                                 };
-
                                 context.pushReplacement('/homepage', extra: {
                                   'foodEntries': entries,
                                   'showMenuReturn': true,
@@ -1042,10 +456,7 @@ class _CarolinaMenuState extends State<CarolinaMenu>
                         },
                         backgroundColor: Theme.of(context).primaryColor,
                         elevation: 4,
-                        child: const Icon(
-                          Icons.help_outline,
-                          size: 28,
-                        ),
+                        child: const Icon(Icons.help_outline, size: 28),
                       ),
                   ],
                 ),
@@ -1058,16 +469,14 @@ class _CarolinaMenuState extends State<CarolinaMenu>
 }
 
 class MealView extends StatefulWidget {
-  final String meal;
-  final Map<String, List<String>> mealItems;
-  final Function(String) onItemSelected;
+  final Meal meal;
+  final Function(FoodItem) onItemSelected;
   final bool isMultiSelectMode;
-  final Set<String> selectedItems;
+  final Set<FoodItem> selectedItems;
 
   const MealView({
     super.key,
     required this.meal,
-    required this.mealItems,
     required this.onItemSelected,
     required this.isMultiSelectMode,
     required this.selectedItems,
@@ -1079,18 +488,14 @@ class MealView extends StatefulWidget {
 
 class _MealViewState extends State<MealView> {
   final TextEditingController _searchController = TextEditingController();
-  List<String> _suggestions = [];
-  final FocusNode _focusNode = FocusNode();
-  bool _showSuggestions = false;
   String _searchQuery = '';
 
   @override
   void initState() {
     super.initState();
-    _searchController.addListener(_onSearchChanged);
-    _focusNode.addListener(() {
+    _searchController.addListener(() {
       setState(() {
-        _showSuggestions = _focusNode.hasFocus && _suggestions.isNotEmpty;
+        _searchQuery = _searchController.text.toLowerCase();
       });
     });
   }
@@ -1098,124 +503,47 @@ class _MealViewState extends State<MealView> {
   @override
   void dispose() {
     _searchController.dispose();
-    _focusNode.dispose();
     super.dispose();
-  }
-
-  void _onSearchChanged() {
-    final query = _searchController.text.toLowerCase();
-    setState(() {
-      _searchQuery = query;
-      if (query.isEmpty) {
-        _suggestions = [];
-      } else {
-        _suggestions = _getAllItems()
-            .where((item) => item.toLowerCase().contains(query))
-            .toList();
-      }
-      _showSuggestions = _focusNode.hasFocus && _suggestions.isNotEmpty;
-    });
-  }
-
-  List<String> _getAllItems() {
-    final allItems = <String>[];
-    for (var stationItems in widget.mealItems.values) {
-      allItems.addAll(stationItems);
-    }
-    return allItems;
-  }
-
-  bool _itemMatchesSearch(String item) {
-    return _searchQuery.isEmpty ||
-        item.toLowerCase().contains(_searchQuery.toLowerCase());
   }
 
   @override
   Widget build(BuildContext context) {
-    return widget.mealItems.isEmpty
+    return widget.meal.stations.isEmpty
         ? const Center(child: Text('No items available for this meal'))
         : Column(
             children: [
               Padding(
                 padding: const EdgeInsets.all(8.0),
-                child: Stack(
-                  children: [
-                    TextField(
-                      controller: _searchController,
-                      focusNode: _focusNode,
-                      decoration: InputDecoration(
-                        hintText: 'Search items...',
-                        prefixIcon: const Icon(Icons.search),
-                        suffixIcon: _searchController.text.isNotEmpty
-                            ? IconButton(
-                                icon: const Icon(Icons.clear),
-                                onPressed: () {
-                                  _searchController.clear();
-                                  setState(() {
-                                    _suggestions = [];
-                                    _showSuggestions = false;
-                                  });
-                                },
-                              )
-                            : null,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        filled: true,
-                        fillColor: Theme.of(context).cardColor,
-                      ),
+                child: TextField(
+                  controller: _searchController,
+                  decoration: InputDecoration(
+                    hintText: 'Search items...',
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: _searchController.text.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear),
+                            onPressed: () => _searchController.clear(),
+                          )
+                        : null,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                    if (_showSuggestions)
-                      Positioned(
-                        top: 60,
-                        left: 0,
-                        right: 0,
-                        child: Card(
-                          elevation: 8,
-                          child: ListView.builder(
-                            shrinkWrap: true,
-                            physics: const ClampingScrollPhysics(),
-                            itemCount: _suggestions.length,
-                            itemBuilder: (context, index) {
-                              final suggestion = _suggestions[index];
-                              return ListTile(
-                                title: Text(suggestion),
-                                onTap: () {
-                                  _searchController.text = suggestion;
-                                  widget.onItemSelected(suggestion);
-                                  setState(() {
-                                    _showSuggestions = false;
-                                  });
-                                  _focusNode.unfocus();
-                                },
-                                trailing: widget.isMultiSelectMode
-                                    ? Checkbox(
-                                        value: widget.selectedItems
-                                            .contains(suggestion),
-                                        onChanged: (_) {
-                                          widget.onItemSelected(suggestion);
-                                        },
-                                      )
-                                    : const Icon(Icons.arrow_forward_ios,
-                                        size: 16),
-                              );
-                            },
-                          ),
-                        ),
-                      ),
-                  ],
+                    filled: true,
+                    fillColor: Theme.of(context).cardColor,
+                  ),
                 ),
               ),
               Expanded(
                 child: ListView.builder(
-                  itemCount: widget.mealItems.keys.length,
+                  itemCount: widget.meal.stations.length,
                   itemBuilder: (context, index) {
-                    String stationName = widget.mealItems.keys.elementAt(index);
-                    List<String> filteredItems = widget.mealItems[stationName]!
-                        .where(_itemMatchesSearch)
+                    final station = widget.meal.stations[index];
+                    final filteredItems = station.items
+                        .where((item) =>
+                            item.name.toLowerCase().contains(_searchQuery))
                         .toList();
 
-                    if (filteredItems.isEmpty && _searchQuery.isNotEmpty) {
+                    if (filteredItems.isEmpty) {
                       return const SizedBox.shrink();
                     }
 
@@ -1227,22 +555,24 @@ class _MealViewState extends State<MealView> {
                       ),
                       child: ExpansionTile(
                         shape: const Border(),
-                        title: Text(stationName,
+                        title: Text(station.name,
                             style:
                                 const TextStyle(fontWeight: FontWeight.bold)),
                         initiallyExpanded: _searchQuery.isNotEmpty,
-                        children: filteredItems.map((itemName) {
+                        children: filteredItems.map((item) {
                           return ListTile(
-                            title: Text(itemName),
+                            title: Text(item.name),
+                            subtitle: item.nutrition?.calories != null
+                                ? Text('${item.nutrition!.calories} kcal')
+                                : null,
                             trailing: widget.isMultiSelectMode
                                 ? Checkbox(
-                                    value:
-                                        widget.selectedItems.contains(itemName),
+                                    value: widget.selectedItems.contains(item),
                                     onChanged: (_) =>
-                                        widget.onItemSelected(itemName),
+                                        widget.onItemSelected(item),
                                   )
                                 : const Icon(Icons.arrow_forward_ios, size: 16),
-                            onTap: () => widget.onItemSelected(itemName),
+                            onTap: () => widget.onItemSelected(item),
                           );
                         }).toList(),
                       ),
