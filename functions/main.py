@@ -36,12 +36,13 @@ class UNCDiningScraper:
     BASE_URL = "https://dining.unc.edu/locations/{}/"
     NUTRITION_API_URL = "https://dining.unc.edu/wp-content/themes/nmc_dining/ajax-content/recipe.php"
 
-    def __init__(self, location_id: str, date: str):
+    def __init__(self, location_id: str, date: str, db, shared_cache: dict):
         self.location_id = location_id
         self.date = date
-        self.nutrition_cache: dict = {}
+        self.db = db                     
+        self.shared_cache = shared_cache
         self.session = requests.Session()
-        self.page_soup: Optional[BeautifulSoup] = None
+        self.page_soup = None
 
     def scrape(self) -> dict:
         logger.info(f"Starting scrape for {self.location_id} on {self.date}")
@@ -196,19 +197,39 @@ class UNCDiningScraper:
         return {"name": name, "recipe_id": recipe_id, "allergens": allergens, "properties": properties, "nutrition": None}
 
     def _fetch_nutrition(self, recipe_id: str, max_retries: int = 3) -> Optional[dict]:
-        if recipe_id in self.nutrition_cache: return self.nutrition_cache[recipe_id]
+        # LAYER 1: Check shared memory cache (fastest, saves DB reads)
+        if recipe_id in self.shared_cache:
+            return self.shared_cache[recipe_id]
 
+        # LAYER 2: Check Firestore persistent cache
+        cache_ref = self.db.collection("nutrition_cache").document(recipe_id)
+        cached_doc = cache_ref.get()
+        
+        if cached_doc.exists:
+            nutrition_data = cached_doc.to_dict()
+            self.shared_cache[recipe_id] = nutrition_data # Save to memory for next time
+            return nutrition_data
+
+        # LAYER 3: If not cached anywhere, fetch from UNC API
         url = f"{self.NUTRITION_API_URL}?recipe={recipe_id}&hide_allergens=0"
         for attempt in range(max_retries):
             try:
                 response = self.session.get(url, timeout=10)
                 response.raise_for_status()
+                
+                # Parse the HTML using your updated parsing function
                 nutrition = self._parse_nutrition_html(response.json().get("html", ""))
-                self.nutrition_cache[recipe_id] = nutrition
+                
+                # Save the new data to both caches
+                self.shared_cache[recipe_id] = nutrition
+                cache_ref.set(nutrition) # Save to Firestore!
+                
                 return nutrition
+                
             except (requests.exceptions.RequestException, json.JSONDecodeError):
                 if attempt < max_retries - 1: sleep(2 ** attempt)
                 continue
+                
         return None
 
     def _parse_nutrition_html(self, html: str) -> dict:
@@ -290,11 +311,12 @@ def scrape_unc_dining(req: https_fn.Request) -> https_fn.Response:
     results_summary = {"successful": [], "failed": [], "skipped_empty": []}
 
     # 3. Define the scraper task for a single location
+    global_memory_cache = {}
+
     def process_location(loc_id):
-        scraper = UNCDiningScraper(loc_id, target_date)
+        scraper = UNCDiningScraper(loc_id, target_date, db, global_memory_cache)
         data = scraper.scrape()
         
-        # Some dining halls are closed/empty on certain days
         if not data.get("mealtimes"):
             return loc_id, "skipped_empty", None
             

@@ -291,7 +291,7 @@ class _CarolinaMenuState extends State<CarolinaMenu>
               onPressed: () => _selectDate(context),
               tooltip: 'Select date',
             ),
-            if (!_isClosed && _isSelectedDateToday)
+            if (!_isClosed)
               IconButton(
                 icon: Icon(_isMultiSelectMode ? Icons.check : Icons.checklist),
                 onPressed: _toggleMultiSelectMode,
@@ -336,12 +336,6 @@ class _CarolinaMenuState extends State<CarolinaMenu>
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          if (!_isSelectedDateToday)
-                            const Padding(
-                              padding: EdgeInsets.only(left: 8.0),
-                              child: Icon(Icons.info_outline,
-                                  color: Colors.white70, size: 16),
-                            ),
                         ],
                       ),
                       IconButton(
@@ -390,8 +384,7 @@ class _CarolinaMenuState extends State<CarolinaMenu>
                             .map((meal) => MealView(
                                   meal: meal,
                                   onItemSelected: _onItemSelected,
-                                  isMultiSelectMode: _isMultiSelectMode &&
-                                      _isSelectedDateToday,
+                                  isMultiSelectMode: _isMultiSelectMode,
                                   selectedItems: _selectedItems,
                                 ))
                             .toList(),
@@ -399,7 +392,7 @@ class _CarolinaMenuState extends State<CarolinaMenu>
                     : const Center(child: Text('No menu data available')),
         floatingActionButton: Stack(
           children: [
-            if (!_isClosed && _isSelectedDateToday)
+            if (!_isClosed)
               Positioned(
                 bottom: 16,
                 right: 16,
