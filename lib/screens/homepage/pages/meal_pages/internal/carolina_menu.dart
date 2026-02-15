@@ -1,8 +1,5 @@
-import 'dart:async';
-
 import 'package:carolina_calories/models/food_entry.dart';
 import 'package:carolina_calories/services/firebase_menu_service.dart';
-import 'package:carolina_calories/utils/void_methods/error_message.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -489,6 +486,7 @@ class MealView extends StatefulWidget {
 class _MealViewState extends State<MealView> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
+  final Map<String, bool> _expandedStations = {};
 
   @override
   void initState() {
@@ -538,44 +536,83 @@ class _MealViewState extends State<MealView> {
                   itemCount: widget.meal.stations.length,
                   itemBuilder: (context, index) {
                     final station = widget.meal.stations[index];
+                    final isExpanded = _expandedStations[station.name] ?? false;
                     final filteredItems = station.items
                         .where((item) =>
                             item.name.toLowerCase().contains(_searchQuery))
                         .toList();
 
-                    if (filteredItems.isEmpty) {
+                    if (filteredItems.isEmpty && _searchQuery.isNotEmpty) {
                       return const SizedBox.shrink();
                     }
 
-                    return Card(
-                      margin: const EdgeInsets.all(8.0),
-                      elevation: 2,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10.0),
-                      ),
-                      child: ExpansionTile(
-                        shape: const Border(),
-                        title: Text(station.name,
-                            style:
-                                const TextStyle(fontWeight: FontWeight.bold)),
-                        initiallyExpanded: _searchQuery.isNotEmpty,
-                        children: filteredItems.map((item) {
-                          return ListTile(
-                            title: Text(item.name),
-                            subtitle: item.nutrition?.calories != null
-                                ? Text('${item.nutrition!.calories} kcal')
-                                : null,
-                            trailing: widget.isMultiSelectMode
-                                ? Checkbox(
-                                    value: widget.selectedItems.contains(item),
-                                    onChanged: (_) =>
-                                        widget.onItemSelected(item),
-                                  )
-                                : const Icon(Icons.arrow_forward_ios, size: 16),
-                            onTap: () => widget.onItemSelected(item),
-                          );
-                        }).toList(),
-                      ),
+                    return Column(
+                      children: [
+                        GestureDetector(
+                          onTap: () {
+                            setState(() {
+                              _expandedStations[station.name] = !isExpanded;
+                            });
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                                vertical: 16.0, horizontal: 8.0),
+                            child: Row(
+                              children: [
+                                const Expanded(child: Divider()),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8.0),
+                                  child: Text(
+                                    station.name,
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 16),
+                                  ),
+                                ),
+                                Icon(isExpanded
+                                    ? Icons.expand_less
+                                    : Icons.expand_more),
+                                const Expanded(child: Divider()),
+                              ],
+                            ),
+                          ),
+                        ),
+                        if (isExpanded || _searchQuery.isNotEmpty)
+                          ...filteredItems.map((item) {
+                            final nutrition = item.nutrition;
+                            String subtitle = 'No nutrition data';
+                            if (nutrition != null) {
+                              subtitle =
+                                  'Cals: ${nutrition.calories ?? 'N/A'}'
+                                  ' | P: ${nutrition.protein ?? 'N/A'}g'
+                                  ' | C: ${nutrition.totalCarbohydrates ?? 'N/A'}g'
+                                  ' | F: ${nutrition.totalFat ?? 'N/A'}g';
+                            }
+                            return Card(
+                              margin: const EdgeInsets.symmetric(
+                                  horizontal: 8.0, vertical: 4.0),
+                              elevation: 2,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10.0),
+                              ),
+                              child: ListTile(
+                                title: Text(item.name),
+                                subtitle: Text(subtitle),
+                                trailing: widget.isMultiSelectMode
+                                    ? Checkbox(
+                                        value: widget.selectedItems
+                                            .contains(item),
+                                        onChanged: (_) =>
+                                            widget.onItemSelected(item),
+                                      )
+                                    : const Icon(Icons.arrow_forward_ios,
+                                        size: 16),
+                                onTap: () => widget.onItemSelected(item),
+                              ),
+                            );
+                          }).toList(),
+                      ],
                     );
                   },
                 ),
@@ -584,3 +621,5 @@ class _MealViewState extends State<MealView> {
           );
   }
 }
+
+

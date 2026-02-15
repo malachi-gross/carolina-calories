@@ -220,10 +220,13 @@ class UNCDiningScraper:
             match = re.sub(r'amount per serving', '', serving_size_el.find_parent().get_text(strip=True), flags=re.IGNORECASE).strip()
             if match: nutrition["serving_size"] = serving_size_el.find_parent().get_text(strip=True)
 
-        calories_el = soup.find("td", string=re.compile(r'^\s*calories\s*$', re.IGNORECASE))
-        if calories_el and calories_el.find_next_sibling("td"):
-            cal_match = re.search(r'(\d+)', calories_el.find_next_sibling("td").get_text(strip=True))
-            if cal_match: nutrition["calories"] = int(cal_match.group(1))
+        cal_tag = soup.find(lambda tag: tag.name in ['th', 'td'] and 'calories' in tag.get_text(strip=True).lower())
+        if cal_tag:
+            # separator=" " ensures "Calories35" becomes "Calories 35" so regex can parse it
+            cal_text = cal_tag.get_text(separator=" ", strip=True)
+            cal_match = re.search(r'calories\s*(\d+)', cal_text, re.IGNORECASE)
+            if cal_match: 
+                nutrition["calories"] = int(cal_match.group(1))
 
         nutrients = [
             ("total_fat", r'total\s*fat', "g"), ("saturated_fat", r'saturated\s*fat', "g"),
