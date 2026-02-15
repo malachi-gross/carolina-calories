@@ -1,6 +1,6 @@
 import 'package:carolina_calories/models/food_entry.dart';
 import 'package:carolina_calories/screens/authentication/email_verification.dart';
-import 'package:carolina_calories/screens/homepage/homepage.dart';
+import 'package:carolina_calories/screens/main_shell.dart';
 import 'package:carolina_calories/screens/homepage/pages/account_page.dart';
 import 'package:carolina_calories/screens/homepage/pages/favorites_page.dart';
 import 'package:carolina_calories/screens/homepage/pages/food_log/food_log_page.dart';
@@ -64,7 +64,7 @@ GoRouter createRouter() {
       // Main App Routes
       GoRoute(
         path: '/homepage',
-        builder: (context, state) => Homepage(
+        builder: (context, state) => MainShell(
           navigationArgs: state.extra as Map<String, dynamic>?,
         ),
       ),

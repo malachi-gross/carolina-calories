@@ -21,7 +21,9 @@ class SelectArea extends StatelessWidget {
     String area,
     List<LocationData> locations,
   ) async {
-    if (area == 'Manual Entry') {
+    if (area == 'My Favorites') {
+      await context.push('/favorites-page', extra: nutritionTargets);
+    } else if (area == 'Manual Entry') {
       await context.push('/manual-entry', extra: nutritionTargets);
     } else {
       await context.push('/select-location', extra: {
@@ -75,6 +77,14 @@ class SelectArea extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 24),
+                  _buildAreaCard(
+                    context,
+                    'My Favorites',
+                    Icons.star,
+                    [],
+                    isHighlighted: true,
+                  ),
+                  const SizedBox(height: 16),
                   _buildAreaCard(
                     context,
                     'Lenoir Hall',
@@ -271,13 +281,15 @@ class SelectArea extends StatelessWidget {
     BuildContext context,
     String title,
     IconData icon,
-    List<LocationData> locations,
-  ) {
+    List<LocationData> locations, {
+    bool isHighlighted = false,
+  }) {
     return Card(
       elevation: 8,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
       ),
+      color: isHighlighted ? AppTheme.carolinaBlue : null,
       child: InkWell(
         onTap: () => _navigateToLocationSelection(context, title, locations),
         borderRadius: BorderRadius.circular(16),
@@ -288,13 +300,15 @@ class SelectArea extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF4B9CD3).withOpacity(0.1),
+                  color: isHighlighted
+                      ? Colors.white.withOpacity(0.2)
+                      : const Color(0xFF4B9CD3).withOpacity(0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
                   icon,
                   size: 32,
-                  color: AppTheme.carolinaBlue,
+                  color: isHighlighted ? Colors.white : AppTheme.carolinaBlue,
                 ),
               ),
               const SizedBox(width: 16),
@@ -304,9 +318,10 @@ class SelectArea extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
+                        color: isHighlighted ? Colors.white : null,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -315,7 +330,15 @@ class SelectArea extends StatelessWidget {
                         '${locations.length} locations',
                         style: TextStyle(
                           fontSize: 14,
-                          color: Colors.grey[600],
+                          color: isHighlighted ? Colors.white70 : Colors.grey[600],
+                        ),
+                      ),
+                    if (isHighlighted && locations.isEmpty)
+                      Text(
+                        'Quick access to saved items',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Colors.white.withOpacity(0.8),
                         ),
                       ),
                   ],
@@ -323,7 +346,7 @@ class SelectArea extends StatelessWidget {
               ),
               Icon(
                 Icons.arrow_forward_ios,
-                color: Colors.grey[400],
+                color: isHighlighted ? Colors.white70 : Colors.grey[400],
                 size: 20,
               ),
             ],
