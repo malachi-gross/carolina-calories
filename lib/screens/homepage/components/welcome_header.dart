@@ -5,7 +5,12 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:go_router/go_router.dart';
 
 class WelcomeHeader extends StatefulWidget {
-  const WelcomeHeader({super.key});
+  final bool showAccountIcon;
+
+  const WelcomeHeader({
+    super.key,
+    this.showAccountIcon = true,
+  });
 
   @override
   State<WelcomeHeader> createState() => _WelcomeHeaderState();
@@ -62,12 +67,13 @@ class _WelcomeHeaderState extends State<WelcomeHeader> {
               ),
             ],
           ),
-          IconButton(
-            icon: const Icon(Icons.account_circle),
-            onPressed: () => context.push('/account-page'),
-            iconSize: 48,
-            color: AppTheme.carolinaBlue,
-          ),
+          if (widget.showAccountIcon)
+            IconButton(
+              icon: const Icon(Icons.account_circle),
+              onPressed: () => context.push('/account-page'),
+              iconSize: 48,
+              color: AppTheme.carolinaBlue,
+            ),
         ],
       ),
     );

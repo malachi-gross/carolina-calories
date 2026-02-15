@@ -1,0 +1,238 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
+import 'package:intl/intl.dart';
+import 'package:carolina_calories/models/food_entry.dart';
+
+/// Service that manages meal planning.
+/// Extracts meal plan logic from meal_planner.dart.
+class MealPlanService extends ChangeNotifier {
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirebaseAuth _auth = FirebaseAuth.instance;
+
+  // Weekly plan: date -> mealTime -> entries
+  Map<String, Map<String, List<FoodEntry>>> _weeklyPlan = {};
+
+  DateTime _selectedWeekStart = DateTime.now();
+  bool _isLoading = false;
+
+  // Meal configurations for different days
+  static const List<String> weekdayMeals = [
+    'Breakfast',
+    'Lunch',
+    'Lite Lunch',
+    'Dinner',
+    'Lite Dinner',
+    'Late Night'
+  ];
+
+  static const List<String> fridayMeals = [
+    'Breakfast',
+    'Lunch',
+    'Lite Lunch',
+    'Dinner',
+  ];
+
+  static const List<String> saturdayMeals = [
+    'Continental',
+    'Brunch',
+    'Lite Lunch',
+    'Dinner',
+  ];
+
+  static const List<String> sundayMeals = [
+    'Continental',
+    'Brunch',
+    'Lite Lunch',
+    'Dinner',
+    'Lite Dinner',
+    'Late Night'
+  ];
+
+  // Getters
+  Map<String, Map<String, List<FoodEntry>>> get weeklyPlan => _weeklyPlan;
+  DateTime get selectedWeekStart => _selectedWeekStart;
+  bool get isLoading => _isLoading;
+
+  String? get currentUserId => _auth.currentUser?.uid;
+
+  /// Get meals list for a specific day
+  static List<String> getMealsForDay(DateTime date) {
+    final dayOfWeek = date.weekday; // Monday = 1, Sunday = 7
+    if (dayOfWeek >= 1 && dayOfWeek <= 4) {
+      // Monday-Thursday
+      return weekdayMeals;
+    } else if (dayOfWeek == 5) {
+      // Friday
+      return fridayMeals;
+    } else if (dayOfWeek == 6) {
+      // Saturday
+      return saturdayMeals;
+    } else {
+      // Sunday
+      return sundayMeals;
+    }
+  }
+
+  /// Get week start (Monday) for a given date
+  static DateTime getWeekStart(DateTime date) {
+    return date.subtract(Duration(days: date.weekday - 1));
+  }
+
+  /// Load weekly plan for a specific week
+  Future<void> loadWeeklyPlan(DateTime weekStart) async {
+    if (_auth.currentUser == null) return;
+
+    _isLoading = true;
+    _selectedWeekStart = weekStart;
+    notifyListeners();
+
+    try {
+      final weeklyPlanDoc = await _firestore
+          .collection('users')
+          .doc(_auth.currentUser!.uid)
+          .collection('meal_plans')
+          .doc(weekStart.toIso8601String().split('T')[0])
+          .get();
+
+      if (weeklyPlanDoc.exists) {
+        final data = weeklyPlanDoc.data()!;
+        _weeklyPlan = {};
+
+        for (var day in data.keys) {
+          _weeklyPlan[day] = {};
+          for (var mealTime in (data[day]).keys) {
+            _weeklyPlan[day]![mealTime] = (data[day][mealTime] as List)
+                .map((item) => FoodEntry.fromJson(item))
+                .toList();
+          }
+        }
+      } else {
+        _initializeEmptyWeek();
+      }
+    } catch (e) {
+      debugPrint('Error loading weekly plan: $e');
+      _initializeEmptyWeek();
+    }
+
+    _isLoading = false;
+    notifyListeners();
+  }
+
+  /// Initialize an empty week plan
+  void _initializeEmptyWeek() {
+    _weeklyPlan = {};
+    for (int i = 0; i < 7; i++) {
+      final date = _selectedWeekStart.add(Duration(days: i));
+      final dateStr = DateFormat('yyyy-MM-dd').format(date);
+      _weeklyPlan[dateStr] = {};
+
+      final mealsForDay = getMealsForDay(date);
+      for (var mealTime in mealsForDay) {
+        _weeklyPlan[dateStr]![mealTime] = [];
+      }
+    }
+  }
+
+  /// Save weekly plan to Firestore
+  Future<void> saveWeeklyPlan() async {
+    if (_auth.currentUser == null) return;
+
+    try {
+      final Map<String, dynamic> weekData = {};
+      _weeklyPlan.forEach((date, meals) {
+        final Map<String, dynamic> dailyMeals = {};
+
+        meals.forEach((mealTime, entries) {
+          final List<dynamic> mealEntries =
+              entries.map((entry) => entry.toJson()).toList();
+          dailyMeals[mealTime] = mealEntries;
+        });
+
+        weekData[date] = dailyMeals;
+      });
+
+      await _firestore
+          .collection('users')
+          .doc(_auth.currentUser!.uid)
+          .collection('meal_plans')
+          .doc(_selectedWeekStart.toIso8601String().split('T')[0])
+          .set(weekData);
+    } catch (e) {
+      debugPrint('Error saving weekly plan: $e');
+      rethrow;
+    }
+  }
+
+  /// Add meal to plan
+  Future<void> addMeal(String date, String mealTime, FoodEntry entry) async {
+    _weeklyPlan.putIfAbsent(date, () => {});
+    _weeklyPlan[date]!.putIfAbsent(mealTime, () => []);
+    _weeklyPlan[date]![mealTime]!.add(entry);
+    notifyListeners();
+
+    await saveWeeklyPlan();
+  }
+
+  /// Remove meal from plan (remove one instance)
+  Future<void> removeMeal(String date, String mealTime, FoodEntry entry) async {
+    final entries = _weeklyPlan[date]?[mealTime];
+    if (entries == null) return;
+
+    for (int i = entries.length - 1; i >= 0; i--) {
+      if (entries[i].foodItem == entry.foodItem) {
+        entries.removeAt(i);
+        break;
+      }
+    }
+    notifyListeners();
+
+    await saveWeeklyPlan();
+  }
+
+  /// Remove all instances of a meal from plan
+  Future<void> removeAllMeals(
+      String date, String mealTime, String foodItem) async {
+    _weeklyPlan[date]?[mealTime]?.removeWhere((m) => m.foodItem == foodItem);
+    notifyListeners();
+
+    await saveWeeklyPlan();
+  }
+
+  /// Get count of a specific meal in a mealtime
+  int getMealCount(String date, String mealTime, String foodItem) {
+    return _weeklyPlan[date]?[mealTime]
+            ?.where((m) => m.foodItem == foodItem)
+            .length ??
+        0;
+  }
+
+  /// Calculate daily totals for a date
+  Map<String, double> calculateDailyTotals(String date) {
+    double totalCalories = 0;
+    double totalProtein = 0;
+    double totalCarbs = 0;
+    double totalFat = 0;
+
+    _weeklyPlan[date]?.forEach((mealTime, meals) {
+      for (var meal in meals) {
+        totalCalories += meal.calories;
+        totalProtein += meal.protein;
+        totalCarbs += meal.carbs;
+        totalFat += meal.fat;
+      }
+    });
+
+    return {
+      'calories': totalCalories,
+      'protein': totalProtein,
+      'carbs': totalCarbs,
+      'fat': totalFat,
+    };
+  }
+
+  /// Get meals for a specific date and mealtime
+  List<FoodEntry> getMeals(String date, String mealTime) {
+    return _weeklyPlan[date]?[mealTime] ?? [];
+  }
+}

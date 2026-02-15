@@ -1,0 +1,220 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
+import 'package:intl/intl.dart';
+
+class NutritionInfo {
+  final int? calories;
+  final String? servingSize;
+  final double? totalFat;
+  final double? saturatedFat;
+  final double? transFat;
+  final double? cholesterol;
+  final double? sodium;
+  final double? totalCarbohydrates;
+  final double? dietaryFiber;
+  final double? sugars;
+  final double? protein;
+
+  NutritionInfo({
+    this.calories,
+    this.servingSize,
+    this.totalFat,
+    this.saturatedFat,
+    this.transFat,
+    this.cholesterol,
+    this.sodium,
+    this.totalCarbohydrates,
+    this.dietaryFiber,
+    this.sugars,
+    this.protein,
+  });
+
+  factory NutritionInfo.fromMap(Map<String, dynamic> data) {
+    return NutritionInfo(
+      calories: data['calories'],
+      servingSize: data['serving_size'],
+      totalFat: (data['total_fat']?['amount'] as num?)?.toDouble(),
+      saturatedFat: (data['saturated_fat']?['amount'] as num?)?.toDouble(),
+      transFat: (data['trans_fat']?['amount'] as num?)?.toDouble(),
+      cholesterol: (data['cholesterol']?['amount'] as num?)?.toDouble(),
+      sodium: (data['sodium']?['amount'] as num?)?.toDouble(),
+      totalCarbohydrates: (data['total_carbohydrates']?['amount'] as num?)?.toDouble(),
+      dietaryFiber: (data['dietary_fiber']?['amount'] as num?)?.toDouble(),
+      sugars: (data['sugars']?['amount'] as num?)?.toDouble(),
+      protein: (data['protein']?['amount'] as num?)?.toDouble(),
+    );
+  }
+}
+
+class FoodItem {
+  final String name;
+  final String recipeId;
+  final List<String> allergens;
+  final List<String> properties;
+  final NutritionInfo? nutrition;
+
+  FoodItem({
+    required this.name,
+    required this.recipeId,
+    required this.allergens,
+    required this.properties,
+    this.nutrition,
+  });
+
+  factory FoodItem.fromMap(Map<String, dynamic> data) {
+    return FoodItem(
+      name: data['name'],
+      recipeId: data['recipe_id'],
+      allergens: List<String>.from(data['allergens'] ?? []),
+      properties: List<String>.from(data['properties'] ?? []),
+      nutrition: data['nutrition'] != null
+          ? NutritionInfo.fromMap(data['nutrition'])
+          : null,
+    );
+  }
+}
+
+class Station {
+  final String name;
+  final List<FoodItem> items;
+
+  Station({required this.name, required this.items});
+
+  factory Station.fromMap(Map<String, dynamic> data) {
+    var itemsList = <FoodItem>[];
+    if (data['items'] is List) {
+      itemsList = (data['items'] as List)
+          .map((itemData) => FoodItem.fromMap(itemData))
+          .toList();
+    }
+    return Station(
+      name: data['name'],
+      items: itemsList,
+    );
+  }
+}
+
+class Meal {
+  final String name;
+  final String? startTime;
+  final String? endTime;
+  final List<Station> stations;
+
+  Meal({
+    required this.name,
+    this.startTime,
+    this.endTime,
+    required this.stations,
+  });
+
+  factory Meal.fromMap(Map<String, dynamic> data) {
+    var stationsList = <Station>[];
+    if (data['stations'] is List) {
+      stationsList = (data['stations'] as List)
+          .map((stationData) => Station.fromMap(stationData))
+          .toList();
+    }
+    return Meal(
+      name: data['name'],
+      startTime: data['start_time'],
+      endTime: data['end_time'],
+      stations: stationsList,
+    );
+  }
+}
+
+class DailyMenu {
+  final String locationId;
+  final String locationName;
+  final String date;
+  final DateTime scrapedAt;
+  final List<Meal> mealtimes;
+
+  DailyMenu({
+    required this.locationId,
+    required this.locationName,
+    required this.date,
+    required this.scrapedAt,
+    required this.mealtimes,
+  });
+
+  factory DailyMenu.fromMap(Map<String, dynamic> data) {
+    var mealtimesList = <Meal>[];
+    if (data['mealtimes'] is List) {
+      mealtimesList = (data['mealtimes'] as List)
+          .map((mealData) => Meal.fromMap(mealData))
+          .toList();
+    }
+    return DailyMenu(
+      locationId: data['location_id'],
+      locationName: data['location_name'],
+      date: data['date'],
+      scrapedAt: DateTime.parse(data['scraped_at']),
+      mealtimes: mealtimesList,
+    );
+  }
+}
+
+class FirebaseMenuService {
+  static final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+
+  /// Get menu data directly from Firestore for a specific location and date
+  /// Data is stored at: locations/{locationId}/daily_menus/{date}
+  static Future<DailyMenu?> getMenuData(String location, String date) async {
+    try {
+      debugPrint('Fetching menu data for location: $location, date: $date');
+
+      // Get the document directly using the correct path structure
+      final docSnapshot = await _firestore
+          .collection('locations')
+          .doc(location)
+          .collection('daily_menus')
+          .doc(date)
+          .get();
+
+      if (docSnapshot.exists) {
+        final docData = docSnapshot.data();
+        if (docData != null) {
+          debugPrint('Found menu data at locations/$location/daily_menus/$date');
+          return DailyMenu.fromMap(docData);
+        }
+      }
+
+      debugPrint('No menu data found for $location on $date');
+      return null;
+    } catch (e) {
+      debugPrint('Error fetching menu data: $e');
+      return null;
+    }
+  }
+
+  /// Get menu data for today
+  static Future<DailyMenu?> getTodayMenu(String location) async {
+    final dateStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
+    return getMenuData(location, dateStr);
+  }
+
+  /// Get menu data for a specific date
+  static Future<DailyMenu?> getMenuForDate(
+      String location, DateTime date) async {
+    final dateStr = DateFormat('yyyy-MM-dd').format(date);
+    return getMenuData(location, dateStr);
+  }
+
+  /// Check if menu data exists for a location and date
+  static Future<bool> hasMenuData(String location, String date) async {
+    try {
+      final docSnapshot = await _firestore
+          .collection('locations')
+          .doc(location)
+          .collection('daily_menus')
+          .doc(date)
+          .get();
+
+      return docSnapshot.exists;
+    } catch (e) {
+      debugPrint('Error checking menu data existence: $e');
+      return false;
+    }
+  }
+}

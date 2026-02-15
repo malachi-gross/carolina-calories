@@ -345,6 +345,38 @@ class _LoginState extends State<Login> {
 
                   const SizedBox(height: 24),
 
+                  // Anonymous login / Continue as Guest
+                  GestureDetector(
+                    onTap: () {
+                      AuthService().anonymousAuthentication(context);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        border: Border.all(color: const Color(0xFF4B9CD3)),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.person_outline, color: Color(0xFF4B9CD3)),
+                          SizedBox(width: 8),
+                          Text(
+                            'Continue as Guest',
+                            style: TextStyle(
+                              color: Color(0xFF4B9CD3),
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 24),
+
                   Row(
                     children: [
                       Expanded(

@@ -1,6 +1,6 @@
 import 'package:carolina_calories/models/food_entry.dart';
 import 'package:carolina_calories/screens/authentication/email_verification.dart';
-import 'package:carolina_calories/screens/homepage/homepage.dart';
+import 'package:carolina_calories/screens/main_shell.dart';
 import 'package:carolina_calories/screens/homepage/pages/account_page.dart';
 import 'package:carolina_calories/screens/homepage/pages/favorites_page.dart';
 import 'package:carolina_calories/screens/homepage/pages/food_log/food_log_page.dart';
@@ -16,6 +16,7 @@ import 'package:carolina_calories/screens/authentication/forgot_password.dart';
 import 'package:carolina_calories/screens/authentication/login.dart';
 import 'package:carolina_calories/screens/authentication/register.dart';
 import 'package:carolina_calories/screens/splash_screen.dart';
+import 'package:carolina_calories/services/firebase_menu_service.dart';
 import 'package:go_router/go_router.dart';
 
 import '../screens/authentication/reset_confirmation.dart';
@@ -63,7 +64,7 @@ GoRouter createRouter() {
       // Main App Routes
       GoRoute(
         path: '/homepage',
-        builder: (context, state) => Homepage(
+        builder: (context, state) => MainShell(
           navigationArgs: state.extra as Map<String, dynamic>?,
         ),
       ),
@@ -151,14 +152,12 @@ GoRouter createRouter() {
           final Map<String, dynamic> params =
               state.extra as Map<String, dynamic>;
           return CarolinaNutritionInfo(
-            selectedItem: params['selectedItem'] as String,
-            urlIdentifier: params['urlIdentifier'] as String,
+            foodItem: params['foodItem'] as FoodItem,
             nutritionTargets:
                 params['nutritionTargets'] as Map<String, dynamic>?,
           );
         },
       ),
-
       GoRoute(
         path: '/external-nutrition-info',
         builder: (context, state) {

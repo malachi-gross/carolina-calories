@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:carolina_calories/models/food_entry.dart';
+import 'package:carolina_calories/services/firebase_menu_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
-import 'package:http/http.dart' as http;
-import 'package:html/parser.dart' as html;
 
 import '../../../../config/app_theme.dart';
 import 'meal_selector.dart';
@@ -81,9 +80,10 @@ class _MealPlannerState extends State<MealPlanner> {
     }
   }
 
-  final Map<String, Map<String, Map<String, List<String>>>> _diningHallMenus = {
-    'Chase': {},
-    'Top of Lenoir': {},
+  // Maps location display name to DailyMenu from Firebase
+  final Map<String, DailyMenu?> _diningHallMenus = {
+    'Chase': null,
+    'Top of Lenoir': null,
   };
 
   @override
@@ -109,51 +109,22 @@ class _MealPlannerState extends State<MealPlanner> {
     ]);
   }
 
-  Future<void> _loadDiningHallMenu(String diningHall) async {
+  Future<void> _loadDiningHallMenu(String locationId) async {
     final dateStr = DateFormat('yyyy-MM-dd').format(_selectedDate);
-    final menuUrl =
-        'https://dining.unc.edu/locations/$diningHall/?date=$dateStr';
-    final displayName = diningHall == 'chase' ? 'Chase' : 'Top of Lenoir';
+    final displayName = locationId == 'chase' ? 'Chase' : 'Top of Lenoir';
 
     try {
-      final response = await http.get(Uri.parse(menuUrl));
-      if (response.statusCode == 200) {
-        var document = html.parse(response.body);
-        var mealSections = document.querySelectorAll('div.c-tab');
-
+      final dailyMenu = await FirebaseMenuService.getMenuData(locationId, dateStr);
+      if (dailyMenu != null && mounted) {
         setState(() {
-          _diningHallMenus[displayName] = {};
-          for (var mealTime in {
-            ..._weekdayMeals,
-            ..._fridayMeals,
-            ..._saturdayMeals,
-            ..._sundayMeals
-          }) {
-            _diningHallMenus[displayName]![mealTime] = {};
-          }
-
-          for (var i = 0; i < mealSections.length; i++) {
-            var mealSection = mealSections[i];
-            var stations = mealSection.querySelectorAll('div.menu-station');
-
-            for (var station in stations) {
-              var stationName = station
-                      .querySelector('button.toggle-menu-station-data')
-                      ?.text
-                      .trim() ??
-                  '';
-              var mealItemsList = station.querySelectorAll('li.menu-item-li a');
-              List<String> items =
-                  mealItemsList.map((item) => item.text.trim()).toList();
-
-              final currentDayMeals = _getMealsForDay(_selectedDate);
-              if (items.isNotEmpty && i < currentDayMeals.length) {
-                _diningHallMenus[displayName]![currentDayMeals[i]]![
-                    stationName] = items;
-              }
-            }
-          }
+          _diningHallMenus[displayName] = dailyMenu;
         });
+      } else if (mounted) {
+        // No menu data available for this date
+        setState(() {
+          _diningHallMenus[displayName] = null;
+        });
+        debugPrint('No menu data found for $displayName on $dateStr');
       }
     } catch (e) {
       debugPrint('Error loading $displayName menu: $e');
@@ -242,7 +213,7 @@ class _MealPlannerState extends State<MealPlanner> {
   Widget build(BuildContext context) {
     return Theme(
       data: Theme.of(context).copyWith(
-        cardTheme: CardTheme(
+        cardTheme: CardThemeData(
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),

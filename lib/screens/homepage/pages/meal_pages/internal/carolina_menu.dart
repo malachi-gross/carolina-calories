@@ -1,28 +1,146 @@
-import 'dart:async';
-import 'dart:convert';
-
+import 'package:carolina_calories/config/app_theme.dart';
 import 'package:carolina_calories/models/food_entry.dart';
-import 'package:carolina_calories/utils/void_methods/error_message.dart';
+import 'package:carolina_calories/services/firebase_menu_service.dart';
+import 'package:carolina_calories/services/station_favorites_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
-import 'package:http/http.dart' as http;
-import 'package:html/parser.dart' as html;
 import 'package:intl/intl.dart';
-import 'package:webview_flutter/webview_flutter.dart';
 
 import 'menu_search.dart';
+
+// Color palette for nutrition stats
+class MenuColors {
+  static const calorieColor = Color(0xFFFF6B6B);
+  static const proteinColor = Color(0xFF51CF66);
+  static const carbColor = Color(0xFFFFD43B);
+  static const fatColor = Color(0xFF74C0FC);
+}
+
+// Dietary icon mapping
+const dietaryIconMap = {
+  'Vegetarian': 'vegetarian.svg',
+  'Vegan': 'vegan.svg',
+  'Gluten-Free': 'gluten-free.svg',
+  'Halal': 'halal.svg',
+  'Smart Choice': 'smart-choice.svg',
+  'Cool Food': 'cool-food.svg',
+  'Local': 'local.svg',
+  'Organic': 'organic.svg',
+  'Sustainable Seafood': 'sustainable-seafood.svg',
+};
+
+// Common allergens for filtering
+const commonAllergens = [
+  'Milk',
+  'Eggs',
+  'Fish',
+  'Shellfish',
+  'Tree Nuts',
+  'Peanuts',
+  'Wheat',
+  'Soy',
+  'Sesame',
+];
+
+// Filter state for menu filtering
+class FilterState {
+  final RangeValues? calorieRange;
+  final RangeValues? proteinRange;
+  final Set<String> includeDietaryPreferences;
+  final Set<String> excludeAllergens;
+
+  const FilterState({
+    this.calorieRange,
+    this.proteinRange,
+    this.includeDietaryPreferences = const {},
+    this.excludeAllergens = const {},
+  });
+
+  bool get hasActiveFilters =>
+      calorieRange != null ||
+      proteinRange != null ||
+      includeDietaryPreferences.isNotEmpty ||
+      excludeAllergens.isNotEmpty;
+
+  int get activeFilterCount {
+    int count = 0;
+    if (calorieRange != null) count++;
+    if (proteinRange != null) count++;
+    if (includeDietaryPreferences.isNotEmpty) count++;
+    if (excludeAllergens.isNotEmpty) count++;
+    return count;
+  }
+
+  bool itemPassesFilters(FoodItem item) {
+    // Check calorie range
+    if (calorieRange != null) {
+      final calories = item.nutrition?.calories ?? 0;
+      if (calories < calorieRange!.start || calories > calorieRange!.end) {
+        return false;
+      }
+    }
+
+    // Check protein range
+    if (proteinRange != null) {
+      final protein = item.nutrition?.protein ?? 0;
+      if (protein < proteinRange!.start || protein > proteinRange!.end) {
+        return false;
+      }
+    }
+
+    // Check dietary preferences (item must have ALL selected preferences)
+    if (includeDietaryPreferences.isNotEmpty) {
+      final itemProps = item.properties.map((p) => p.toLowerCase()).toSet();
+      for (final pref in includeDietaryPreferences) {
+        if (!itemProps.contains(pref.toLowerCase())) {
+          return false;
+        }
+      }
+    }
+
+    // Check allergens (item must NOT have ANY excluded allergens)
+    if (excludeAllergens.isNotEmpty) {
+      final itemAllergens = item.allergens.map((a) => a.toLowerCase()).toSet();
+      for (final allergen in excludeAllergens) {
+        if (itemAllergens.contains(allergen.toLowerCase())) {
+          return false;
+        }
+      }
+    }
+
+    return true;
+  }
+
+  FilterState copyWith({
+    RangeValues? calorieRange,
+    RangeValues? proteinRange,
+    Set<String>? includeDietaryPreferences,
+    Set<String>? excludeAllergens,
+    bool clearCalorieRange = false,
+    bool clearProteinRange = false,
+  }) {
+    return FilterState(
+      calorieRange:
+          clearCalorieRange ? null : (calorieRange ?? this.calorieRange),
+      proteinRange:
+          clearProteinRange ? null : (proteinRange ?? this.proteinRange),
+      includeDietaryPreferences:
+          includeDietaryPreferences ?? this.includeDietaryPreferences,
+      excludeAllergens: excludeAllergens ?? this.excludeAllergens,
+    );
+  }
+}
 
 class MealTime {
   final String name;
   final TimeOfDay startTime;
   final TimeOfDay endTime;
-  final String originalText;
 
   MealTime({
     required this.name,
     required this.startTime,
     required this.endTime,
-    required this.originalText,
   });
 
   bool isCurrentlyActive() {
@@ -61,19 +179,14 @@ class CarolinaMenu extends StatefulWidget {
 
 class _CarolinaMenuState extends State<CarolinaMenu>
     with TickerProviderStateMixin {
-  String menuUrl = '';
   late DateTime selectedDate;
-  List<MealTime> mealTimes = [];
-  Map<String, Map<String, List<String>>> mealItems = {};
+  DailyMenu? _dailyMenu;
   TabController? _tabController;
   bool _isMultiSelectMode = false;
+  FilterState _filterState = const FilterState();
+  late StationFavoritesService _stationFavoritesService;
 
-  late WebViewController _controller;
-  final Set<String> _selectedItems = {};
-  final Set<String> _itemsCache = {};
-  Map<String, String> nutritionInfo = {};
-  List<FoodEntry> foodEntries = [];
-  bool _isAddingItems = false;
+  final Set<FoodItem> _selectedItems = {};
   bool _isClosed = false;
   bool _isLoading = true;
 
@@ -88,20 +201,22 @@ class _CarolinaMenuState extends State<CarolinaMenu>
   void initState() {
     super.initState();
     selectedDate = DateTime.now();
-    _updateMenuUrl();
+    _stationFavoritesService = StationFavoritesService();
+    _stationFavoritesService.loadFavorites(widget.urlIdentifier);
+    _stationFavoritesService.addListener(_onStationFavoritesChanged);
     fetchMenu();
+  }
+
+  void _onStationFavoritesChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
-    _tabController?.dispose(); // Safely dispose if exists
+    _stationFavoritesService.removeListener(_onStationFavoritesChanged);
+    _stationFavoritesService.dispose();
+    _tabController?.dispose();
     super.dispose();
-  }
-
-  void _updateMenuUrl() {
-    final dateStr = DateFormat('yyyy-MM-dd').format(selectedDate);
-    menuUrl =
-        'https://dining.unc.edu/locations/${widget.urlIdentifier}/?date=$dateStr';
   }
 
   Future<void> _selectDate(BuildContext context) async {
@@ -119,173 +234,66 @@ class _CarolinaMenuState extends State<CarolinaMenu>
         _selectedItems.clear();
         _isMultiSelectMode = false;
       });
-      _updateMenuUrl();
       await fetchMenu();
     }
   }
 
-  TimeOfDay? _parseTimeString(String timeStr) {
-    timeStr = timeStr.toLowerCase().trim();
-    final isPM = timeStr.contains('pm');
-    timeStr = timeStr.replaceAll('am', '').replaceAll('pm', '').trim();
-
-    try {
-      if (timeStr.contains(':')) {
-        final parts = timeStr.split(':');
-        var hour = int.parse(parts[0]);
-        final minute = int.parse(parts[1]);
-
-        if (isPM && hour != 12) {
-          hour += 12;
-        } else if (!isPM && hour == 12) {
-          hour = 0;
-        }
-
-        return TimeOfDay(hour: hour, minute: minute);
-      } else {
-        var hour = int.parse(timeStr);
-        if (isPM && hour != 12) {
-          hour += 12;
-        } else if (!isPM && hour == 12) {
-          hour = 0;
-        }
-        return TimeOfDay(hour: hour, minute: 0);
-      }
-    } catch (e) {
-      return null;
-    }
-  }
-
-  MealTime? _parseMealTimeString(String text) {
-    final timeRegex = RegExp(r'(.*?)\s*\((.*?)-(.*?)\)');
-    final match = timeRegex.firstMatch(text);
-
-    if (match != null) {
-      final mealName = match.group(1)?.trim();
-      final startTimeStr = match.group(2)?.trim();
-      final endTimeStr = match.group(3)?.trim();
-
-      if (mealName != null && startTimeStr != null && endTimeStr != null) {
-        final startTime = _parseTimeString(startTimeStr);
-        final endTime = _parseTimeString(endTimeStr);
-
-        if (startTime != null && endTime != null) {
-          return MealTime(
-            name: mealName,
-            startTime: startTime,
-            endTime: endTime,
-            originalText: text,
-          );
-        }
-      }
-    }
-    return null;
+  TimeOfDay _parseTimeString(String? timeStr) {
+    if (timeStr == null) return const TimeOfDay(hour: 0, minute: 0);
+    final parts = timeStr.split(':');
+    return TimeOfDay(hour: int.parse(parts[0]), minute: int.parse(parts[1]));
   }
 
   int _findCurrentMealIndex() {
-    for (int i = 0; i < mealTimes.length; i++) {
-      if (mealTimes[i].isCurrentlyActive()) {
+    if (_dailyMenu == null) return 0;
+
+    for (int i = 0; i < _dailyMenu!.mealtimes.length; i++) {
+      final meal = _dailyMenu!.mealtimes[i];
+      final startTime = _parseTimeString(meal.startTime);
+      final endTime = _parseTimeString(meal.endTime);
+      final mealTime =
+          MealTime(name: meal.name, startTime: startTime, endTime: endTime);
+      if (mealTime.isCurrentlyActive()) {
         return i;
       }
     }
-
-    final now = TimeOfDay.now();
-    final currentMinutes = now.hour * 60 + now.minute;
-
-    int nextMealIndex = 0;
-    int minDifference = 24 * 60;
-
-    for (int i = 0; i < mealTimes.length; i++) {
-      final startMinutes =
-          mealTimes[i].startTime.hour * 60 + mealTimes[i].startTime.minute;
-      var difference = startMinutes - currentMinutes;
-
-      if (difference < 0) {
-        difference += 24 * 60;
-      }
-
-      if (difference < minDifference) {
-        minDifference = difference;
-        nextMealIndex = i;
-      }
-    }
-
-    return nextMealIndex;
+    return 0;
   }
 
   Future<void> fetchMenu() async {
-    final response = await http.get(Uri.parse(menuUrl));
+    try {
+      final dateStr = DateFormat('yyyy-MM-dd').format(selectedDate);
+      final menuData =
+          await FirebaseMenuService.getMenuData(widget.urlIdentifier, dateStr);
 
-    if (response.statusCode == 200) {
-      var document = html.parse(response.body);
-
-      var mealDivs = document.querySelectorAll('div.c-tabs-nav button div');
-
-      List<MealTime> parsedMealTimes = [];
-
-      for (var div in mealDivs) {
-        final mealText = div.text.trim();
-        final mealTime = _parseMealTimeString(mealText);
-        if (mealTime != null) {
-          parsedMealTimes.add(mealTime);
-        }
-      }
-
-      _tabController?.dispose();
-
-      setState(() {
-        mealTimes = parsedMealTimes;
-      });
-
-      if (mealTimes.isNotEmpty) {
-        _tabController = TabController(
-          length: mealTimes.length,
-          vsync: this,
-          initialIndex: _findCurrentMealIndex(),
-        );
-
-        var mealSections = document.querySelectorAll('div.c-tab');
-
-        for (var i = 0; i < mealTimes.length; i++) {
-          var mealName = mealTimes[i].originalText;
-          var mealSection = mealSections[i];
-          mealItems[mealName] = {};
-
-          var stations = mealSection.querySelectorAll('div.menu-station');
-
-          for (var station in stations) {
-            var stationName = station
-                    .querySelector('button.toggle-menu-station-data')
-                    ?.text
-                    .trim() ??
-                '';
-
-            var mealItemsList = station.querySelectorAll('li.menu-item-li a');
-            List<String> items =
-                mealItemsList.map((item) => item.text.trim()).toList();
-
-            setState(() {
-              if (items.isNotEmpty) {
-                mealItems[mealName]![stationName] = items;
-              }
-            });
-          }
-        }
-
+      if (mounted) {
         setState(() {
+          _dailyMenu = menuData;
+          _isClosed = menuData == null;
           _isLoading = false;
+          _setupTabController();
         });
-      } else {
+      }
+    } catch (e) {
+      debugPrint('Error fetching menu: $e');
+      if (mounted) {
         setState(() {
           _isLoading = false;
           _isClosed = true;
-          _tabController = TabController(
-            length: 0,
-            vsync: this,
-          );
         });
       }
-    } else {}
+    }
+  }
+
+  void _setupTabController() {
+    _tabController?.dispose();
+    if (_dailyMenu != null && _dailyMenu!.mealtimes.isNotEmpty) {
+      _tabController = TabController(
+        length: _dailyMenu!.mealtimes.length,
+        vsync: this,
+        initialIndex: _findCurrentMealIndex(),
+      );
+    }
   }
 
   void _toggleMultiSelectMode() {
@@ -297,77 +305,26 @@ class _CarolinaMenuState extends State<CarolinaMenu>
     });
   }
 
-  void _toggleItemSelection(String itemName) {
+  void _toggleItemSelection(FoodItem item) {
     setState(() {
-      if (_selectedItems.contains(itemName)) {
-        _itemsCache.remove(itemName);
-        _selectedItems.remove(itemName);
+      if (_selectedItems.contains(item)) {
+        _selectedItems.remove(item);
       } else {
-        _itemsCache.add(itemName);
-        _selectedItems.add(itemName);
+        _selectedItems.add(item);
       }
     });
   }
 
+  void _updateFilterState(FilterState newState) {
+    setState(() {
+      _filterState = newState;
+    });
+  }
+
   Future<void> _addSelectedItems() async {
-    setState(() {
-      _isAddingItems = true;
-    });
-    if (_itemsCache.isEmpty) return;
-
-    // Show loading indicator
-    if (!mounted) return;
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext context) {
-        return Center(
-          child: Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20.0),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const CircularProgressIndicator(),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Processing ${_itemsCache.length} items...',
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-
-    final completer = Completer<void>();
-    var checkCount = 0;
-
-    // Create a periodic timer to check if all items are processed
-    Timer.periodic(const Duration(milliseconds: 500), (timer) {
-      checkCount++;
-
-      // Check if we've processed all items OR if we've hit the timeout
-      if ((foodEntries.length == _itemsCache.length) || checkCount > 60) {
-        timer.cancel();
-        completer.complete();
-      }
-    });
-
-    // Wait for all items to be processed
-    await completer.future;
-
-    // Clean up and navigate
-    setState(() {
-      _isAddingItems = false;
-    });
+    final entries = _selectedItems.map(_createFoodEntryFromFoodItem).toList();
 
     if (!mounted) return;
-
-    // Dismiss loading indicator
-    Navigator.of(context).pop();
 
     final lastMenuParams = {
       'urlIdentifier': widget.urlIdentifier,
@@ -375,347 +332,77 @@ class _CarolinaMenuState extends State<CarolinaMenu>
       'nutritionTargets': widget.nutritionTargets,
     };
 
-    if (!mounted) return;
-
-    // Navigate back to homepage
     context.pushReplacement('/homepage', extra: {
-      'foodEntries': foodEntries,
+      'foodEntries': entries,
       'showMenuReturn': true,
       'lastMenuParams': lastMenuParams,
     });
   }
 
-  void _onMessageReceived(String message) {
-    try {
-      final data = json.decode(message);
-
-      if (data is Map && data.containsKey('error')) {
-        _handleFailedItem();
-        return;
-      }
-
-      if (data is List) {
-        _processNutritionData(data);
-      } else {
-        print('Unexpected data format received');
-        _handleFailedItem();
-      }
-    } catch (e) {
-      print('Error processing message: $e');
-      _handleFailedItem();
-    }
-  }
-
-  void _processNutritionData(List data) {
-    setState(() {
-      String dataString = data.join(', ');
-      List<String> entries = dataString.split(', ');
-      nutritionInfo.clear();
-
-      for (var entry in entries) {
-        final match = RegExp(r'(.+?)\s+(\d+.*)').firstMatch(entry);
-        if (match != null) {
-          String nutrient = match.group(1)!.trim();
-          String value = match.group(2)!.trim();
-          nutritionInfo[nutrient] = value;
-        }
-      }
-      _createAndAddFoodEntry();
-    });
-  }
-
-  // Helper method to check if items are from deli section
-  bool _isFromDeliSection(String itemName) {
-    for (var mealTime in mealTimes) {
-      var mealItems = this.mealItems[mealTime.originalText];
-      if (mealItems != null) {
-        // Check if the item exists in a station that contains "Deli" in its name
-        for (var station in mealItems.keys) {
-          if (station.toLowerCase().contains('deli') &&
-              mealItems[station]?.contains(itemName) == true) {
-            return true;
-          }
-        }
-      }
-    }
-    return false;
-  }
-
-  // Helper method to get all selected deli items
-  List<String> _getSelectedDeliItems() {
-    return _selectedItems.where(_isFromDeliSection).toList();
-  }
-
-// Helper method to check if an item is bread
-  bool _isBreadItem(String itemName) {
-    return itemName.toLowerCase().contains('bread');
-  }
-
-  // Helper method to create and add food entry
-  void _createAndAddFoodEntry() {
-    if (_selectedItems.isEmpty) return;
-
-    final currentItem = _selectedItems.first;
-    final isDeliItem = _isFromDeliSection(currentItem);
-    final deliItems = _getSelectedDeliItems();
-
-    // Handle deli items
-    if (isDeliItem) {
-      // Find existing sandwich entry or create new one
-      final existingSandwichIndex = foodEntries
-          .indexWhere((entry) => entry.foodItem.startsWith('Custom Sandwich'));
-
-      if (existingSandwichIndex == -1) {
-        // Create new sandwich entry
-        final sandwichName = 'Custom Sandwich (${deliItems.join(', ')})';
-        var foodEntry = _createFoodEntryFromNutrition(sandwichName);
-
-        // Double the nutrition values for bread items
-        if (_isBreadItem(currentItem)) {
-          foodEntry = FoodEntry(
-            foodItem: foodEntry.foodItem,
-            calories: foodEntry.calories * 2,
-            protein: foodEntry.protein * 2,
-            carbs: foodEntry.carbs * 2,
-            fat: foodEntry.fat * 2,
-            cholesterol: foodEntry.cholesterol * 2,
-            fiber: foodEntry.fiber * 2,
-            sugar: foodEntry.sugar * 2,
-            calcium: foodEntry.calcium * 2,
-            iron: foodEntry.iron * 2,
-            potassium: foodEntry.potassium * 2,
-            vitaminD: foodEntry.vitaminD * 2,
-            sodium: foodEntry.sodium * 2,
-          );
-        }
-
-        foodEntries.add(foodEntry);
-      } else {
-        // Update existing sandwich entry
-        final existingEntry = foodEntries[existingSandwichIndex];
-        final multiplier = _isBreadItem(currentItem) ? 2 : 1;
-        foodEntries[existingSandwichIndex] =
-            _updateFoodEntry(existingEntry, multiplier);
-      }
-    } else {
-      // Handle non-deli items
-      final foodEntry = _createFoodEntryFromNutrition(currentItem);
-      foodEntries.add(foodEntry);
-    }
-
-    // Remove processed item
-    _selectedItems.remove(currentItem);
-
-    // Process next item if available
-    if (_selectedItems.isNotEmpty) {
-      nutritionInfo.clear();
-      _fetchNutritionInfo(_selectedItems.first);
-    }
-  }
-
-// Helper method to create a new FoodEntry from nutrition info
-  FoodEntry _createFoodEntryFromNutrition(String name) {
+  FoodEntry _createFoodEntryFromFoodItem(FoodItem item) {
     return FoodEntry(
-      foodItem: name,
-      calories: double.tryParse(_findValue('Calories')) ?? 0,
-      protein: double.tryParse(_findValue('Protein').split(' ').first) ?? 0,
-      carbs:
-          double.tryParse(_findValue('Total Carbohydrate').split(' ').first) ??
-              0,
-      fat: double.tryParse(_findValue('Total Fat').split(' ').first) ?? 0,
-      cholesterol:
-          double.tryParse(_findValue('Cholesterol').split(' ').first) ?? 0,
-      fiber: double.tryParse(_findValue('Dietary Fiber').split(' ').first) ?? 0,
-      sugar: double.tryParse(_findValue('Sugars').split(' ').first) ?? 0,
-      calcium: double.tryParse(_findValue('Calcium').split(' ').first) ?? 0,
-      iron: double.tryParse(_findValue('Iron').split(' ').first) ?? 0,
-      potassium: double.tryParse(_findValue('Potassium').split(' ').first) ?? 0,
-      vitaminD: double.tryParse(_findValue('Vitamin D').split(' ').first) ?? 0,
-      sodium: double.tryParse(_findValue('Sodium').split(' ').first) ?? 0,
+      foodItem: item.name,
+      calories: item.nutrition?.calories?.toDouble() ?? 0,
+      protein: item.nutrition?.protein ?? 0,
+      carbs: item.nutrition?.totalCarbohydrates ?? 0,
+      fat: item.nutrition?.totalFat ?? 0,
+      saturatedFat: item.nutrition?.saturatedFat ?? 0,
+      transFat: item.nutrition?.transFat ?? 0,
+      cholesterol: item.nutrition?.cholesterol ?? 0,
+      fiber: item.nutrition?.dietaryFiber ?? 0,
+      sugar: item.nutrition?.sugars ?? 0,
+      sodium: item.nutrition?.sodium ?? 0,
     );
   }
 
-  // Helper method to update an existing FoodEntry with additional nutrition values
-  FoodEntry _updateFoodEntry(FoodEntry existing, int multiplier) {
-    return FoodEntry(
-      foodItem: existing.foodItem,
-      calories: existing.calories +
-          (double.tryParse(_findValue('Calories')) ?? 0) * multiplier,
-      protein: existing.protein +
-          (double.tryParse(_findValue('Protein').split(' ').first) ?? 0) *
-              multiplier,
-      carbs: existing.carbs +
-          (double.tryParse(_findValue('Total Carbohydrate').split(' ').first) ??
-                  0) *
-              multiplier,
-      fat: existing.fat +
-          (double.tryParse(_findValue('Total Fat').split(' ').first) ?? 0) *
-              multiplier,
-      cholesterol: existing.cholesterol +
-          (double.tryParse(_findValue('Cholesterol').split(' ').first) ?? 0) *
-              multiplier,
-      fiber: existing.fiber +
-          (double.tryParse(_findValue('Dietary Fiber').split(' ').first) ?? 0) *
-              multiplier,
-      sugar: existing.sugar +
-          (double.tryParse(_findValue('Sugars').split(' ').first) ?? 0) *
-              multiplier,
-      calcium: existing.calcium +
-          (double.tryParse(_findValue('Calcium').split(' ').first) ?? 0) *
-              multiplier,
-      iron: existing.iron +
-          (double.tryParse(_findValue('Iron').split(' ').first) ?? 0) *
-              multiplier,
-      potassium: existing.potassium +
-          (double.tryParse(_findValue('Potassium').split(' ').first) ?? 0) *
-              multiplier,
-      vitaminD: existing.vitaminD +
-          (double.tryParse(_findValue('Vitamin D').split(' ').first) ?? 0) *
-              multiplier,
-      sodium: existing.sodium +
-          (double.tryParse(_findValue('Sodium').split(' ').first) ?? 0) *
-              multiplier,
-    );
-  }
-
-// Helper method to handle failed items
-  void _handleFailedItem() {
-    if (_selectedItems.isNotEmpty) {
-      setState(() {
-        _selectedItems.remove(_selectedItems.first);
-      });
-
-      if (_selectedItems.isNotEmpty) {
-        nutritionInfo.clear();
-        _fetchNutritionInfo(_selectedItems.first);
-      }
-    }
-  }
-
-  String _findValue(String nutrient) {
-    final value = nutritionInfo[nutrient] ?? '';
-    return value;
-  }
-
-  void _fetchNutritionInfo(String selectedItem) async {
-    // Allow some time for WebView to be fully loaded
-    try {
-      // Check if the WebView is ready by running a simple JavaScript
-      await _controller.runJavaScript('true');
-    } catch (e) {
-      // If there's an error, wait a bit longer before trying again
-      await Future.delayed(const Duration(seconds: 1));
-    }
-
-    try {
-      // Escape special characters in the item name
-      final escapedItem =
-          selectedItem.replaceAll('"', '\\"').replaceAll("'", "\\'");
-
-      await _controller.runJavaScript('''
-      (async function() {
-        try {
-          // Find the menu item
-          const menuItems = Array.from(document.querySelectorAll("li.menu-item-li a"));
-          const foundItem = menuItems.find(item => 
-            item.textContent.trim().includes("$escapedItem")
-          );
-          
-          if (!foundItem) {
-            console.error('Menu item not found');
-            NutritionInfoChannel.postMessage(JSON.stringify({error: "Menu item not found"}));
-            return;
-          }
-          
-          // Click the item
-          foundItem.click();
-          
-          // Wait for nutrition info to load
-          await new Promise(resolve => setTimeout(resolve, 1000));
-          
-          // Get nutrition info
-          const nutritionSlider = document.querySelector("#nutrition-slider");
-          if (!nutritionSlider) {
-            console.error('Nutrition slider not found');
-            NutritionInfoChannel.postMessage(JSON.stringify({error: "Nutrition info not found"}));
-            return;
-          }
-          
-          const nutritionFacts = [];
-          const nutritionRows = nutritionSlider.querySelectorAll(".nutrition-facts-table tr");
-          
-          nutritionRows.forEach(row => {
-            const label = row.querySelector("th")?.textContent?.trim();
-            if (label) {
-              nutritionFacts.push(label);
-            }
-          });
-          
-          if (nutritionFacts.length === 0) {
-            console.error('No nutrition facts found');
-            NutritionInfoChannel.postMessage(JSON.stringify({error: "No nutrition info found"}));
-            return;
-          }
-          
-          console.log('Sending nutrition facts:', nutritionFacts);
-          NutritionInfoChannel.postMessage(JSON.stringify(nutritionFacts));
-        } catch (error) {
-          console.error('Error in nutrition info fetch:', error);
-          NutritionInfoChannel.postMessage(JSON.stringify({error: error.toString()}));
-        }
-      })();
-    ''');
-    } catch (e) {
-      print('Error executing JavaScript: $e');
-      // Handle the failed item
-      if (_selectedItems.isNotEmpty) {
-        setState(() {
-          _selectedItems.remove(selectedItem);
-        });
-
-        // Try the next item if available
-        if (_selectedItems.isNotEmpty) {
-          nutritionInfo.clear();
-          _fetchNutritionInfo(_selectedItems.first);
-        }
-      }
-    }
-  }
-
-  void _onItemSelected(String itemName) async {
-    if (!_isSelectedDateToday) {
-      showErrorMessage('future-nutrition-info', context);
-      return;
-    }
-
+  void _onItemSelected(FoodItem item) async {
     if (_isMultiSelectMode) {
-      _toggleItemSelection(itemName);
+      _toggleItemSelection(item);
       return;
     }
 
-    final result = await context.push<List<FoodEntry>>(
-      '/carolina-nutrition-info',
-      extra: {
-        'selectedItem': itemName,
-        'urlIdentifier': widget.urlIdentifier,
-        'nutritionTargets': widget.nutritionTargets,
-      },
-    );
+    final result = await context.push('/carolina-nutrition-info', extra: {
+      'foodItem': item,
+      'nutritionTargets': widget.nutritionTargets,
+    });
 
-    if (result != null && mounted) {
+    if (!mounted) return;
+
+    if (result != null && result is List<FoodEntry>) {
       final lastMenuParams = {
         'urlIdentifier': widget.urlIdentifier,
         'locationName': widget.locationName,
         'nutritionTargets': widget.nutritionTargets,
       };
 
-      if (!context.mounted) return;
       context.pushReplacement('/homepage', extra: {
         'foodEntries': result,
         'showMenuReturn': true,
         'lastMenuParams': lastMenuParams,
       });
     }
+  }
+
+  void _openFindMissingItem() {
+    showDialog(
+      context: context,
+      builder: (context) => MenuSearch(
+        urlIdentifier: widget.urlIdentifier,
+        nutritionTargets: widget.nutritionTargets,
+        onItemsAdded: (entries) {
+          final lastMenuParams = {
+            'urlIdentifier': widget.urlIdentifier,
+            'locationName': widget.locationName,
+            'nutritionTargets': widget.nutritionTargets,
+          };
+          context.pushReplacement('/homepage', extra: {
+            'foodEntries': entries,
+            'showMenuReturn': true,
+            'lastMenuParams': lastMenuParams,
+          });
+        },
+      ),
+    );
   }
 
   Widget _buildClosedMessage() {
@@ -751,21 +438,6 @@ class _CarolinaMenuState extends State<CarolinaMenu>
 
   @override
   Widget build(BuildContext context) {
-    _controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setNavigationDelegate(
-        NavigationDelegate(
-          onPageFinished: (String url) {
-            if (_selectedItems.isNotEmpty) {
-              _fetchNutritionInfo(_selectedItems.first);
-            }
-          },
-        ),
-      )
-      ..addJavaScriptChannel('NutritionInfoChannel',
-          onMessageReceived: (JavaScriptMessage message) =>
-              _onMessageReceived(message.message))
-      ..loadRequest(Uri.parse(menuUrl));
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
       child: Scaffold(
@@ -775,36 +447,25 @@ class _CarolinaMenuState extends State<CarolinaMenu>
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
           actions: [
-            // Calendar Icon Button
             IconButton(
               icon: const Icon(Icons.calendar_today),
               onPressed: () => _selectDate(context),
               tooltip: 'Select date',
             ),
-            if (_isClosed == false && _isSelectedDateToday)
-              IconButton(
-                icon: Icon(_isMultiSelectMode ? Icons.check : Icons.checklist),
-                onPressed: _toggleMultiSelectMode,
-                tooltip: 'Toggle multi-select mode',
-              ),
           ],
           elevation: 0,
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(72),
             child: Column(
               children: [
-                // Date display with navigation
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16.0),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      // Previous Day Button
                       IconButton(
-                        icon: const Icon(
-                          Icons.chevron_left,
-                          color: Colors.white,
-                        ),
+                        icon:
+                            const Icon(Icons.chevron_left, color: Colors.white),
                         onPressed: () {
                           setState(() {
                             selectedDate =
@@ -813,12 +474,10 @@ class _CarolinaMenuState extends State<CarolinaMenu>
                             _selectedItems.clear();
                             _isMultiSelectMode = false;
                           });
-                          _updateMenuUrl();
                           fetchMenu();
                         },
                         tooltip: 'Previous day',
                       ),
-                      // Date Text
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -832,23 +491,11 @@ class _CarolinaMenuState extends State<CarolinaMenu>
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          if (!_isSelectedDateToday)
-                            const Padding(
-                              padding: EdgeInsets.only(left: 8.0),
-                              child: Icon(
-                                Icons.info_outline,
-                                color: Colors.white70,
-                                size: 16,
-                              ),
-                            ),
                         ],
                       ),
-                      // Next Day Button
                       IconButton(
-                        icon: const Icon(
-                          Icons.chevron_right,
-                          color: Colors.white,
-                        ),
+                        icon: const Icon(Icons.chevron_right,
+                            color: Colors.white),
                         onPressed: () {
                           setState(() {
                             selectedDate =
@@ -857,7 +504,6 @@ class _CarolinaMenuState extends State<CarolinaMenu>
                             _selectedItems.clear();
                             _isMultiSelectMode = false;
                           });
-                          _updateMenuUrl();
                           fetchMenu();
                         },
                         tooltip: 'Next day',
@@ -866,13 +512,14 @@ class _CarolinaMenuState extends State<CarolinaMenu>
                   ),
                 ),
                 if (!_isClosed &&
-                    mealTimes.isNotEmpty &&
+                    _dailyMenu != null &&
+                    _dailyMenu!.mealtimes.isNotEmpty &&
                     _tabController != null)
                   TabBar(
                     controller: _tabController,
                     isScrollable: true,
-                    tabs: mealTimes
-                        .map((meal) => Tab(text: meal.originalText))
+                    tabs: _dailyMenu!.mealtimes
+                        .map((meal) => Tab(text: meal.name))
                         .toList(),
                     labelColor: Colors.white,
                     unselectedLabelColor: Colors.white70,
@@ -885,124 +532,550 @@ class _CarolinaMenuState extends State<CarolinaMenu>
             ? const Center(child: CircularProgressIndicator())
             : _isClosed
                 ? _buildClosedMessage()
-                : Stack(
-                    children: [
-                      if (_isAddingItems) ...[
-                        Opacity(
-                          opacity: 0,
-                          child: SizedBox(
-                            height: 1,
-                            width: 1,
-                            child: WebViewWidget(controller: _controller),
-                          ),
+                : _tabController != null && _dailyMenu != null
+                    ? TabBarView(
+                        controller: _tabController,
+                        children: _dailyMenu!.mealtimes
+                            .map((meal) => MealView(
+                                  meal: meal,
+                                  onItemSelected: _onItemSelected,
+                                  isMultiSelectMode: _isMultiSelectMode,
+                                  selectedItems: _selectedItems,
+                                  onQuickAddToggle: _toggleMultiSelectMode,
+                                  onFindMissingItem: _openFindMissingItem,
+                                  filterState: _filterState,
+                                  onFilterChanged: _updateFilterState,
+                                  stationFavoritesService: _stationFavoritesService,
+                                ))
+                            .toList(),
+                      )
+                    : const Center(child: Text('No menu data available')),
+        floatingActionButton:
+            _isMultiSelectMode && _selectedItems.isNotEmpty && !_isClosed
+                ? FloatingActionButton.extended(
+                    onPressed: _addSelectedItems,
+                    backgroundColor: Theme.of(context).primaryColor,
+                    elevation: 4,
+                    label: Row(
+                      children: [
+                        const Icon(Icons.add),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Add ${_selectedItems.length} items',
+                          style: const TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.w500),
                         ),
                       ],
-                      if (_tabController != null)
-                        TabBarView(
-                          controller: _tabController,
-                          children: mealTimes
-                              .map((meal) => MealView(
-                                    meal: meal.originalText,
-                                    mealItems:
-                                        mealItems[meal.originalText] ?? {},
-                                    onItemSelected: _onItemSelected,
-                                    isMultiSelectMode: _isMultiSelectMode &&
-                                        _isSelectedDateToday,
-                                    selectedItems: _itemsCache,
-                                  ))
-                              .toList(),
-                        ),
-                    ],
-                  ),
-        floatingActionButton: Stack(
-          children: [
-            if (!_isClosed && _isSelectedDateToday)
-              Positioned(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    // Multi-select FAB
-                    if (_isMultiSelectMode && _itemsCache.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: FloatingActionButton.extended(
-                          onPressed: _addSelectedItems,
-                          backgroundColor: Theme.of(context).primaryColor,
-                          elevation: 4,
-                          label: Row(
-                            children: [
-                              const Icon(Icons.add),
-                              const SizedBox(width: 8),
-                              Text(
-                                'Add ${_itemsCache.length} items',
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-
-                    // Search FAB
-                    if (!_isMultiSelectMode)
-                      FloatingActionButton(
-                        heroTag: 'search_historical',
-                        onPressed: () {
-                          showDialog(
-                            context: context,
-                            builder: (context) => MenuSearch(
-                              urlIdentifier: widget.urlIdentifier,
-                              nutritionTargets: widget.nutritionTargets,
-                              onItemsAdded: (entries) {
-                                final lastMenuParams = {
-                                  'urlIdentifier': widget.urlIdentifier,
-                                  'locationName': widget.locationName,
-                                  'nutritionTargets': widget.nutritionTargets,
-                                };
-
-                                context.pushReplacement('/homepage', extra: {
-                                  'foodEntries': entries,
-                                  'showMenuReturn': true,
-                                  'lastMenuParams': lastMenuParams,
-                                });
-                              },
-                            ),
-                          );
-                        },
-                        backgroundColor: Theme.of(context).primaryColor,
-                        elevation: 4,
-                        child: const Icon(
-                          Icons.help_outline,
-                          size: 28,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-          ],
-        ),
+                    ),
+                  )
+                : null,
       ),
     );
   }
 }
 
-class MealView extends StatefulWidget {
-  final String meal;
-  final Map<String, List<String>> mealItems;
-  final Function(String) onItemSelected;
+class MenuActionBar extends StatelessWidget {
   final bool isMultiSelectMode;
-  final Set<String> selectedItems;
+  final int selectedCount;
+  final VoidCallback onQuickAddToggle;
+  final VoidCallback onFindMissingItem;
+  final FilterState filterState;
+  final VoidCallback onFilterTap;
+
+  const MenuActionBar({
+    super.key,
+    required this.isMultiSelectMode,
+    required this.selectedCount,
+    required this.onQuickAddToggle,
+    required this.onFindMissingItem,
+    required this.filterState,
+    required this.onFilterTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final primaryColor = Theme.of(context).primaryColor;
+    final hasActiveFilters = filterState.hasActiveFilters;
+    final filterCount = filterState.activeFilterCount;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12.0),
+      child: Row(
+        children: [
+          ActionChip(
+            avatar: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Icon(
+                  Icons.filter_list,
+                  size: 18,
+                  color: hasActiveFilters ? Colors.white : primaryColor,
+                ),
+                if (hasActiveFilters)
+                  Positioned(
+                    right: -6,
+                    top: -6,
+                    child: Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Text(
+                        '$filterCount',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: primaryColor,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            label: Text(
+              'Filter',
+              style: TextStyle(
+                color: hasActiveFilters ? Colors.white : primaryColor,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            backgroundColor:
+                hasActiveFilters ? primaryColor : Colors.transparent,
+            side: BorderSide(color: primaryColor),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
+            onPressed: onFilterTap,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: ActionChip(
+              avatar: Icon(
+                isMultiSelectMode ? Icons.check : Icons.playlist_add_check,
+                size: 18,
+                color: isMultiSelectMode ? Colors.white : primaryColor,
+              ),
+              label: Text(
+                isMultiSelectMode && selectedCount > 0
+                    ? 'Quick Add ($selectedCount selected)'
+                    : 'Quick Add',
+                style: TextStyle(
+                  color: isMultiSelectMode ? Colors.white : primaryColor,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              backgroundColor:
+                  isMultiSelectMode ? primaryColor : Colors.transparent,
+              side: BorderSide(color: primaryColor),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+              ),
+              onPressed: onQuickAddToggle,
+            ),
+          ),
+          const SizedBox(width: 8),
+          if (isMultiSelectMode)
+            ActionChip(
+              avatar: const Icon(
+                Icons.close,
+                size: 18,
+              ),
+              label: const Text(
+                'Done',
+                style: TextStyle(fontWeight: FontWeight.w500),
+              ),
+              side: BorderSide(color: Colors.grey[400]!),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+              ),
+              onPressed: onQuickAddToggle,
+            )
+          else
+            ActionChip(
+              avatar: Icon(
+                Icons.history,
+                size: 18,
+                color: primaryColor,
+              ),
+              label: Text(
+                'Find Item',
+                style: TextStyle(
+                  color: primaryColor,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              backgroundColor: Colors.transparent,
+              side: BorderSide(color: primaryColor),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+              ),
+              onPressed: onFindMissingItem,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class FilterBottomSheet extends StatefulWidget {
+  final FilterState currentFilters;
+  final ValueChanged<FilterState> onFiltersChanged;
+
+  const FilterBottomSheet({
+    super.key,
+    required this.currentFilters,
+    required this.onFiltersChanged,
+  });
+
+  @override
+  State<FilterBottomSheet> createState() => _FilterBottomSheetState();
+}
+
+class _FilterBottomSheetState extends State<FilterBottomSheet> {
+  late FilterState _localFilters;
+
+  // Calorie range presets
+  static const calorieRanges = [
+    (label: '<200', range: RangeValues(0, 200)),
+    (label: '200-400', range: RangeValues(200, 400)),
+    (label: '400-600', range: RangeValues(400, 600)),
+    (label: '600+', range: RangeValues(600, 2000)),
+  ];
+
+  // Protein range presets
+  static const proteinRanges = [
+    (label: '<10g', range: RangeValues(0, 10)),
+    (label: '10-20g', range: RangeValues(10, 20)),
+    (label: '20-30g', range: RangeValues(20, 30)),
+    (label: '30g+', range: RangeValues(30, 200)),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _localFilters = widget.currentFilters;
+  }
+
+  void _clearAllFilters() {
+    setState(() {
+      _localFilters = const FilterState();
+    });
+  }
+
+  void _applyFilters() {
+    widget.onFiltersChanged(_localFilters);
+    Navigator.of(context).pop();
+  }
+
+  void _toggleCalorieRange(RangeValues range) {
+    setState(() {
+      if (_localFilters.calorieRange == range) {
+        _localFilters = _localFilters.copyWith(clearCalorieRange: true);
+      } else {
+        _localFilters = _localFilters.copyWith(calorieRange: range);
+      }
+    });
+  }
+
+  void _toggleProteinRange(RangeValues range) {
+    setState(() {
+      if (_localFilters.proteinRange == range) {
+        _localFilters = _localFilters.copyWith(clearProteinRange: true);
+      } else {
+        _localFilters = _localFilters.copyWith(proteinRange: range);
+      }
+    });
+  }
+
+  void _toggleDietaryPreference(String preference) {
+    setState(() {
+      final newSet = Set<String>.from(_localFilters.includeDietaryPreferences);
+      if (newSet.contains(preference)) {
+        newSet.remove(preference);
+      } else {
+        newSet.add(preference);
+      }
+      _localFilters = _localFilters.copyWith(includeDietaryPreferences: newSet);
+    });
+  }
+
+  void _toggleAllergen(String allergen) {
+    setState(() {
+      final newSet = Set<String>.from(_localFilters.excludeAllergens);
+      if (newSet.contains(allergen)) {
+        newSet.remove(allergen);
+      } else {
+        newSet.add(allergen);
+      }
+      _localFilters = _localFilters.copyWith(excludeAllergens: newSet);
+    });
+  }
+
+  String _normalizeProperty(String prop) {
+    return prop.toLowerCase().replaceAll(' ', '-');
+  }
+
+  String? _findIconForProperty(String prop) {
+    final normalized = _normalizeProperty(prop);
+    for (final entry in dietaryIconMap.entries) {
+      if (_normalizeProperty(entry.key) == normalized) {
+        return entry.value;
+      }
+    }
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final primaryColor = Theme.of(context).primaryColor;
+
+    return DraggableScrollableSheet(
+      initialChildSize: 0.7,
+      minChildSize: 0.5,
+      maxChildSize: 0.9,
+      builder: (context, scrollController) {
+        return Container(
+          decoration: BoxDecoration(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          child: Column(
+            children: [
+              // Drag handle
+              Container(
+                margin: const EdgeInsets.only(top: 12, bottom: 8),
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey[300],
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              // Header
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Filter Menu',
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                    ),
+                    TextButton(
+                      onPressed: _localFilters.hasActiveFilters
+                          ? _clearAllFilters
+                          : null,
+                      child: const Text('Clear All'),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1),
+              // Filter sections
+              Expanded(
+                child: ListView(
+                  controller: scrollController,
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    // Calories section
+                    _buildSectionHeader(
+                      context,
+                      icon: Icons.local_fire_department,
+                      iconColor: MenuColors.calorieColor,
+                      title: 'Calories',
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: calorieRanges.map((preset) {
+                        final isSelected =
+                            _localFilters.calorieRange == preset.range;
+                        return FilterChip(
+                          label: Text(preset.label),
+                          selected: isSelected,
+                          onSelected: (_) => _toggleCalorieRange(preset.range),
+                          selectedColor: MenuColors.calorieColor.withAlpha(51),
+                          checkmarkColor: MenuColors.calorieColor,
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 20),
+                    // Protein section
+                    _buildSectionHeader(
+                      context,
+                      icon: Icons.fitness_center,
+                      iconColor: MenuColors.proteinColor,
+                      title: 'Protein',
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: proteinRanges.map((preset) {
+                        final isSelected =
+                            _localFilters.proteinRange == preset.range;
+                        return FilterChip(
+                          label: Text(preset.label),
+                          selected: isSelected,
+                          onSelected: (_) => _toggleProteinRange(preset.range),
+                          selectedColor: MenuColors.proteinColor.withAlpha(51),
+                          checkmarkColor: MenuColors.proteinColor,
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 20),
+                    // Dietary preferences section
+                    _buildSectionHeader(
+                      context,
+                      icon: Icons.eco,
+                      iconColor: Colors.green,
+                      title: 'Dietary Preferences',
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: dietaryIconMap.keys.map((pref) {
+                        final isSelected = _localFilters
+                            .includeDietaryPreferences
+                            .contains(pref);
+                        final iconFile = _findIconForProperty(pref);
+                        return FilterChip(
+                          avatar: iconFile != null
+                              ? SvgPicture.asset(
+                                  'assets/dietary-preferences/$iconFile',
+                                  width: 18,
+                                  height: 18,
+                                )
+                              : null,
+                          label: Text(pref),
+                          selected: isSelected,
+                          onSelected: (_) => _toggleDietaryPreference(pref),
+                          selectedColor: Colors.green.withAlpha(51),
+                          checkmarkColor: Colors.green,
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 20),
+                    // Allergens section
+                    _buildSectionHeader(
+                      context,
+                      icon: Icons.warning_amber,
+                      iconColor: Colors.orange,
+                      title: 'Exclude Allergens',
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: commonAllergens.map((allergen) {
+                        final isSelected =
+                            _localFilters.excludeAllergens.contains(allergen);
+                        return FilterChip(
+                          label: Text(allergen),
+                          selected: isSelected,
+                          onSelected: (_) => _toggleAllergen(allergen),
+                          selectedColor: Colors.red.withAlpha(51),
+                          checkmarkColor: Colors.red,
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 80),
+                  ],
+                ),
+              ),
+              // Apply button
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).scaffoldBackgroundColor,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withAlpha(13),
+                      blurRadius: 8,
+                      offset: const Offset(0, -2),
+                    ),
+                  ],
+                ),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: _applyFilters,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: primaryColor,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: Text(
+                      _localFilters.hasActiveFilters
+                          ? 'Apply Filters (${_localFilters.activeFilterCount})'
+                          : 'Apply Filters',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildSectionHeader(
+    BuildContext context, {
+    required IconData icon,
+    required Color iconColor,
+    required String title,
+  }) {
+    return Row(
+      children: [
+        Icon(icon, size: 20, color: iconColor),
+        const SizedBox(width: 8),
+        Text(
+          title,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+        ),
+      ],
+    );
+  }
+}
+
+class MealView extends StatefulWidget {
+  final Meal meal;
+  final Function(FoodItem) onItemSelected;
+  final bool isMultiSelectMode;
+  final Set<FoodItem> selectedItems;
+  final VoidCallback onQuickAddToggle;
+  final VoidCallback onFindMissingItem;
+  final FilterState filterState;
+  final ValueChanged<FilterState> onFilterChanged;
+  final StationFavoritesService stationFavoritesService;
 
   const MealView({
     super.key,
     required this.meal,
-    required this.mealItems,
     required this.onItemSelected,
     required this.isMultiSelectMode,
     required this.selectedItems,
+    required this.onQuickAddToggle,
+    required this.onFindMissingItem,
+    required this.filterState,
+    required this.onFilterChanged,
+    required this.stationFavoritesService,
   });
 
   @override
@@ -1011,18 +1084,15 @@ class MealView extends StatefulWidget {
 
 class _MealViewState extends State<MealView> {
   final TextEditingController _searchController = TextEditingController();
-  List<String> _suggestions = [];
-  final FocusNode _focusNode = FocusNode();
-  bool _showSuggestions = false;
   String _searchQuery = '';
+  final Map<String, bool> _expandedStations = {};
 
   @override
   void initState() {
     super.initState();
-    _searchController.addListener(_onSearchChanged);
-    _focusNode.addListener(() {
+    _searchController.addListener(() {
       setState(() {
-        _showSuggestions = _focusNode.hasFocus && _suggestions.isNotEmpty;
+        _searchQuery = _searchController.text.toLowerCase();
       });
     });
   }
@@ -1030,159 +1100,497 @@ class _MealViewState extends State<MealView> {
   @override
   void dispose() {
     _searchController.dispose();
-    _focusNode.dispose();
     super.dispose();
   }
 
-  void _onSearchChanged() {
-    final query = _searchController.text.toLowerCase();
-    setState(() {
-      _searchQuery = query;
-      if (query.isEmpty) {
-        _suggestions = [];
-      } else {
-        _suggestions = _getAllItems()
-            .where((item) => item.toLowerCase().contains(query))
-            .toList();
-      }
-      _showSuggestions = _focusNode.hasFocus && _suggestions.isNotEmpty;
-    });
-  }
-
-  List<String> _getAllItems() {
-    final allItems = <String>[];
-    for (var stationItems in widget.mealItems.values) {
-      allItems.addAll(stationItems);
-    }
-    return allItems;
-  }
-
-  bool _itemMatchesSearch(String item) {
-    return _searchQuery.isEmpty ||
-        item.toLowerCase().contains(_searchQuery.toLowerCase());
+  void _showFilterBottomSheet() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => FilterBottomSheet(
+        currentFilters: widget.filterState,
+        onFiltersChanged: widget.onFilterChanged,
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return widget.mealItems.isEmpty
+    // Sort stations with favorites first
+    final sortedStations = widget.stationFavoritesService.sortStations(widget.meal.stations);
+
+    return widget.meal.stations.isEmpty
         ? const Center(child: Text('No items available for this meal'))
         : Column(
             children: [
               Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: Stack(
-                  children: [
-                    TextField(
-                      controller: _searchController,
-                      focusNode: _focusNode,
-                      decoration: InputDecoration(
-                        hintText: 'Search items...',
-                        prefixIcon: const Icon(Icons.search),
-                        suffixIcon: _searchController.text.isNotEmpty
-                            ? IconButton(
-                                icon: const Icon(Icons.clear),
-                                onPressed: () {
-                                  _searchController.clear();
-                                  setState(() {
-                                    _suggestions = [];
-                                    _showSuggestions = false;
-                                  });
-                                },
-                              )
-                            : null,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        filled: true,
-                        fillColor: Theme.of(context).cardColor,
-                      ),
+                padding: const EdgeInsets.all(12.0),
+                child: TextField(
+                  controller: _searchController,
+                  decoration: InputDecoration(
+                    hintText: 'Search items...',
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: _searchController.text.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear),
+                            onPressed: () => _searchController.clear(),
+                          )
+                        : null,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    if (_showSuggestions)
-                      Positioned(
-                        top: 60,
-                        left: 0,
-                        right: 0,
-                        child: Card(
-                          elevation: 8,
-                          child: ListView.builder(
-                            shrinkWrap: true,
-                            physics: const ClampingScrollPhysics(),
-                            itemCount: _suggestions.length,
-                            itemBuilder: (context, index) {
-                              final suggestion = _suggestions[index];
-                              return ListTile(
-                                title: Text(suggestion),
-                                onTap: () {
-                                  _searchController.text = suggestion;
-                                  widget.onItemSelected(suggestion);
-                                  setState(() {
-                                    _showSuggestions = false;
-                                  });
-                                  _focusNode.unfocus();
-                                },
-                                trailing: widget.isMultiSelectMode
-                                    ? Checkbox(
-                                        value: widget.selectedItems
-                                            .contains(suggestion),
-                                        onChanged: (_) {
-                                          widget.onItemSelected(suggestion);
-                                        },
-                                      )
-                                    : const Icon(Icons.arrow_forward_ios,
-                                        size: 16),
-                              );
-                            },
-                          ),
-                        ),
-                      ),
-                  ],
+                    filled: true,
+                    fillColor: Theme.of(context).cardColor,
+                  ),
                 ),
               ),
+              MenuActionBar(
+                isMultiSelectMode: widget.isMultiSelectMode,
+                selectedCount: widget.selectedItems.length,
+                onQuickAddToggle: widget.onQuickAddToggle,
+                onFindMissingItem: widget.onFindMissingItem,
+                filterState: widget.filterState,
+                onFilterTap: _showFilterBottomSheet,
+              ),
+              const SizedBox(height: 8),
               Expanded(
                 child: ListView.builder(
-                  itemCount: widget.mealItems.keys.length,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  itemCount: sortedStations.length,
                   itemBuilder: (context, index) {
-                    String stationName = widget.mealItems.keys.elementAt(index);
-                    List<String> filteredItems = widget.mealItems[stationName]!
-                        .where(_itemMatchesSearch)
+                    final station = sortedStations[index];
+                    final isExpanded = _expandedStations[station.name] ?? false;
+                    final hasActiveFilters =
+                        widget.filterState.hasActiveFilters;
+                    final filteredItems = station.items
+                        .where((item) =>
+                            item.name.toLowerCase().contains(_searchQuery) &&
+                            widget.filterState.itemPassesFilters(item))
                         .toList();
 
-                    if (filteredItems.isEmpty && _searchQuery.isNotEmpty) {
+                    if (filteredItems.isEmpty &&
+                        (_searchQuery.isNotEmpty || hasActiveFilters)) {
                       return const SizedBox.shrink();
                     }
 
-                    return Card(
-                      margin: const EdgeInsets.all(8.0),
-                      elevation: 2,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10.0),
-                      ),
-                      child: ExpansionTile(
-                        shape: const Border(),
-                        title: Text(stationName,
-                            style:
-                                const TextStyle(fontWeight: FontWeight.bold)),
-                        initiallyExpanded: _searchQuery.isNotEmpty,
-                        children: filteredItems.map((itemName) {
-                          return ListTile(
-                            title: Text(itemName),
-                            trailing: widget.isMultiSelectMode
-                                ? Checkbox(
-                                    value:
-                                        widget.selectedItems.contains(itemName),
-                                    onChanged: (_) =>
-                                        widget.onItemSelected(itemName),
-                                  )
-                                : const Icon(Icons.arrow_forward_ios, size: 16),
-                            onTap: () => widget.onItemSelected(itemName),
-                          );
-                        }).toList(),
-                      ),
+                    final isFavorite = widget.stationFavoritesService.isFavorite(station.name);
+
+                    return Column(
+                      children: [
+                        StationHeader(
+                          stationName: station.name,
+                          itemCount: filteredItems.length,
+                          isExpanded: isExpanded ||
+                              _searchQuery.isNotEmpty ||
+                              hasActiveFilters,
+                          isFavorite: isFavorite,
+                          onTap: () {
+                            setState(() {
+                              _expandedStations[station.name] = !isExpanded;
+                            });
+                          },
+                          onFavoriteTap: () {
+                            widget.stationFavoritesService.toggleFavorite(station.name);
+                          },
+                        ),
+                        if (isExpanded ||
+                            _searchQuery.isNotEmpty ||
+                            hasActiveFilters)
+                          ...filteredItems.map((item) {
+                            return FoodItemCard(
+                              item: item,
+                              isSelected: widget.selectedItems.contains(item),
+                              isMultiSelectMode: widget.isMultiSelectMode,
+                              onTap: () => widget.onItemSelected(item),
+                            );
+                          }),
+                      ],
                     );
                   },
                 ),
               ),
             ],
           );
+  }
+}
+
+class StationHeader extends StatelessWidget {
+  final String stationName;
+  final int itemCount;
+  final bool isExpanded;
+  final bool isFavorite;
+  final VoidCallback onTap;
+  final VoidCallback onFavoriteTap;
+
+  const StationHeader({
+    super.key,
+    required this.stationName,
+    required this.itemCount,
+    required this.isExpanded,
+    required this.isFavorite,
+    required this.onTap,
+    required this.onFavoriteTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final primaryColor = Theme.of(context).primaryColor;
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 8),
+        decoration: BoxDecoration(
+          color: Theme.of(context).cardColor,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withAlpha(13),
+              blurRadius: 4,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: IntrinsicHeight(
+          child: Row(
+            children: [
+              Container(
+                width: 4,
+                decoration: BoxDecoration(
+                  color: isFavorite ? Colors.amber : primaryColor,
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(12),
+                    bottomLeft: Radius.circular(12),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          stationName,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: primaryColor.withAlpha(26),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          '$itemCount items',
+                          style: TextStyle(
+                            color: primaryColor,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      GestureDetector(
+                        onTap: onFavoriteTap,
+                        behavior: HitTestBehavior.opaque,
+                        child: Padding(
+                          padding: const EdgeInsets.all(4),
+                          child: Icon(
+                            isFavorite ? Icons.star : Icons.star_border,
+                            color: isFavorite ? Colors.amber : Colors.grey[400],
+                            size: 24,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        isExpanded ? Icons.expand_less : Icons.expand_more,
+                        color: Colors.grey[600],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class FoodItemCard extends StatelessWidget {
+  final FoodItem item;
+  final bool isSelected;
+  final bool isMultiSelectMode;
+  final VoidCallback onTap;
+
+  const FoodItemCard({
+    super.key,
+    required this.item,
+    required this.isSelected,
+    required this.isMultiSelectMode,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final nutrition = item.nutrition;
+    final hasNutrition = nutrition != null;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      elevation: 2,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: isSelected
+            ? BorderSide(color: Theme.of(context).primaryColor, width: 2)
+            : BorderSide.none,
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      item.name,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF2D3748),
+                      ),
+                    ),
+                  ),
+                  if (isMultiSelectMode)
+                    Checkbox(
+                      value: isSelected,
+                      onChanged: (_) => onTap(),
+                      activeColor: Theme.of(context).primaryColor,
+                    )
+                  else
+                    Icon(
+                      Icons.chevron_right,
+                      color: Colors.grey[400],
+                      size: 24,
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              if (hasNutrition)
+                Row(
+                  children: [
+                    Expanded(
+                      child: NutritionStatBox(
+                        icon: Icons.local_fire_department,
+                        value: '${nutrition.calories ?? 0}',
+                        label: 'kcal',
+                        color: AppTheme.carolinaBlue,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: NutritionStatBox(
+                        icon: Icons.fitness_center,
+                        value: '${nutrition.protein?.toStringAsFixed(0) ?? 0}g',
+                        label: 'protein',
+                        color: AppTheme.protein,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: NutritionStatBox(
+                        icon: Icons.bakery_dining,
+                        value:
+                            '${nutrition.totalCarbohydrates?.toStringAsFixed(0) ?? 0}g',
+                        label: 'carbs',
+                        color: AppTheme.carbs,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: NutritionStatBox(
+                        icon: Icons.water_drop,
+                        value:
+                            '${nutrition.totalFat?.toStringAsFixed(0) ?? 0}g',
+                        label: 'fat',
+                        color: AppTheme.fats,
+                      ),
+                    ),
+                  ],
+                )
+              else
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.grey[100],
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    'No nutrition data available',
+                    style: TextStyle(
+                      color: Colors.grey[600],
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+              if (item.properties.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                DietaryIconsRow(properties: item.properties),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class NutritionStatBox extends StatelessWidget {
+  final IconData icon;
+  final String value;
+  final String label;
+  final Color color;
+
+  const NutritionStatBox({
+    super.key,
+    required this.icon,
+    required this.value,
+    required this.label,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+      decoration: BoxDecoration(
+        color: color.withAlpha(38),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 14,
+                color: color,
+              ),
+              const SizedBox(width: 3),
+              Flexible(
+                child: Text(
+                  value,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color: color.withAlpha(230),
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 10,
+              color: color.withAlpha(179),
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class DietaryIconsRow extends StatelessWidget {
+  final List<String> properties;
+
+  const DietaryIconsRow({
+    super.key,
+    required this.properties,
+  });
+
+  String _normalizeProperty(String prop) {
+    return prop.toLowerCase().replaceAll(' ', '-');
+  }
+
+  String? _findIconForProperty(String prop) {
+    final normalized = _normalizeProperty(prop);
+    for (final entry in dietaryIconMap.entries) {
+      if (_normalizeProperty(entry.key) == normalized) {
+        return entry.value;
+      }
+    }
+    return null;
+  }
+
+  String _findDisplayNameForProperty(String prop) {
+    final normalized = _normalizeProperty(prop);
+    for (final key in dietaryIconMap.keys) {
+      if (_normalizeProperty(key) == normalized) {
+        return key;
+      }
+    }
+    return prop;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final validProperties =
+        properties.where((prop) => _findIconForProperty(prop) != null).toList();
+
+    if (validProperties.isEmpty) return const SizedBox.shrink();
+
+    return Wrap(
+      spacing: 6,
+      runSpacing: 4,
+      children: validProperties.map((property) {
+        final iconFile = _findIconForProperty(property)!;
+        final displayName = _findDisplayNameForProperty(property);
+        return Tooltip(
+          message: displayName,
+          child: Container(
+            width: 28,
+            height: 28,
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: Colors.grey[100],
+              shape: BoxShape.circle,
+            ),
+            child: SvgPicture.asset(
+              'assets/dietary-preferences/$iconFile',
+              width: 20,
+              height: 20,
+            ),
+          ),
+        );
+      }).toList(),
+    );
   }
 }
