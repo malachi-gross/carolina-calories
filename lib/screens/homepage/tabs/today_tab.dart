@@ -1,6 +1,5 @@
 import 'package:carolina_calories/models/daily_log.dart';
 import 'package:carolina_calories/screens/homepage/components/nutrition/nutrition_summary.dart';
-import 'package:carolina_calories/screens/homepage/components/welcome_header.dart';
 import 'package:carolina_calories/screens/homepage/pages/food_log/embedded_food_log.dart';
 import 'package:carolina_calories/services/user_service.dart';
 import 'package:carolina_calories/services/food_log_service.dart';
@@ -41,12 +40,9 @@ class TodayTab extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const WelcomeHeader(showAccountIcon: false),
-                  const SizedBox(height: 24),
                   NutritionSummary(
-                    dailyLog: weeklyLogs.isNotEmpty
-                        ? weeklyLogs[0]
-                        : DailyLog(),
+                    dailyLog:
+                        weeklyLogs.isNotEmpty ? weeklyLogs[0] : DailyLog(),
                     nutritionTargets: nutritionTargets,
                     isWeightGain: isWeightGain,
                   ),
