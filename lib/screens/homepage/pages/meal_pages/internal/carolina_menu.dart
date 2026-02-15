@@ -1,5 +1,7 @@
+import 'package:carolina_calories/config/app_theme.dart';
 import 'package:carolina_calories/models/food_entry.dart';
 import 'package:carolina_calories/services/firebase_menu_service.dart';
+import 'package:carolina_calories/services/station_favorites_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
@@ -27,6 +29,108 @@ const dietaryIconMap = {
   'Organic': 'organic.svg',
   'Sustainable Seafood': 'sustainable-seafood.svg',
 };
+
+// Common allergens for filtering
+const commonAllergens = [
+  'Milk',
+  'Eggs',
+  'Fish',
+  'Shellfish',
+  'Tree Nuts',
+  'Peanuts',
+  'Wheat',
+  'Soy',
+  'Sesame',
+];
+
+// Filter state for menu filtering
+class FilterState {
+  final RangeValues? calorieRange;
+  final RangeValues? proteinRange;
+  final Set<String> includeDietaryPreferences;
+  final Set<String> excludeAllergens;
+
+  const FilterState({
+    this.calorieRange,
+    this.proteinRange,
+    this.includeDietaryPreferences = const {},
+    this.excludeAllergens = const {},
+  });
+
+  bool get hasActiveFilters =>
+      calorieRange != null ||
+      proteinRange != null ||
+      includeDietaryPreferences.isNotEmpty ||
+      excludeAllergens.isNotEmpty;
+
+  int get activeFilterCount {
+    int count = 0;
+    if (calorieRange != null) count++;
+    if (proteinRange != null) count++;
+    if (includeDietaryPreferences.isNotEmpty) count++;
+    if (excludeAllergens.isNotEmpty) count++;
+    return count;
+  }
+
+  bool itemPassesFilters(FoodItem item) {
+    // Check calorie range
+    if (calorieRange != null) {
+      final calories = item.nutrition?.calories ?? 0;
+      if (calories < calorieRange!.start || calories > calorieRange!.end) {
+        return false;
+      }
+    }
+
+    // Check protein range
+    if (proteinRange != null) {
+      final protein = item.nutrition?.protein ?? 0;
+      if (protein < proteinRange!.start || protein > proteinRange!.end) {
+        return false;
+      }
+    }
+
+    // Check dietary preferences (item must have ALL selected preferences)
+    if (includeDietaryPreferences.isNotEmpty) {
+      final itemProps = item.properties.map((p) => p.toLowerCase()).toSet();
+      for (final pref in includeDietaryPreferences) {
+        if (!itemProps.contains(pref.toLowerCase())) {
+          return false;
+        }
+      }
+    }
+
+    // Check allergens (item must NOT have ANY excluded allergens)
+    if (excludeAllergens.isNotEmpty) {
+      final itemAllergens = item.allergens.map((a) => a.toLowerCase()).toSet();
+      for (final allergen in excludeAllergens) {
+        if (itemAllergens.contains(allergen.toLowerCase())) {
+          return false;
+        }
+      }
+    }
+
+    return true;
+  }
+
+  FilterState copyWith({
+    RangeValues? calorieRange,
+    RangeValues? proteinRange,
+    Set<String>? includeDietaryPreferences,
+    Set<String>? excludeAllergens,
+    bool clearCalorieRange = false,
+    bool clearProteinRange = false,
+  }) {
+    return FilterState(
+      calorieRange:
+          clearCalorieRange ? null : (calorieRange ?? this.calorieRange),
+      proteinRange:
+          clearProteinRange ? null : (proteinRange ?? this.proteinRange),
+      includeDietaryPreferences:
+          includeDietaryPreferences ?? this.includeDietaryPreferences,
+      excludeAllergens: excludeAllergens ?? this.excludeAllergens,
+    );
+  }
+}
 
 class MealTime {
   final String name;
@@ -79,6 +183,8 @@ class _CarolinaMenuState extends State<CarolinaMenu>
   DailyMenu? _dailyMenu;
   TabController? _tabController;
   bool _isMultiSelectMode = false;
+  FilterState _filterState = const FilterState();
+  late StationFavoritesService _stationFavoritesService;
 
   final Set<FoodItem> _selectedItems = {};
   bool _isClosed = false;
@@ -95,11 +201,20 @@ class _CarolinaMenuState extends State<CarolinaMenu>
   void initState() {
     super.initState();
     selectedDate = DateTime.now();
+    _stationFavoritesService = StationFavoritesService();
+    _stationFavoritesService.loadFavorites(widget.urlIdentifier);
+    _stationFavoritesService.addListener(_onStationFavoritesChanged);
     fetchMenu();
+  }
+
+  void _onStationFavoritesChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    _stationFavoritesService.removeListener(_onStationFavoritesChanged);
+    _stationFavoritesService.dispose();
     _tabController?.dispose();
     super.dispose();
   }
@@ -197,6 +312,12 @@ class _CarolinaMenuState extends State<CarolinaMenu>
       } else {
         _selectedItems.add(item);
       }
+    });
+  }
+
+  void _updateFilterState(FilterState newState) {
+    setState(() {
+      _filterState = newState;
     });
   }
 
@@ -422,6 +543,9 @@ class _CarolinaMenuState extends State<CarolinaMenu>
                                   selectedItems: _selectedItems,
                                   onQuickAddToggle: _toggleMultiSelectMode,
                                   onFindMissingItem: _openFindMissingItem,
+                                  filterState: _filterState,
+                                  onFilterChanged: _updateFilterState,
+                                  stationFavoritesService: _stationFavoritesService,
                                 ))
                             .toList(),
                       )
@@ -455,6 +579,8 @@ class MenuActionBar extends StatelessWidget {
   final int selectedCount;
   final VoidCallback onQuickAddToggle;
   final VoidCallback onFindMissingItem;
+  final FilterState filterState;
+  final VoidCallback onFilterTap;
 
   const MenuActionBar({
     super.key,
@@ -462,16 +588,67 @@ class MenuActionBar extends StatelessWidget {
     required this.selectedCount,
     required this.onQuickAddToggle,
     required this.onFindMissingItem,
+    required this.filterState,
+    required this.onFilterTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final primaryColor = Theme.of(context).primaryColor;
+    final hasActiveFilters = filterState.hasActiveFilters;
+    final filterCount = filterState.activeFilterCount;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12.0),
       child: Row(
         children: [
+          ActionChip(
+            avatar: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Icon(
+                  Icons.filter_list,
+                  size: 18,
+                  color: hasActiveFilters ? Colors.white : primaryColor,
+                ),
+                if (hasActiveFilters)
+                  Positioned(
+                    right: -6,
+                    top: -6,
+                    child: Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Text(
+                        '$filterCount',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: primaryColor,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            label: Text(
+              'Filter',
+              style: TextStyle(
+                color: hasActiveFilters ? Colors.white : primaryColor,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            backgroundColor:
+                hasActiveFilters ? primaryColor : Colors.transparent,
+            side: BorderSide(color: primaryColor),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
+            onPressed: onFilterTap,
+          ),
+          const SizedBox(width: 8),
           Expanded(
             child: ActionChip(
               avatar: Icon(
@@ -480,11 +657,9 @@ class MenuActionBar extends StatelessWidget {
                 color: isMultiSelectMode ? Colors.white : primaryColor,
               ),
               label: Text(
-                isMultiSelectMode
-                    ? selectedCount > 0
-                        ? 'Quick Add ($selectedCount selected)'
-                        : 'Quick Add (tap items)'
-                    : 'Quick Add Multiple',
+                isMultiSelectMode && selectedCount > 0
+                    ? 'Quick Add ($selectedCount selected)'
+                    : 'Quick Add',
                 style: TextStyle(
                   color: isMultiSelectMode ? Colors.white : primaryColor,
                   fontWeight: FontWeight.w500,
@@ -543,6 +718,342 @@ class MenuActionBar extends StatelessWidget {
   }
 }
 
+class FilterBottomSheet extends StatefulWidget {
+  final FilterState currentFilters;
+  final ValueChanged<FilterState> onFiltersChanged;
+
+  const FilterBottomSheet({
+    super.key,
+    required this.currentFilters,
+    required this.onFiltersChanged,
+  });
+
+  @override
+  State<FilterBottomSheet> createState() => _FilterBottomSheetState();
+}
+
+class _FilterBottomSheetState extends State<FilterBottomSheet> {
+  late FilterState _localFilters;
+
+  // Calorie range presets
+  static const calorieRanges = [
+    (label: '<200', range: RangeValues(0, 200)),
+    (label: '200-400', range: RangeValues(200, 400)),
+    (label: '400-600', range: RangeValues(400, 600)),
+    (label: '600+', range: RangeValues(600, 2000)),
+  ];
+
+  // Protein range presets
+  static const proteinRanges = [
+    (label: '<10g', range: RangeValues(0, 10)),
+    (label: '10-20g', range: RangeValues(10, 20)),
+    (label: '20-30g', range: RangeValues(20, 30)),
+    (label: '30g+', range: RangeValues(30, 200)),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _localFilters = widget.currentFilters;
+  }
+
+  void _clearAllFilters() {
+    setState(() {
+      _localFilters = const FilterState();
+    });
+  }
+
+  void _applyFilters() {
+    widget.onFiltersChanged(_localFilters);
+    Navigator.of(context).pop();
+  }
+
+  void _toggleCalorieRange(RangeValues range) {
+    setState(() {
+      if (_localFilters.calorieRange == range) {
+        _localFilters = _localFilters.copyWith(clearCalorieRange: true);
+      } else {
+        _localFilters = _localFilters.copyWith(calorieRange: range);
+      }
+    });
+  }
+
+  void _toggleProteinRange(RangeValues range) {
+    setState(() {
+      if (_localFilters.proteinRange == range) {
+        _localFilters = _localFilters.copyWith(clearProteinRange: true);
+      } else {
+        _localFilters = _localFilters.copyWith(proteinRange: range);
+      }
+    });
+  }
+
+  void _toggleDietaryPreference(String preference) {
+    setState(() {
+      final newSet = Set<String>.from(_localFilters.includeDietaryPreferences);
+      if (newSet.contains(preference)) {
+        newSet.remove(preference);
+      } else {
+        newSet.add(preference);
+      }
+      _localFilters = _localFilters.copyWith(includeDietaryPreferences: newSet);
+    });
+  }
+
+  void _toggleAllergen(String allergen) {
+    setState(() {
+      final newSet = Set<String>.from(_localFilters.excludeAllergens);
+      if (newSet.contains(allergen)) {
+        newSet.remove(allergen);
+      } else {
+        newSet.add(allergen);
+      }
+      _localFilters = _localFilters.copyWith(excludeAllergens: newSet);
+    });
+  }
+
+  String _normalizeProperty(String prop) {
+    return prop.toLowerCase().replaceAll(' ', '-');
+  }
+
+  String? _findIconForProperty(String prop) {
+    final normalized = _normalizeProperty(prop);
+    for (final entry in dietaryIconMap.entries) {
+      if (_normalizeProperty(entry.key) == normalized) {
+        return entry.value;
+      }
+    }
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final primaryColor = Theme.of(context).primaryColor;
+
+    return DraggableScrollableSheet(
+      initialChildSize: 0.7,
+      minChildSize: 0.5,
+      maxChildSize: 0.9,
+      builder: (context, scrollController) {
+        return Container(
+          decoration: BoxDecoration(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          child: Column(
+            children: [
+              // Drag handle
+              Container(
+                margin: const EdgeInsets.only(top: 12, bottom: 8),
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey[300],
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              // Header
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Filter Menu',
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                    ),
+                    TextButton(
+                      onPressed: _localFilters.hasActiveFilters
+                          ? _clearAllFilters
+                          : null,
+                      child: const Text('Clear All'),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1),
+              // Filter sections
+              Expanded(
+                child: ListView(
+                  controller: scrollController,
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    // Calories section
+                    _buildSectionHeader(
+                      context,
+                      icon: Icons.local_fire_department,
+                      iconColor: MenuColors.calorieColor,
+                      title: 'Calories',
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: calorieRanges.map((preset) {
+                        final isSelected =
+                            _localFilters.calorieRange == preset.range;
+                        return FilterChip(
+                          label: Text(preset.label),
+                          selected: isSelected,
+                          onSelected: (_) => _toggleCalorieRange(preset.range),
+                          selectedColor: MenuColors.calorieColor.withAlpha(51),
+                          checkmarkColor: MenuColors.calorieColor,
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 20),
+                    // Protein section
+                    _buildSectionHeader(
+                      context,
+                      icon: Icons.fitness_center,
+                      iconColor: MenuColors.proteinColor,
+                      title: 'Protein',
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: proteinRanges.map((preset) {
+                        final isSelected =
+                            _localFilters.proteinRange == preset.range;
+                        return FilterChip(
+                          label: Text(preset.label),
+                          selected: isSelected,
+                          onSelected: (_) => _toggleProteinRange(preset.range),
+                          selectedColor: MenuColors.proteinColor.withAlpha(51),
+                          checkmarkColor: MenuColors.proteinColor,
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 20),
+                    // Dietary preferences section
+                    _buildSectionHeader(
+                      context,
+                      icon: Icons.eco,
+                      iconColor: Colors.green,
+                      title: 'Dietary Preferences',
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: dietaryIconMap.keys.map((pref) {
+                        final isSelected = _localFilters
+                            .includeDietaryPreferences
+                            .contains(pref);
+                        final iconFile = _findIconForProperty(pref);
+                        return FilterChip(
+                          avatar: iconFile != null
+                              ? SvgPicture.asset(
+                                  'assets/dietary-preferences/$iconFile',
+                                  width: 18,
+                                  height: 18,
+                                )
+                              : null,
+                          label: Text(pref),
+                          selected: isSelected,
+                          onSelected: (_) => _toggleDietaryPreference(pref),
+                          selectedColor: Colors.green.withAlpha(51),
+                          checkmarkColor: Colors.green,
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 20),
+                    // Allergens section
+                    _buildSectionHeader(
+                      context,
+                      icon: Icons.warning_amber,
+                      iconColor: Colors.orange,
+                      title: 'Exclude Allergens',
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: commonAllergens.map((allergen) {
+                        final isSelected =
+                            _localFilters.excludeAllergens.contains(allergen);
+                        return FilterChip(
+                          label: Text(allergen),
+                          selected: isSelected,
+                          onSelected: (_) => _toggleAllergen(allergen),
+                          selectedColor: Colors.red.withAlpha(51),
+                          checkmarkColor: Colors.red,
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 80),
+                  ],
+                ),
+              ),
+              // Apply button
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).scaffoldBackgroundColor,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withAlpha(13),
+                      blurRadius: 8,
+                      offset: const Offset(0, -2),
+                    ),
+                  ],
+                ),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: _applyFilters,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: primaryColor,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: Text(
+                      _localFilters.hasActiveFilters
+                          ? 'Apply Filters (${_localFilters.activeFilterCount})'
+                          : 'Apply Filters',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildSectionHeader(
+    BuildContext context, {
+    required IconData icon,
+    required Color iconColor,
+    required String title,
+  }) {
+    return Row(
+      children: [
+        Icon(icon, size: 20, color: iconColor),
+        const SizedBox(width: 8),
+        Text(
+          title,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+        ),
+      ],
+    );
+  }
+}
+
 class MealView extends StatefulWidget {
   final Meal meal;
   final Function(FoodItem) onItemSelected;
@@ -550,6 +1061,9 @@ class MealView extends StatefulWidget {
   final Set<FoodItem> selectedItems;
   final VoidCallback onQuickAddToggle;
   final VoidCallback onFindMissingItem;
+  final FilterState filterState;
+  final ValueChanged<FilterState> onFilterChanged;
+  final StationFavoritesService stationFavoritesService;
 
   const MealView({
     super.key,
@@ -559,6 +1073,9 @@ class MealView extends StatefulWidget {
     required this.selectedItems,
     required this.onQuickAddToggle,
     required this.onFindMissingItem,
+    required this.filterState,
+    required this.onFilterChanged,
+    required this.stationFavoritesService,
   });
 
   @override
@@ -586,8 +1103,23 @@ class _MealViewState extends State<MealView> {
     super.dispose();
   }
 
+  void _showFilterBottomSheet() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => FilterBottomSheet(
+        currentFilters: widget.filterState,
+        onFiltersChanged: widget.onFilterChanged,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    // Sort stations with favorites first
+    final sortedStations = widget.stationFavoritesService.sortStations(widget.meal.stations);
+
     return widget.meal.stations.isEmpty
         ? const Center(child: Text('No items available for this meal'))
         : Column(
@@ -618,37 +1150,53 @@ class _MealViewState extends State<MealView> {
                 selectedCount: widget.selectedItems.length,
                 onQuickAddToggle: widget.onQuickAddToggle,
                 onFindMissingItem: widget.onFindMissingItem,
+                filterState: widget.filterState,
+                onFilterTap: _showFilterBottomSheet,
               ),
               const SizedBox(height: 8),
               Expanded(
                 child: ListView.builder(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
-                  itemCount: widget.meal.stations.length,
+                  itemCount: sortedStations.length,
                   itemBuilder: (context, index) {
-                    final station = widget.meal.stations[index];
+                    final station = sortedStations[index];
                     final isExpanded = _expandedStations[station.name] ?? false;
+                    final hasActiveFilters =
+                        widget.filterState.hasActiveFilters;
                     final filteredItems = station.items
                         .where((item) =>
-                            item.name.toLowerCase().contains(_searchQuery))
+                            item.name.toLowerCase().contains(_searchQuery) &&
+                            widget.filterState.itemPassesFilters(item))
                         .toList();
 
-                    if (filteredItems.isEmpty && _searchQuery.isNotEmpty) {
+                    if (filteredItems.isEmpty &&
+                        (_searchQuery.isNotEmpty || hasActiveFilters)) {
                       return const SizedBox.shrink();
                     }
+
+                    final isFavorite = widget.stationFavoritesService.isFavorite(station.name);
 
                     return Column(
                       children: [
                         StationHeader(
                           stationName: station.name,
                           itemCount: filteredItems.length,
-                          isExpanded: isExpanded || _searchQuery.isNotEmpty,
+                          isExpanded: isExpanded ||
+                              _searchQuery.isNotEmpty ||
+                              hasActiveFilters,
+                          isFavorite: isFavorite,
                           onTap: () {
                             setState(() {
                               _expandedStations[station.name] = !isExpanded;
                             });
                           },
+                          onFavoriteTap: () {
+                            widget.stationFavoritesService.toggleFavorite(station.name);
+                          },
                         ),
-                        if (isExpanded || _searchQuery.isNotEmpty)
+                        if (isExpanded ||
+                            _searchQuery.isNotEmpty ||
+                            hasActiveFilters)
                           ...filteredItems.map((item) {
                             return FoodItemCard(
                               item: item,
@@ -671,14 +1219,18 @@ class StationHeader extends StatelessWidget {
   final String stationName;
   final int itemCount;
   final bool isExpanded;
+  final bool isFavorite;
   final VoidCallback onTap;
+  final VoidCallback onFavoriteTap;
 
   const StationHeader({
     super.key,
     required this.stationName,
     required this.itemCount,
     required this.isExpanded,
+    required this.isFavorite,
     required this.onTap,
+    required this.onFavoriteTap,
   });
 
   @override
@@ -706,7 +1258,7 @@ class StationHeader extends StatelessWidget {
               Container(
                 width: 4,
                 decoration: BoxDecoration(
-                  color: primaryColor,
+                  color: isFavorite ? Colors.amber : primaryColor,
                   borderRadius: const BorderRadius.only(
                     topLeft: Radius.circular(12),
                     bottomLeft: Radius.circular(12),
@@ -721,12 +1273,6 @@ class StationHeader extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      Icon(
-                        Icons.restaurant_menu,
-                        size: 20,
-                        color: primaryColor,
-                      ),
-                      const SizedBox(width: 10),
                       Expanded(
                         child: Text(
                           stationName,
@@ -755,6 +1301,19 @@ class StationHeader extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
+                      GestureDetector(
+                        onTap: onFavoriteTap,
+                        behavior: HitTestBehavior.opaque,
+                        child: Padding(
+                          padding: const EdgeInsets.all(4),
+                          child: Icon(
+                            isFavorite ? Icons.star : Icons.star_border,
+                            color: isFavorite ? Colors.amber : Colors.grey[400],
+                            size: 24,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
                       Icon(
                         isExpanded ? Icons.expand_less : Icons.expand_more,
                         color: Colors.grey[600],
@@ -842,7 +1401,7 @@ class FoodItemCard extends StatelessWidget {
                         icon: Icons.local_fire_department,
                         value: '${nutrition.calories ?? 0}',
                         label: 'kcal',
-                        color: MenuColors.calorieColor,
+                        color: AppTheme.carolinaBlue,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -851,7 +1410,7 @@ class FoodItemCard extends StatelessWidget {
                         icon: Icons.fitness_center,
                         value: '${nutrition.protein?.toStringAsFixed(0) ?? 0}g',
                         label: 'protein',
-                        color: MenuColors.proteinColor,
+                        color: AppTheme.protein,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -861,16 +1420,17 @@ class FoodItemCard extends StatelessWidget {
                         value:
                             '${nutrition.totalCarbohydrates?.toStringAsFixed(0) ?? 0}g',
                         label: 'carbs',
-                        color: MenuColors.carbColor,
+                        color: AppTheme.carbs,
                       ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: NutritionStatBox(
                         icon: Icons.water_drop,
-                        value: '${nutrition.totalFat?.toStringAsFixed(0) ?? 0}g',
+                        value:
+                            '${nutrition.totalFat?.toStringAsFixed(0) ?? 0}g',
                         label: 'fat',
-                        color: MenuColors.fatColor,
+                        color: AppTheme.fats,
                       ),
                     ),
                   ],
@@ -976,11 +1536,34 @@ class DietaryIconsRow extends StatelessWidget {
     required this.properties,
   });
 
+  String _normalizeProperty(String prop) {
+    return prop.toLowerCase().replaceAll(' ', '-');
+  }
+
+  String? _findIconForProperty(String prop) {
+    final normalized = _normalizeProperty(prop);
+    for (final entry in dietaryIconMap.entries) {
+      if (_normalizeProperty(entry.key) == normalized) {
+        return entry.value;
+      }
+    }
+    return null;
+  }
+
+  String _findDisplayNameForProperty(String prop) {
+    final normalized = _normalizeProperty(prop);
+    for (final key in dietaryIconMap.keys) {
+      if (_normalizeProperty(key) == normalized) {
+        return key;
+      }
+    }
+    return prop;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final validProperties = properties
-        .where((prop) => dietaryIconMap.containsKey(prop))
-        .toList();
+    final validProperties =
+        properties.where((prop) => _findIconForProperty(prop) != null).toList();
 
     if (validProperties.isEmpty) return const SizedBox.shrink();
 
@@ -988,9 +1571,10 @@ class DietaryIconsRow extends StatelessWidget {
       spacing: 6,
       runSpacing: 4,
       children: validProperties.map((property) {
-        final iconFile = dietaryIconMap[property]!;
+        final iconFile = _findIconForProperty(property)!;
+        final displayName = _findDisplayNameForProperty(property);
         return Tooltip(
-          message: property,
+          message: displayName,
           child: Container(
             width: 28,
             height: 28,
