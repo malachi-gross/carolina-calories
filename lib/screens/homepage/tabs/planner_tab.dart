@@ -111,7 +111,8 @@ class _PlannerTabState extends State<PlannerTab> {
     final displayName = locationId == 'chase' ? 'Chase' : 'Top of Lenoir';
 
     try {
-      final dailyMenu = await FirebaseMenuService.getMenuData(locationId, dateStr);
+      final dailyMenu =
+          await FirebaseMenuService.getMenuData(locationId, dateStr);
       if (dailyMenu != null && mounted) {
         setState(() {
           _diningHallMenus[displayName] = dailyMenu;
@@ -283,8 +284,7 @@ class _PlannerTabState extends State<PlannerTab> {
                               child: Padding(
                                 padding: const EdgeInsets.all(16),
                                 child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Row(
                                       mainAxisAlignment:
@@ -302,8 +302,8 @@ class _PlannerTabState extends State<PlannerTab> {
                                           style: TextStyle(
                                             fontSize: 16,
                                             fontWeight: FontWeight.w600,
-                                            color: Theme.of(context)
-                                                .primaryColor,
+                                            color:
+                                                Theme.of(context).primaryColor,
                                           ),
                                         ),
                                       ],
@@ -485,7 +485,6 @@ class _PlannerTabState extends State<PlannerTab> {
       margin: const EdgeInsets.symmetric(vertical: 8),
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
         itemCount: 7,
         itemBuilder: (context, index) {
           final date = _selectedWeekStart.add(Duration(days: index));
@@ -499,7 +498,7 @@ class _PlannerTabState extends State<PlannerTab> {
             },
             child: Container(
               width: 50,
-              margin: const EdgeInsets.symmetric(horizontal: 4),
+              margin: const EdgeInsets.symmetric(horizontal: 2),
               decoration: BoxDecoration(
                 color: isSelected
                     ? Theme.of(context).primaryColor

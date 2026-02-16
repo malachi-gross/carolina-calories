@@ -2,7 +2,6 @@ import 'package:carolina_calories/models/food_entry.dart';
 import 'package:carolina_calories/screens/authentication/email_verification.dart';
 import 'package:carolina_calories/screens/main_shell.dart';
 import 'package:carolina_calories/screens/homepage/pages/favorites_page.dart';
-import 'package:carolina_calories/screens/homepage/pages/food_log/food_log_page.dart';
 import 'package:carolina_calories/screens/homepage/pages/meal_pages/external/external_menu.dart';
 import 'package:carolina_calories/screens/homepage/pages/meal_pages/external/external_nutrition_info.dart';
 import 'package:carolina_calories/screens/homepage/pages/meal_pages/internal/carolina_menu.dart';
@@ -19,7 +18,6 @@ import 'package:carolina_calories/services/firebase_menu_service.dart';
 import 'package:go_router/go_router.dart';
 
 import '../screens/authentication/reset_confirmation.dart';
-import '../screens/homepage/pages/meal_planner/meal_planner.dart';
 
 GoRouter createRouter() {
   return GoRouter(
@@ -69,16 +67,6 @@ GoRouter createRouter() {
       ),
 
       // Food and Meal Related Routes
-      GoRoute(
-          path: '/food-log',
-          builder: (context, state) {
-            final Map<String, dynamic> params =
-                state.extra as Map<String, dynamic>;
-            return FoodLog(
-              nutritionTargets: params['nutritionTargets'],
-              isWeightGain: params['isWeightGain'] as bool,
-            );
-          }),
       GoRoute(
         path: '/favorites-page',
         builder: (context, state) => FavoritesPage(
@@ -174,13 +162,6 @@ GoRouter createRouter() {
       GoRoute(
         path: '/profileSetup',
         builder: (context, state) => const ProfileSetup(),
-      ),
-
-      GoRoute(
-        path: '/meal-planner',
-        builder: (context, state) => MealPlanner(
-          nutritionTargets: state.extra as Map<String, dynamic>?,
-        ),
       ),
     ],
   );
