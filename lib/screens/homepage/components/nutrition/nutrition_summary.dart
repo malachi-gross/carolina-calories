@@ -30,22 +30,6 @@ class _NutritionSummaryState extends State<NutritionSummary> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.restaurant_menu,
-                  color: AppTheme.carolinaBlue, size: 28),
-              SizedBox(width: 12),
-              Text(
-                'Today\'s Nutrition',
-                style: TextStyle(
-                    color: AppTheme.carolinaBlue,
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold),
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
           _buildCalorieCard(),
           const SizedBox(height: 24),
           const Text(

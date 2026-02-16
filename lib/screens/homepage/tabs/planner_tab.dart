@@ -223,154 +223,133 @@ class _PlannerTabState extends State<PlannerTab> {
           ),
         ),
       ),
-      child: Scaffold(
-        backgroundColor: Colors.white,
-        body: NestedScrollView(
-          headerSliverBuilder: (context, innerBoxIsScrolled) => [
-            _buildSliverAppBar(innerBoxIsScrolled),
-          ],
-          body: _isLoading
-              ? const Center(child: CircularProgressIndicator())
-              : Column(
-                  children: [
-                    _buildWeekNavigator(),
-                    Expanded(
-                      child: PageView.builder(
-                        controller: _pageController,
-                        onPageChanged: (index) {
-                          if (mounted) {
-                            setState(() {
-                              _currentPageIndex = index;
-                              _selectedDate =
-                                  _selectedWeekStart.add(Duration(days: index));
-                            });
-                            _loadAllDiningHallMenus();
-                          }
-                        },
-                        itemCount: 7,
-                        itemBuilder: (context, index) {
-                          final date =
-                              _selectedWeekStart.add(Duration(days: index));
-                          final dateStr = DateFormat('yyyy-MM-dd').format(date);
-                          final mealsForDay = _getMealsForDay(date);
+      child: SafeArea(
+        child: _isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Meal Planner',
+                          style: TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.navyBlue,
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.calendar_month_outlined),
+                          onPressed: () => _selectWeek(context),
+                          color: AppTheme.navyBlue,
+                        ),
+                      ],
+                    ),
+                  ),
+                  _buildWeekNavigator(),
+                  Expanded(
+                    child: PageView.builder(
+                      controller: _pageController,
+                      onPageChanged: (index) {
+                        if (mounted) {
+                          setState(() {
+                            _currentPageIndex = index;
+                            _selectedDate =
+                                _selectedWeekStart.add(Duration(days: index));
+                          });
+                          _loadAllDiningHallMenus();
+                        }
+                      },
+                      itemCount: 7,
+                      itemBuilder: (context, index) {
+                        final date =
+                            _selectedWeekStart.add(Duration(days: index));
+                        final dateStr = DateFormat('yyyy-MM-dd').format(date);
+                        final mealsForDay = _getMealsForDay(date);
 
-                          final totals =
-                              _calculateDailyTotals(dateStr, _weeklyPlan);
-                          final targets = nutritionTargets;
+                        final totals =
+                            _calculateDailyTotals(dateStr, _weeklyPlan);
+                        final targets = nutritionTargets;
 
-                          return ListView(
-                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 90),
-                            children: [
-                              Card(
-                                margin: const EdgeInsets.only(bottom: 16),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(16),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          const Text(
-                                            "Daily Summary",
-                                            style: TextStyle(
-                                              fontSize: 18,
-                                              fontWeight: FontWeight.w600,
-                                            ),
+                        return ListView(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 90),
+                          children: [
+                            Card(
+                              margin: const EdgeInsets.only(bottom: 16),
+                              child: Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        const Text(
+                                          "Daily Summary",
+                                          style: TextStyle(
+                                            fontSize: 18,
+                                            fontWeight: FontWeight.w600,
                                           ),
-                                          Text(
-                                            "${totals['calories']?.round()} / ${targets!['calories']} kcal",
-                                            style: TextStyle(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.w600,
-                                              color: Theme.of(context)
-                                                  .primaryColor,
-                                            ),
+                                        ),
+                                        Text(
+                                          "${totals['calories']?.round()} / ${targets!['calories']} kcal",
+                                          style: TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w600,
+                                            color: Theme.of(context)
+                                                .primaryColor,
                                           ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 16),
-                                      _buildNutrientProgressBar(
-                                        "Protein",
-                                        totals['protein']!.toDouble(),
-                                        targets['protein']!.toDouble(),
-                                        AppTheme.protein,
-                                        "g",
-                                      ),
-                                      const SizedBox(height: 12),
-                                      _buildNutrientProgressBar(
-                                        "Carbs",
-                                        totals['carbs']!.toDouble(),
-                                        targets['carbs']!.toDouble(),
-                                        AppTheme.carbs,
-                                        "g",
-                                      ),
-                                      const SizedBox(height: 12),
-                                      _buildNutrientProgressBar(
-                                        "Fat",
-                                        totals['fat']!.toDouble(),
-                                        targets['fat']!.toDouble(),
-                                        AppTheme.fats,
-                                        "g",
-                                      ),
-                                    ],
-                                  ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 16),
+                                    _buildNutrientProgressBar(
+                                      "Protein",
+                                      totals['protein']!.toDouble(),
+                                      targets['protein']!.toDouble(),
+                                      AppTheme.protein,
+                                      "g",
+                                    ),
+                                    const SizedBox(height: 12),
+                                    _buildNutrientProgressBar(
+                                      "Carbs",
+                                      totals['carbs']!.toDouble(),
+                                      targets['carbs']!.toDouble(),
+                                      AppTheme.carbs,
+                                      "g",
+                                    ),
+                                    const SizedBox(height: 12),
+                                    _buildNutrientProgressBar(
+                                      "Fat",
+                                      totals['fat']!.toDouble(),
+                                      targets['fat']!.toDouble(),
+                                      AppTheme.fats,
+                                      "g",
+                                    ),
+                                  ],
                                 ),
                               ),
-                              ...mealsForDay.map((mealTime) {
-                                final meals =
-                                    _weeklyPlan[dateStr]?[mealTime] ?? [];
-                                return _buildMealTimeCard(
-                                    dateStr, mealTime, meals);
-                              }),
-                            ],
-                          );
-                        },
-                      ),
+                            ),
+                            ...mealsForDay.map((mealTime) {
+                              final meals =
+                                  _weeklyPlan[dateStr]?[mealTime] ?? [];
+                              return _buildMealTimeCard(
+                                  dateStr, mealTime, meals);
+                            }),
+                          ],
+                        );
+                      },
                     ),
-                  ],
-                ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSliverAppBar(bool innerBoxIsScrolled) {
-    return SliverAppBar(
-      foregroundColor: AppTheme.carolinaBlue,
-      pinned: true,
-      forceElevated: innerBoxIsScrolled,
-      backgroundColor: Colors.white,
-      expandedHeight: 100,
-      collapsedHeight: kToolbarHeight,
-      automaticallyImplyLeading: false,
-      flexibleSpace: const FlexibleSpaceBar(
-        expandedTitleScale: 1.3,
-        titlePadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        title: Column(
-          mainAxisAlignment: MainAxisAlignment.end,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Meal Planner',
-              style: TextStyle(
-                color: AppTheme.carolinaBlue,
-                fontWeight: FontWeight.w600,
+                  ),
+                ],
               ),
-            ),
-          ],
-        ),
       ),
-      actions: [
-        IconButton(
-          icon: const Icon(Icons.calendar_month_outlined),
-          onPressed: () => _selectWeek(context),
-          color: AppTheme.carolinaBlue,
-        ),
-        const SizedBox(width: 8),
-      ],
     );
   }
 

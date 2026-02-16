@@ -445,71 +445,51 @@ class _SettingsTabState extends State<SettingsTab> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return Scaffold(
-        body: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [AppTheme.carolinaBlue, AppTheme.mediumGray],
-            ),
-          ),
-          child: const Center(
-            child: CircularProgressIndicator(color: Colors.white),
-          ),
+      return const SafeArea(
+        child: Center(
+          child: CircularProgressIndicator(),
         ),
       );
     }
 
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
-      child: Scaffold(
-        body: CustomScrollView(
-          slivers: [
-            SliverAppBar(
-              expandedHeight: 125,
-              floating: false,
-              pinned: true,
-              automaticallyImplyLeading: false,
-              flexibleSpace: FlexibleSpaceBar(
-                background: Container(
-                  color: AppTheme.carolinaBlue,
-                ),
-                title: const Text(
-                  'Profile Settings',
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
+      child: SafeArea(
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: Form(
+            key: _formKey,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Settings',
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.navyBlue,
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 24),
+                  Center(child: _buildProfileHeader()),
+                  const SizedBox(height: 24),
+                  _buildPersonalInfoSection(),
+                  const SizedBox(height: 24),
+                  _buildGoalsSection(),
+                  const SizedBox(height: 24),
+                  _buildNutritionTargetsSection(),
+                  const SizedBox(height: 32),
+                  _buildSaveButton(),
+                  const SizedBox(height: 32),
+                  _buildAccountActions(),
+                  const SizedBox(height: 32),
+                ],
               ),
             ),
-            SliverToBoxAdapter(
-              child: Form(
-                key: _formKey,
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
-                    children: [
-                      _buildProfileHeader(),
-                      const SizedBox(height: 24),
-                      _buildPersonalInfoSection(),
-                      const SizedBox(height: 24),
-                      _buildGoalsSection(),
-                      const SizedBox(height: 24),
-                      _buildNutritionTargetsSection(),
-                      const SizedBox(height: 32),
-                      _buildSaveButton(),
-                      const SizedBox(height: 32),
-                      _buildAccountActions(),
-                      const SizedBox(height: 32),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -563,7 +543,7 @@ class _SettingsTabState extends State<SettingsTab> {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.05),
@@ -583,7 +563,7 @@ class _SettingsTabState extends State<SettingsTab> {
               Text(
                 'Personal Information',
                 style: TextStyle(
-                  fontSize: 20,
+                  fontSize: 18,
                   fontWeight: FontWeight.bold,
                   color: Color(0xFF13294B),
                 ),
@@ -684,7 +664,7 @@ class _SettingsTabState extends State<SettingsTab> {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.05),
@@ -704,7 +684,7 @@ class _SettingsTabState extends State<SettingsTab> {
               Text(
                 'Nutrition Targets',
                 style: TextStyle(
-                  fontSize: 20,
+                  fontSize: 18,
                   fontWeight: FontWeight.bold,
                   color: Color(0xFF13294B),
                 ),
@@ -893,7 +873,7 @@ class _SettingsTabState extends State<SettingsTab> {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.05),
@@ -913,7 +893,7 @@ class _SettingsTabState extends State<SettingsTab> {
               Text(
                 'Goals & Activity',
                 style: TextStyle(
-                  fontSize: 20,
+                  fontSize: 18,
                   fontWeight: FontWeight.bold,
                   color: Color(0xFF13294B),
                 ),
@@ -1142,7 +1122,7 @@ class _SettingsTabState extends State<SettingsTab> {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.05),
@@ -1165,7 +1145,7 @@ class _SettingsTabState extends State<SettingsTab> {
               Text(
                 'Account Actions',
                 style: TextStyle(
-                  fontSize: 20,
+                  fontSize: 18,
                   fontWeight: FontWeight.bold,
                   color: Color(0xFF13294B),
                 ),

@@ -6,6 +6,8 @@ import 'package:carolina_calories/services/food_log_service.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../config/app_theme.dart';
+
 class StatsTab extends StatelessWidget {
   const StatsTab({super.key});
 
@@ -20,17 +22,8 @@ class StatsTab extends StatelessWidget {
     final monthlyLogs = foodLogService.monthlyLogs;
     final isLoadingMonthly = foodLogService.isLoadingMonthly;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Statistics',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        elevation: 0,
-        automaticallyImplyLeading: false,
-      ),
-      body: RefreshIndicator(
+    return SafeArea(
+      child: RefreshIndicator(
         onRefresh: () async {
           await foodLogService.refresh();
         },
@@ -39,10 +32,20 @@ class StatsTab extends StatelessWidget {
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             child: Padding(
-              padding: const EdgeInsets.all(16.0),
+              padding: const EdgeInsets.symmetric(horizontal: 16.0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Statistics',
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.navyBlue,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
                   NutritionTrends(
                     weeklyLogs: weeklyLogs,
                     monthlyLogs: monthlyLogs,

@@ -20,14 +20,8 @@ class TodayTab extends StatelessWidget {
     final isWeightGain = userService.isWeightGain;
     final weeklyLogs = foodLogService.weeklyLogs;
 
-    return Scaffold(
-      appBar: AppBar(
-        foregroundColor: Colors.white,
-        title: const Text('Carolina Calories'),
-        backgroundColor: AppTheme.carolinaBlue,
-        automaticallyImplyLeading: false,
-      ),
-      body: RefreshIndicator(
+    return SafeArea(
+      child: RefreshIndicator(
         onRefresh: () async {
           await foodLogService.refresh();
         },
@@ -36,10 +30,20 @@ class TodayTab extends StatelessWidget {
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             child: Padding(
-              padding: const EdgeInsets.all(16.0),
+              padding: const EdgeInsets.symmetric(horizontal: 16.0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Today',
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.navyBlue,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
                   NutritionSummary(
                     dailyLog:
                         weeklyLogs.isNotEmpty ? weeklyLogs[0] : DailyLog(),
