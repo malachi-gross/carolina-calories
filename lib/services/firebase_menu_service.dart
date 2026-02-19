@@ -2,7 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 
-class NutritionInfo {
+/// Menu-specific nutrition info that includes serving size (used for display)
+class MenuNutritionInfo {
   final int? calories;
   final String? servingSize;
   final double? totalFat;
@@ -15,7 +16,7 @@ class NutritionInfo {
   final double? sugars;
   final double? protein;
 
-  NutritionInfo({
+  MenuNutritionInfo({
     this.calories,
     this.servingSize,
     this.totalFat,
@@ -29,8 +30,8 @@ class NutritionInfo {
     this.protein,
   });
 
-  factory NutritionInfo.fromMap(Map<String, dynamic> data) {
-    return NutritionInfo(
+  factory MenuNutritionInfo.fromMap(Map<String, dynamic> data) {
+    return MenuNutritionInfo(
       calories: data['calories'],
       servingSize: data['serving_size'],
       totalFat: (data['total_fat']?['amount'] as num?)?.toDouble(),
@@ -51,7 +52,7 @@ class FoodItem {
   final String recipeId;
   final List<String> allergens;
   final List<String> properties;
-  final NutritionInfo? nutrition;
+  final MenuNutritionInfo? nutrition;
 
   FoodItem({
     required this.name,
@@ -68,7 +69,7 @@ class FoodItem {
       allergens: List<String>.from(data['allergens'] ?? []),
       properties: List<String>.from(data['properties'] ?? []),
       nutrition: data['nutrition'] != null
-          ? NutritionInfo.fromMap(data['nutrition'])
+          ? MenuNutritionInfo.fromMap(data['nutrition'])
           : null,
     );
   }

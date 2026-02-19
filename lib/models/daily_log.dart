@@ -46,29 +46,11 @@ class DailyLog {
         entries.indexWhere((e) => e.foodItem == newEntry.foodItem);
 
     if (existingIndex != -1) {
-      // Create new entry with combined multiplier
+      // Create new entry with combined multiplier using copyWith
       FoodEntry existingEntry = entries[existingIndex];
-      FoodEntry combinedEntry = FoodEntry(
-        foodItem: existingEntry.foodItem,
+      entries[existingIndex] = existingEntry.copyWith(
         multiplier: existingEntry.multiplier + newEntry.multiplier,
-        calories: existingEntry.calories,
-        protein: existingEntry.protein,
-        carbs: existingEntry.carbs,
-        fat: existingEntry.fat,
-        saturatedFat: existingEntry.saturatedFat,
-        transFat: existingEntry.transFat,
-        cholesterol: existingEntry.cholesterol,
-        fiber: existingEntry.fiber,
-        sugar: existingEntry.sugar,
-        calcium: existingEntry.calcium,
-        iron: existingEntry.iron,
-        potassium: existingEntry.potassium,
-        vitaminD: existingEntry.vitaminD,
-        sodium: existingEntry.sodium,
       );
-
-      // Replace existing entry with combined entry
-      entries[existingIndex] = combinedEntry;
     } else {
       // Add new entry if no matching entry exists
       entries.add(newEntry);
@@ -83,23 +65,8 @@ class DailyLog {
     int index = entries.indexWhere((e) => e.foodItem == entry.foodItem);
     if (index != -1) {
       FoodEntry existingEntry = entries[index];
-      entries[index] = FoodEntry(
-        foodItem: existingEntry.foodItem,
+      entries[index] = existingEntry.copyWith(
         multiplier: existingEntry.multiplier + 0.5,
-        calories: existingEntry.calories,
-        protein: existingEntry.protein,
-        carbs: existingEntry.carbs,
-        fat: existingEntry.fat,
-        saturatedFat: existingEntry.saturatedFat,
-        transFat: existingEntry.transFat,
-        cholesterol: existingEntry.cholesterol,
-        fiber: existingEntry.fiber,
-        sugar: existingEntry.sugar,
-        calcium: existingEntry.calcium,
-        iron: existingEntry.iron,
-        potassium: existingEntry.potassium,
-        vitaminD: existingEntry.vitaminD,
-        sodium: existingEntry.sodium,
       );
     } else {
       entries.add(entry);
@@ -111,23 +78,8 @@ class DailyLog {
     if (index != -1) {
       FoodEntry existingEntry = entries[index];
       if (existingEntry.multiplier > 0.5) {
-        entries[index] = FoodEntry(
-          foodItem: existingEntry.foodItem,
+        entries[index] = existingEntry.copyWith(
           multiplier: existingEntry.multiplier - 0.5,
-          calories: existingEntry.calories,
-          protein: existingEntry.protein,
-          carbs: existingEntry.carbs,
-          fat: existingEntry.fat,
-          saturatedFat: existingEntry.saturatedFat,
-          transFat: existingEntry.transFat,
-          cholesterol: existingEntry.cholesterol,
-          fiber: existingEntry.fiber,
-          sugar: existingEntry.sugar,
-          calcium: existingEntry.calcium,
-          iron: existingEntry.iron,
-          potassium: existingEntry.potassium,
-          vitaminD: existingEntry.vitaminD,
-          sodium: existingEntry.sodium,
         );
       } else {
         entries.removeAt(index);

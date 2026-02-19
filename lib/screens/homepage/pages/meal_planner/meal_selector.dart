@@ -284,24 +284,6 @@ class _MealSelectorState extends State<MealSelector> {
     );
   }
 
-  /// Create FoodEntry from FoodItem with cached nutrition data
-  FoodEntry _createFoodEntryFromItem(FoodItem item) {
-    final nutrition = item.nutrition;
-    return FoodEntry(
-      foodItem: item.name,
-      calories: nutrition?.calories?.toDouble() ?? 0,
-      protein: nutrition?.protein ?? 0,
-      carbs: nutrition?.totalCarbohydrates ?? 0,
-      fat: nutrition?.totalFat ?? 0,
-      saturatedFat: nutrition?.saturatedFat ?? 0,
-      transFat: nutrition?.transFat ?? 0,
-      cholesterol: nutrition?.cholesterol ?? 0,
-      fiber: nutrition?.dietaryFiber ?? 0,
-      sugar: nutrition?.sugars ?? 0,
-      sodium: nutrition?.sodium ?? 0,
-    );
-  }
-
   Widget _buildStationCard(String station, List<FoodItem> items) {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -361,7 +343,7 @@ class _MealSelectorState extends State<MealSelector> {
                     color: Colors.grey,
                   ),
                   onTap: () {
-                    final foodEntry = _createFoodEntryFromItem(item);
+                    final foodEntry = FoodEntry.fromFoodItem(item);
                     widget.onMealSelected(foodEntry);
                   },
                 ))

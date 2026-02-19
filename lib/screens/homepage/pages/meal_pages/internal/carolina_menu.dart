@@ -332,7 +332,7 @@ class _CarolinaMenuState extends State<CarolinaMenu>
   }
 
   Future<void> _addSelectedItems() async {
-    final entries = _selectedItems.map(_createFoodEntryFromFoodItem).toList();
+    final entries = _selectedItems.map((item) => FoodEntry.fromFoodItem(item)).toList();
 
     if (!mounted) return;
 
@@ -374,22 +374,6 @@ class _CarolinaMenuState extends State<CarolinaMenu>
         ),
       );
     }
-  }
-
-  FoodEntry _createFoodEntryFromFoodItem(FoodItem item) {
-    return FoodEntry(
-      foodItem: item.name,
-      calories: item.nutrition?.calories?.toDouble() ?? 0,
-      protein: item.nutrition?.protein ?? 0,
-      carbs: item.nutrition?.totalCarbohydrates ?? 0,
-      fat: item.nutrition?.totalFat ?? 0,
-      saturatedFat: item.nutrition?.saturatedFat ?? 0,
-      transFat: item.nutrition?.transFat ?? 0,
-      cholesterol: item.nutrition?.cholesterol ?? 0,
-      fiber: item.nutrition?.dietaryFiber ?? 0,
-      sugar: item.nutrition?.sugars ?? 0,
-      sodium: item.nutrition?.sodium ?? 0,
-    );
   }
 
   void _onItemSelected(FoodItem item) async {

@@ -84,7 +84,7 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
 
   Future<void> _toggleFavorite() async {
     try {
-      final foodEntry = _createFoodEntry();
+      final foodEntry = FoodEntry.fromFoodItem(widget.foodItem, multiplier: multiplier);
 
       if (_isFavorite) {
         await _firestore
@@ -253,25 +253,8 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
   }
 
   void _addToDaily() {
-    final foodEntry = _createFoodEntry();
+    final foodEntry = FoodEntry.fromFoodItem(widget.foodItem, multiplier: multiplier);
     Navigator.pop(context, [foodEntry]);
-  }
-
-  FoodEntry _createFoodEntry() {
-    return FoodEntry(
-      foodItem: widget.foodItem.name,
-      multiplier: multiplier,
-      calories: widget.foodItem.nutrition?.calories?.toDouble() ?? 0,
-      protein: widget.foodItem.nutrition?.protein ?? 0,
-      carbs: widget.foodItem.nutrition?.totalCarbohydrates ?? 0,
-      fat: widget.foodItem.nutrition?.totalFat ?? 0,
-      saturatedFat: widget.foodItem.nutrition?.saturatedFat ?? 0,
-      transFat: widget.foodItem.nutrition?.transFat ?? 0,
-      cholesterol: widget.foodItem.nutrition?.cholesterol ?? 0,
-      fiber: widget.foodItem.nutrition?.dietaryFiber ?? 0,
-      sugar: widget.foodItem.nutrition?.sugars ?? 0,
-      sodium: widget.foodItem.nutrition?.sodium ?? 0,
-    );
   }
 
   String _calculatePercentage(String nutrient, String value) {
