@@ -446,10 +446,10 @@ class _PlannerTabState extends State<PlannerTab> {
 
     weeklyPlan[dateStr]?.forEach((mealTime, meals) {
       for (var meal in meals) {
-        totalCalories += meal.calories;
-        totalProtein += meal.protein;
-        totalCarbs += meal.carbs;
-        totalFat += meal.fat;
+        totalCalories += meal.calories * meal.multiplier;
+        totalProtein += meal.protein * meal.multiplier;
+        totalCarbs += meal.carbs * meal.multiplier;
+        totalFat += meal.fat * meal.multiplier;
       }
     });
 
@@ -541,17 +541,6 @@ class _PlannerTabState extends State<PlannerTab> {
   }
 
   Widget _buildMealTimeCard(String date, String meal, List<FoodEntry> meals) {
-    // Get unique meals by foodItem
-    final uniqueMeals = meals
-        .fold<Map<String, FoodEntry>>({}, (map, meal) {
-          if (!map.containsKey(meal.foodItem)) {
-            map[meal.foodItem] = meal;
-          }
-          return map;
-        })
-        .values
-        .toList();
-
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       child: Column(
@@ -584,7 +573,8 @@ class _PlannerTabState extends State<PlannerTab> {
                   TextButton.icon(
                     onPressed: () => _addAllToFoodLog(date, meal, meals),
                     icon: const Icon(Icons.playlist_add_check, size: 18),
-                    label: const Text('Add All', style: TextStyle(fontSize: 12)),
+                    label:
+                        const Text('Add All', style: TextStyle(fontSize: 12)),
                     style: TextButton.styleFrom(
                       foregroundColor: Theme.of(context).primaryColor,
                       padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -628,9 +618,9 @@ class _PlannerTabState extends State<PlannerTab> {
             ListView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              itemCount: uniqueMeals.length,
+              itemCount: meals.length,
               itemBuilder: (context, index) =>
-                  _buildMealItem(date, meal, uniqueMeals[index]),
+                  _buildMealItem(date, meal, meals[index]),
             ),
         ],
       ),
@@ -640,22 +630,25 @@ class _PlannerTabState extends State<PlannerTab> {
   void _updateMealQuantity(
       String date, String mealTime, FoodEntry meal, bool increase) {
     setState(() {
-      if (increase) {
-        // Add a new instance of the meal
-        _weeklyPlan[date]![mealTime]!.add(FoodEntry(
-          foodItem: meal.foodItem,
-          calories: meal.calories,
-          protein: meal.protein,
-          carbs: meal.carbs,
-          fat: meal.fat,
-        ));
-      } else {
-        // Remove the last instance of this meal
-        final entries = _weeklyPlan[date]![mealTime]!;
-        for (int i = entries.length - 1; i >= 0; i--) {
-          if (entries[i].foodItem == meal.foodItem) {
-            entries.removeAt(i);
-            break;
+      final entries = _weeklyPlan[date]![mealTime]!;
+      final index = entries.indexWhere((e) => e.foodItem == meal.foodItem);
+
+      if (index != -1) {
+        final existingEntry = entries[index];
+        if (increase) {
+          // Increase multiplier by 0.5
+          entries[index] = existingEntry.copyWith(
+            multiplier: existingEntry.multiplier + 0.5,
+          );
+        } else {
+          // Decrease multiplier by 0.5
+          if (existingEntry.multiplier > 0.5) {
+            entries[index] = existingEntry.copyWith(
+              multiplier: existingEntry.multiplier - 0.5,
+            );
+          } else {
+            // Remove entry if multiplier would go to 0
+            entries.removeAt(index);
           }
         }
       }
@@ -664,17 +657,10 @@ class _PlannerTabState extends State<PlannerTab> {
   }
 
   Widget _buildMealItem(String date, String mealTime, FoodEntry meal) {
-    // Count all instances of this meal
-    final duplicateCount = _weeklyPlan[date]![mealTime]!
-        .where((m) => m.foodItem == meal.foodItem)
-        .length;
-
-    // Only show this item if it's the first occurrence
-    if (_weeklyPlan[date]![mealTime]!.indexOf(meal) !=
-        _weeklyPlan[date]![mealTime]!
-            .indexWhere((m) => m.foodItem == meal.foodItem)) {
-      return const SizedBox.shrink();
-    }
+    final multiplier = meal.multiplier;
+    final multiplierDisplay = (multiplier % 1 == 0)
+        ? multiplier.toInt().toString()
+        : multiplier.toStringAsFixed(1);
 
     return Dismissible(
       key: Key('${date}_${mealTime}_${meal.foodItem}'),
@@ -694,7 +680,6 @@ class _PlannerTabState extends State<PlannerTab> {
       ),
       onDismissed: (direction) {
         setState(() {
-          // Remove all instances of this meal
           _weeklyPlan[date]![mealTime]!
               .removeWhere((m) => m.foodItem == meal.foodItem);
         });
@@ -735,7 +720,7 @@ class _PlannerTabState extends State<PlannerTab> {
                   IconButton(
                     icon: Icon(
                       Icons.remove_circle_outline,
-                      color: duplicateCount > 1
+                      color: multiplier > 0.5
                           ? Theme.of(context).primaryColor
                           : Colors.grey.shade400,
                       size: 20,
@@ -745,15 +730,15 @@ class _PlannerTabState extends State<PlannerTab> {
                       minHeight: 32,
                     ),
                     padding: EdgeInsets.zero,
-                    onPressed: duplicateCount > 1
+                    onPressed: multiplier > 0.5
                         ? () => _updateMealQuantity(date, mealTime, meal, false)
                         : null,
                   ),
                   Container(
-                    constraints: const BoxConstraints(minWidth: 16),
+                    constraints: const BoxConstraints(minWidth: 24),
                     alignment: Alignment.center,
                     child: Text(
-                      '$duplicateCount',
+                      multiplierDisplay,
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
                         fontSize: 15,
@@ -780,7 +765,7 @@ class _PlannerTabState extends State<PlannerTab> {
             ],
           ),
           subtitle: Text(
-            '${(meal.calories * duplicateCount).round()} calories',
+            '${(meal.calories * multiplier).round()} calories',
             style: TextStyle(
               color: Theme.of(context).primaryColor,
               fontWeight: FontWeight.w500,
@@ -792,21 +777,21 @@ class _PlannerTabState extends State<PlannerTab> {
               children: [
                 _buildNutrientRow(
                   'Protein',
-                  meal.protein * duplicateCount,
+                  meal.protein * multiplier,
                   'g',
                   AppTheme.protein,
                 ),
                 const SizedBox(height: 12),
                 _buildNutrientRow(
                   'Carbs',
-                  meal.carbs * duplicateCount,
+                  meal.carbs * multiplier,
                   'g',
                   AppTheme.carbs,
                 ),
                 const SizedBox(height: 12),
                 _buildNutrientRow(
                   'Fat',
-                  meal.fat * duplicateCount,
+                  meal.fat * multiplier,
                   'g',
                   AppTheme.fats,
                 ),
@@ -879,9 +864,9 @@ class _PlannerTabState extends State<PlannerTab> {
 
   Widget _buildNutritionSummary(List<FoodEntry> meals) {
     final totalCalories =
-        meals.fold(0.0, (total, meal) => total + meal.calories).round();
+        meals.fold(0.0, (total, meal) => total + meal.calories * meal.multiplier).round();
     final totalProtein =
-        meals.fold(0.0, (total, meal) => total + meal.protein).round();
+        meals.fold(0.0, (total, meal) => total + meal.protein * meal.multiplier).round();
 
     return Row(
       mainAxisSize: MainAxisSize.min,
