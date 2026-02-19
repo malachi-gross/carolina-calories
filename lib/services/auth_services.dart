@@ -1,16 +1,17 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:carolina_calories/utils/void_methods/error_message.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../screens/authentication/email_verification.dart';
+import '../screens/main_shell.dart';
+import '../screens/profile/profile_setup.dart';
 import '../utils/functions/is_account_setup.dart';
 import '../utils/functions/is_account_verified.dart';
 
 class AuthService {
-  // TODO: Change the authentication method to use the new authentication flow
   void emailAuthentication(
     BuildContext context,
     String email,
@@ -86,12 +87,10 @@ class AuthService {
           showErrorMessage(e.code, context);
         },
         codeSent: (String verificationId, int? resendToken) {
-          if (!context.mounted) return;
-          context.go('/phone-verification', extra: verificationId);
+          // Phone verification is handled inline in login/register screens
         },
         codeAutoRetrievalTimeout: (String verificationId) {
-          if (!context.mounted) return;
-          context.go('/phone-verification', extra: verificationId);
+          // Phone verification is handled inline in login/register screens
         },
       );
     } on FirebaseAuthException catch (e) {
@@ -127,24 +126,40 @@ class AuthService {
 
     if (await isAccountSetup() && await isAccountVerified()) {
       if (!context.mounted) return;
-      context.go('/homepage', extra: {'': ''});
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const MainShell()),
+        (route) => false,
+      );
     } else if (await isAccountVerified()) {
       await FirebaseFirestore.instance.collection('users').doc(user?.uid).set({
         'accountSetup': false,
       });
 
       if (!context.mounted) return;
-      context.go('/profile');
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const ProfileSetup()),
+        (route) => false,
+      );
     } else if (await isAccountSetup()) {
       if (!context.mounted) return;
-      context.go('/email-verification');
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const EmailVerification()),
+        (route) => false,
+      );
     } else {
       await FirebaseFirestore.instance.collection('users').doc(user?.uid).set({
         'accountSetup': false,
       });
 
       if (!context.mounted) return;
-      context.go('/email-verification');
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const EmailVerification()),
+        (route) => false,
+      );
     }
   }
 }

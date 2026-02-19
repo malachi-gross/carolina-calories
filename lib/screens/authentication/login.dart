@@ -1,11 +1,11 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_multi_formatter/flutter_multi_formatter.dart';
-import 'package:go_router/go_router.dart';
 import 'package:carolina_calories/services/auth_services.dart';
 
 import '../../config/app_theme.dart';
 import '../../utils/void_methods/error_message.dart';
+import 'forgot_password.dart';
 
 class Login extends StatefulWidget {
   final Function()? onTap;
@@ -131,7 +131,10 @@ class _LoginState extends State<Login> {
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton(
-                        onPressed: () => context.push('/forgot-password'),
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const ForgotPassword()),
+                        ),
                         child: const Text(
                           'Forgot password?',
                           style: TextStyle(color: Color(0xFF4B9CD3)),

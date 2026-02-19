@@ -3,10 +3,12 @@ import 'package:carolina_calories/models/menu_models/bojangles_model.dart';
 import 'package:carolina_calories/models/menu_models/chick_fil_a_model.dart';
 import 'package:carolina_calories/models/menu_models/subway_model.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import '../../../../config/app_theme.dart';
 import '../../../../models/food_entry.dart';
 import '../../../../models/menu_models/alpaca_menu.dart';
+import '../favorites_page.dart';
+import 'manual_entry.dart';
+import 'select_location.dart';
 
 class SelectArea extends StatelessWidget {
   final Map<String, dynamic>? nutritionTargets;
@@ -22,15 +24,30 @@ class SelectArea extends StatelessWidget {
     List<LocationData> locations,
   ) async {
     if (area == 'My Favorites') {
-      await context.push('/favorites-page', extra: nutritionTargets);
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => FavoritesPage(nutritionTargets: nutritionTargets),
+        ),
+      );
     } else if (area == 'Manual Entry') {
-      await context.push('/manual-entry', extra: nutritionTargets);
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ManualEntry(nutritionTargets: nutritionTargets),
+        ),
+      );
     } else {
-      await context.push('/select-location', extra: {
-        'nutritionTargets': nutritionTargets,
-        'selectedArea': area,
-        'locations': locations,
-      });
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => SelectLocation(
+            nutritionTargets: nutritionTargets,
+            selectedArea: area,
+            locations: locations,
+          ),
+        ),
+      );
     }
   }
 

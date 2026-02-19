@@ -5,11 +5,11 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:google_generative_ai/google_generative_ai.dart';
 import '../../../../models/food_entry.dart';
 import '../../../../config/app_theme.dart';
+import '../../../main_shell.dart';
 
 class ManualEntry extends StatefulWidget {
   final Map<String, dynamic>? nutritionTargets;
@@ -551,11 +551,18 @@ class _ManualEntryState extends State<ManualEntry> {
     if (_formKey.currentState!.validate()) {
       final foodEntry = _createFoodEntry();
       final foodEntries = [foodEntry];
-      context.pushReplacement('/homepage', extra: {
-        'foodEntries': foodEntries,
-        'showMenuReturn': false,
-        'lastMenuParams': '',
-      });
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => MainShell(
+            navigationArgs: {
+              'foodEntries': foodEntries,
+              'showMenuReturn': false,
+              'lastMenuParams': '',
+            },
+          ),
+        ),
+      );
     }
   }
 
@@ -568,7 +575,7 @@ class _ManualEntryState extends State<ManualEntry> {
         backgroundColor: Colors.transparent,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white),
-          onPressed: () => context.pop(),
+          onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
           'Add Food Entry',

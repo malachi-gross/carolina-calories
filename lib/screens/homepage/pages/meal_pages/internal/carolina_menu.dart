@@ -4,10 +4,11 @@ import 'package:carolina_calories/services/firebase_menu_service.dart';
 import 'package:carolina_calories/services/station_favorites_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../main_shell.dart';
 import 'menu_search.dart';
+import 'carolina_nutrition_info.dart';
 
 // Color palette for nutrition stats
 class MenuColors {
@@ -343,21 +344,35 @@ class _CarolinaMenuState extends State<CarolinaMenu>
 
     if (_isSelectedDateToday) {
       // Today: add to food log AND meal planner
-      context.pushReplacement('/homepage', extra: {
-        'foodEntries': entries,
-        'plannerMealTime': _getCurrentMealTimeName(),
-        'showMenuReturn': true,
-        'lastMenuParams': lastMenuParams,
-      });
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => MainShell(
+            navigationArgs: {
+              'foodEntries': entries,
+              'plannerMealTime': _getCurrentMealTimeName(),
+              'showMenuReturn': true,
+              'lastMenuParams': lastMenuParams,
+            },
+          ),
+        ),
+      );
     } else {
       // Non-today: add to meal planner
-      context.pushReplacement('/homepage', extra: {
-        'plannerEntries': entries,
-        'plannerDate': DateFormat('yyyy-MM-dd').format(selectedDate),
-        'plannerMealTime': _getCurrentMealTimeName(),
-        'showMenuReturn': true,
-        'lastMenuParams': lastMenuParams,
-      });
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => MainShell(
+            navigationArgs: {
+              'plannerEntries': entries,
+              'plannerDate': DateFormat('yyyy-MM-dd').format(selectedDate),
+              'plannerMealTime': _getCurrentMealTimeName(),
+              'showMenuReturn': true,
+              'lastMenuParams': lastMenuParams,
+            },
+          ),
+        ),
+      );
     }
   }
 
@@ -383,14 +398,19 @@ class _CarolinaMenuState extends State<CarolinaMenu>
       return;
     }
 
-    final result = await context.push('/carolina-nutrition-info', extra: {
-      'foodItem': item,
-      'nutritionTargets': widget.nutritionTargets,
-    });
+    final result = await Navigator.push<List<FoodEntry>>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CarolinaNutritionInfo(
+          foodItem: item,
+          nutritionTargets: widget.nutritionTargets,
+        ),
+      ),
+    );
 
     if (!mounted) return;
 
-    if (result != null && result is List<FoodEntry>) {
+    if (result != null) {
       final lastMenuParams = {
         'urlIdentifier': widget.urlIdentifier,
         'locationName': widget.locationName,
@@ -399,21 +419,35 @@ class _CarolinaMenuState extends State<CarolinaMenu>
 
       if (_isSelectedDateToday) {
         // Today: add to food log AND meal planner
-        context.pushReplacement('/homepage', extra: {
-          'foodEntries': result,
-          'plannerMealTime': _getCurrentMealTimeName(),
-          'showMenuReturn': true,
-          'lastMenuParams': lastMenuParams,
-        });
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) => MainShell(
+              navigationArgs: {
+                'foodEntries': result,
+                'plannerMealTime': _getCurrentMealTimeName(),
+                'showMenuReturn': true,
+                'lastMenuParams': lastMenuParams,
+              },
+            ),
+          ),
+        );
       } else {
         // Non-today: add to meal planner only
-        context.pushReplacement('/homepage', extra: {
-          'plannerEntries': result,
-          'plannerDate': DateFormat('yyyy-MM-dd').format(selectedDate),
-          'plannerMealTime': _getCurrentMealTimeName(),
-          'showMenuReturn': true,
-          'lastMenuParams': lastMenuParams,
-        });
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) => MainShell(
+              navigationArgs: {
+                'plannerEntries': result,
+                'plannerDate': DateFormat('yyyy-MM-dd').format(selectedDate),
+                'plannerMealTime': _getCurrentMealTimeName(),
+                'showMenuReturn': true,
+                'lastMenuParams': lastMenuParams,
+              },
+            ),
+          ),
+        );
       }
     }
   }
@@ -421,7 +455,7 @@ class _CarolinaMenuState extends State<CarolinaMenu>
   void _openFindMissingItem() {
     showDialog(
       context: context,
-      builder: (context) => MenuSearch(
+      builder: (dialogContext) => MenuSearch(
         urlIdentifier: widget.urlIdentifier,
         nutritionTargets: widget.nutritionTargets,
         onItemsAdded: (entries) {
@@ -430,11 +464,18 @@ class _CarolinaMenuState extends State<CarolinaMenu>
             'locationName': widget.locationName,
             'nutritionTargets': widget.nutritionTargets,
           };
-          context.pushReplacement('/homepage', extra: {
-            'foodEntries': entries,
-            'showMenuReturn': true,
-            'lastMenuParams': lastMenuParams,
-          });
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (_) => MainShell(
+                navigationArgs: {
+                  'foodEntries': entries,
+                  'showMenuReturn': true,
+                  'lastMenuParams': lastMenuParams,
+                },
+              ),
+            ),
+          );
         },
       ),
     );

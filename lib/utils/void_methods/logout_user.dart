@@ -1,8 +1,9 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../screens/authentication/login.dart';
+import '../../screens/authentication/register.dart';
 import 'error_message.dart';
 
 Future<void> logoutUser(BuildContext context) async {
@@ -16,7 +17,7 @@ Future<void> logoutUser(BuildContext context) async {
       FirebaseAuth.instance.signOut();
 
       if (!context.mounted) return;
-      context.go('/login');
+      _navigateToLogin(context);
     }
   } on FirebaseException catch (e) {
     if (!context.mounted) return;
@@ -24,10 +25,33 @@ Future<void> logoutUser(BuildContext context) async {
   }
 }
 
+void _navigateToLogin(BuildContext context) {
+  Navigator.pushAndRemoveUntil(
+    context,
+    MaterialPageRoute(
+      builder: (_) => Login(
+        onTap: () => _navigateToRegister(context),
+      ),
+    ),
+    (route) => false,
+  );
+}
+
+void _navigateToRegister(BuildContext context) {
+  Navigator.pushReplacement(
+    context,
+    MaterialPageRoute(
+      builder: (_) => Register(
+        onTap: () => _navigateToLogin(context),
+      ),
+    ),
+  );
+}
+
 Future<bool> showSignOutConfirmationDialog(BuildContext context) async {
   return await showDialog<bool>(
         context: context,
-        builder: (BuildContext context) {
+        builder: (BuildContext dialogContext) {
           return AlertDialog(
             title: const Text('Sign Out'),
             content: const Text('Confirm Sign Out?'),
@@ -35,13 +59,13 @@ Future<bool> showSignOutConfirmationDialog(BuildContext context) async {
               TextButton(
                 child: const Text('Cancel'),
                 onPressed: () {
-                  context.pop(false);
+                  Navigator.pop(dialogContext, false);
                 },
               ),
               TextButton(
                 child: const Text('Confirm'),
                 onPressed: () {
-                  context.pop(true);
+                  Navigator.pop(dialogContext, true);
                 },
               ),
             ],

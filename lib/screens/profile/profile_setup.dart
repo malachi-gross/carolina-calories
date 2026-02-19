@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/services.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../config/app_theme.dart';
+import '../main_shell.dart';
 
 class ProfileSetup extends StatefulWidget {
   const ProfileSetup({super.key});
@@ -631,7 +631,11 @@ class _ProfileSetupState extends State<ProfileSetup> {
 
         // Navigate to home page
         if (!mounted) return;
-        context.go('/homepage');
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (_) => const MainShell()),
+          (route) => false,
+        );
       } catch (e) {
         showErrorMessage(
             'Error setting up profile. Please try again.', context);

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import '../../../../config/app_theme.dart';
 import '../../../../models/food_entry.dart';
 import 'select_area.dart';
+import 'internal/carolina_menu.dart';
+import 'external/external_menu.dart';
 
 class SelectLocation extends StatefulWidget {
   final Map<String, dynamic>? nutritionTargets;
@@ -26,11 +27,16 @@ class _SelectLocationState extends State<SelectLocation> {
     String urlIdentifier,
     String title,
   ) async {
-    context.push('/carolina-menu', extra: {
-      'urlIdentifier': urlIdentifier,
-      'locationName': title,
-      'nutritionTargets': widget.nutritionTargets,
-    });
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CarolinaMenu(
+          urlIdentifier: urlIdentifier,
+          locationName: title,
+          nutritionTargets: widget.nutritionTargets,
+        ),
+      ),
+    );
   }
 
   @override
@@ -116,15 +122,19 @@ class _SelectLocationState extends State<SelectLocation> {
       child: InkWell(
         onTap: () async {
           if (isExternal) {
-            final result = await context.push('/external-menu', extra: {
-              'menuModel': menuModel,
-              'label': title,
-              'nutritionTargets': widget.nutritionTargets,
-            });
+            final result = await Navigator.push<FoodEntry>(
+              context,
+              MaterialPageRoute(
+                builder: (_) => ExternalMenu(
+                  menuModel: menuModel,
+                  label: title,
+                  nutritionTargets: widget.nutritionTargets,
+                ),
+              ),
+            );
 
-            if (result != null && result is FoodEntry) {
-              if (!context.mounted) return;
-              context.pop(result);
+            if (result != null && context.mounted) {
+              Navigator.pop(context, result);
             }
           } else {
             _navigateToMenu(context, urlIdentifier, title);

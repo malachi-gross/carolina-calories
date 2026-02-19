@@ -1,9 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../screens/authentication/login.dart';
+import '../../screens/authentication/register.dart';
 import 'error_message.dart';
 
 Future<void> deleteUser(BuildContext context) async {
@@ -29,17 +30,40 @@ Future<void> deleteUser(BuildContext context) async {
     prefs.setBool('isLoggedIn', false);
 
     if (!context.mounted) return;
-    context.go('/register');
+    _navigateToRegister(context);
   } catch (e) {
     if (!context.mounted) return;
     showErrorMessage('', context);
   }
 }
 
+void _navigateToRegister(BuildContext context) {
+  Navigator.pushAndRemoveUntil(
+    context,
+    MaterialPageRoute(
+      builder: (_) => Register(
+        onTap: () => _navigateToLogin(context),
+      ),
+    ),
+    (route) => false,
+  );
+}
+
+void _navigateToLogin(BuildContext context) {
+  Navigator.pushReplacement(
+    context,
+    MaterialPageRoute(
+      builder: (_) => Login(
+        onTap: () => _navigateToRegister(context),
+      ),
+    ),
+  );
+}
+
 Future<bool> showDeleteConfirmationDialog(BuildContext context) async {
   return await showDialog<bool>(
         context: context,
-        builder: (BuildContext context) {
+        builder: (BuildContext dialogContext) {
           return AlertDialog(
             shape:
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -71,14 +95,14 @@ Future<bool> showDeleteConfirmationDialog(BuildContext context) async {
             ),
             actions: [
               TextButton(
-                onPressed: () => context.pop(false),
+                onPressed: () => Navigator.pop(dialogContext, false),
                 child: const Text(
                   'Cancel',
                   style: TextStyle(color: Color(0xFF4B9CD3)),
                 ),
               ),
               ElevatedButton(
-                onPressed: () => context.pop(true),
+                onPressed: () => Navigator.pop(dialogContext, true),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.red,
                   shape: RoundedRectangleBorder(

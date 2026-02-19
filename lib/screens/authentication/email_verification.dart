@@ -1,11 +1,12 @@
 import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../utils/functions/is_account_setup.dart';
 import '../../utils/void_methods/delete_user.dart';
 import '../../config/app_theme.dart';
+import '../main_shell.dart';
+import '../profile/profile_setup.dart';
 
 class EmailVerification extends StatefulWidget {
   const EmailVerification({super.key});
@@ -32,10 +33,18 @@ class _EmailVerificationState extends State<EmailVerification> {
         if (user.emailVerified) {
           if (await isAccountSetup()) {
             if (!mounted) return;
-            context.go('/homepage', extra: {});
+            Navigator.pushAndRemoveUntil(
+              context,
+              MaterialPageRoute(builder: (_) => const MainShell()),
+              (route) => false,
+            );
           } else {
             if (!mounted) return;
-            context.go('/profile');
+            Navigator.pushAndRemoveUntil(
+              context,
+              MaterialPageRoute(builder: (_) => const ProfileSetup()),
+              (route) => false,
+            );
           }
           _authStateSubscription.cancel();
         }

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../utils/void_methods/success_message.dart';
 import '../../config/app_theme.dart';
 import '../../utils/void_methods/error_message.dart';
+import 'login.dart';
+import 'register.dart';
 
 class ResetConfirmation extends StatefulWidget {
   final String email;
@@ -41,6 +42,29 @@ class _ResetConfirmationState extends State<ResetConfirmation> {
     }
   }
 
+  void _navigateToLogin() {
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(
+        builder: (_) => Login(
+          onTap: () => _navigateToRegister(),
+        ),
+      ),
+      (route) => false,
+    );
+  }
+
+  void _navigateToRegister() {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => Register(
+          onTap: () => _navigateToLogin(),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
@@ -54,7 +78,7 @@ class _ResetConfirmationState extends State<ResetConfirmation> {
           actions: [
             IconButton(
               icon: const Icon(Icons.close, color: AppTheme.carolinaBlue),
-              onPressed: () => context.go('/login'),
+              onPressed: _navigateToLogin,
             ),
           ],
         ),
@@ -134,7 +158,7 @@ class _ResetConfirmationState extends State<ResetConfirmation> {
                   ),
                   const SizedBox(height: 16),
                   OutlinedButton(
-                    onPressed: () => context.go('/login'),
+                    onPressed: _navigateToLogin,
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       side: const BorderSide(color: AppTheme.carolinaBlue),

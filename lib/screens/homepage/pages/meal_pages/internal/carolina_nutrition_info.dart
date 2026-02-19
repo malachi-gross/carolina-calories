@@ -3,7 +3,6 @@ import 'package:carolina_calories/services/firebase_menu_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../../config/app_theme.dart';
 
@@ -201,7 +200,7 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
                           leading: IconButton(
                             icon: const Icon(Icons.arrow_back_ios,
                                 color: AppTheme.white),
-                            onPressed: () => context.pop(),
+                            onPressed: () => Navigator.pop(context),
                           ),
                           actions: [
                             IconButton(
@@ -255,7 +254,7 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
 
   void _addToDaily() {
     final foodEntry = _createFoodEntry();
-    context.pop([foodEntry]);
+    Navigator.pop(context, [foodEntry]);
   }
 
   FoodEntry _createFoodEntry() {

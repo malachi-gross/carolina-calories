@@ -7,10 +7,12 @@ import 'package:carolina_calories/services/user_service.dart';
 import 'package:carolina_calories/services/food_log_service.dart';
 import 'package:carolina_calories/services/meal_plan_service.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../config/app_theme.dart';
+import 'homepage/pages/meal_pages/select_area.dart';
+import 'homepage/pages/meal_pages/internal/carolina_menu.dart';
+import 'homepage/pages/meal_pages/external/external_menu.dart';
 
 class MainShell extends StatefulWidget {
   final Map<String, dynamic>? navigationArgs;
@@ -214,9 +216,27 @@ class _MainShellState extends State<MainShell> {
 
   void _returnToLastMenu(Map<String, dynamic> menuParams) {
     if (menuParams.containsKey('urlIdentifier')) {
-      context.pushReplacement('/carolina-menu', extra: menuParams);
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => CarolinaMenu(
+            urlIdentifier: menuParams['urlIdentifier'] as String,
+            locationName: menuParams['locationName'] as String,
+            nutritionTargets: menuParams['nutritionTargets'] as Map<String, dynamic>?,
+          ),
+        ),
+      );
     } else if (menuParams.containsKey('menuModel')) {
-      context.pushReplacement('/external-menu', extra: menuParams);
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ExternalMenu(
+            menuModel: menuParams['menuModel'] as Map<String, Map<String, List<FoodEntry>>>?,
+            label: menuParams['label'] as String?,
+            nutritionTargets: menuParams['nutritionTargets'] as Map<String, dynamic>?,
+          ),
+        ),
+      );
     }
   }
 
@@ -224,7 +244,12 @@ class _MainShellState extends State<MainShell> {
     // Center button (index 2) opens food entry flow
     if (index == 2) {
       final userService = context.read<UserService>();
-      context.push('/select-area', extra: userService.nutritionTargets);
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => SelectArea(nutritionTargets: userService.nutritionTargets),
+        ),
+      );
       return; // Don't change tab
     }
     setState(() => _currentIndex = index);

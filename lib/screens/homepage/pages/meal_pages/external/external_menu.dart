@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import '../../../../../models/food_entry.dart';
+import '../../../../main_shell.dart';
+import 'external_nutrition_info.dart';
 
 class ExternalMenu extends StatefulWidget {
   final Map<String, Map<String, List<FoodEntry>>>? menuModel;
@@ -118,11 +119,18 @@ class _ExternalMenuState extends State<ExternalMenu>
     };
 
     if (!context.mounted) return;
-    context.pushReplacement('/homepage', extra: {
-      'foodEntries': _selectedItems.toList(),
-      'showMenuReturn': true,
-      'lastMenuParams': lastMenuParams,
-    });
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => MainShell(
+          navigationArgs: {
+            'foodEntries': _selectedItems.toList(),
+            'showMenuReturn': true,
+            'lastMenuParams': lastMenuParams,
+          },
+        ),
+      ),
+    );
   }
 
   @override
@@ -299,12 +307,14 @@ class _ExternalMenuState extends State<ExternalMenu>
   }
 
   Future<void> _onItemSelected(BuildContext context, FoodEntry item) async {
-    final result = await context.push<List<FoodEntry>>(
-      '/external-nutrition-info',
-      extra: {
-        'foodEntry': item,
-        'nutritionTargets': widget.nutritionTargets,
-      },
+    final result = await Navigator.push<List<FoodEntry>>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ExternalNutritionInfo(
+          foodEntry: item,
+          nutritionTargets: widget.nutritionTargets,
+        ),
+      ),
     );
 
     if (result != null && mounted) {
@@ -315,11 +325,18 @@ class _ExternalMenuState extends State<ExternalMenu>
       };
 
       if (!context.mounted) return;
-      context.pushReplacement('/homepage', extra: {
-        'foodEntries': result,
-        'showMenuReturn': true,
-        'lastMenuParams': lastMenuParams,
-      });
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => MainShell(
+            navigationArgs: {
+              'foodEntries': result,
+              'showMenuReturn': true,
+              'lastMenuParams': lastMenuParams,
+            },
+          ),
+        ),
+      );
     }
   }
 }

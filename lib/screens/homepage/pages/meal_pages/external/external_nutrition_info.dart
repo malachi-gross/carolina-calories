@@ -2,7 +2,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../../config/app_theme.dart';
 import '../../../../../models/food_entry.dart';
@@ -219,7 +218,7 @@ class _ExternalNutritionInfoState extends State<ExternalNutritionInfo> {
             ),
             leading: IconButton(
               icon: const Icon(Icons.arrow_back_ios, color: AppTheme.white),
-              onPressed: () => context.pop(),
+              onPressed: () => Navigator.pop(context),
             ),
             actions: [
               IconButton(
@@ -283,7 +282,7 @@ class _ExternalNutritionInfoState extends State<ExternalNutritionInfo> {
       sugar: widget.foodEntry.sugar,
     );
     final foodEntries = [foodEntry];
-    context.pop(foodEntries);
+    Navigator.pop(context, foodEntries);
   }
 
   Widget _buildMultiplierCounter() {

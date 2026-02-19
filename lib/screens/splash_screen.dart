@@ -1,8 +1,13 @@
 import 'package:carolina_calories/utils/functions/is_account_verified.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:carolina_calories/utils/functions/is_account_setup.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'authentication/login.dart';
+import 'authentication/register.dart';
+import 'authentication/email_verification.dart';
+import 'profile/profile_setup.dart';
+import 'main_shell.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -30,24 +35,67 @@ class _SplashScreenState extends State<SplashScreen> {
     bool accountSetup = await isAccountSetup();
     bool accountVerified = await isAccountVerified();
 
-    // prefs.setBool('isLoggedIn', false);
-    // context.go('/login');
-    // return;
-
     if (isLoggedIn) {
       if (!context.mounted) return;
       if (accountSetup && accountVerified) {
-        context.go('/homepage');
+        _navigateToMainShell(context);
       } else if (accountSetup) {
-        context.go('/email-verification');
+        _navigateToEmailVerification(context);
       } else if (accountVerified) {
-        context.go('/profile');
+        _navigateToProfileSetup(context);
       } else {
-        context.go('/email-verification');
+        _navigateToEmailVerification(context);
       }
     } else {
       if (!context.mounted) return;
-      context.go('/register');
+      _navigateToRegister(context);
     }
+  }
+
+  void _navigateToMainShell(BuildContext context) {
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const MainShell()),
+      (route) => false,
+    );
+  }
+
+  void _navigateToEmailVerification(BuildContext context) {
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const EmailVerification()),
+      (route) => false,
+    );
+  }
+
+  void _navigateToProfileSetup(BuildContext context) {
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const ProfileSetup()),
+      (route) => false,
+    );
+  }
+
+  void _navigateToRegister(BuildContext context) {
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(
+        builder: (_) => Register(
+          onTap: () => _navigateToLogin(context),
+        ),
+      ),
+      (route) => false,
+    );
+  }
+
+  void _navigateToLogin(BuildContext context) {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => Login(
+          onTap: () => _navigateToRegister(context),
+        ),
+      ),
+    );
   }
 }
