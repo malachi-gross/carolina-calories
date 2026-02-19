@@ -484,58 +484,59 @@ class _PlannerTabState extends State<PlannerTab> {
     return Container(
       height: 80,
       margin: const EdgeInsets.symmetric(vertical: 8),
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        itemCount: 7,
-        itemBuilder: (context, index) {
-          final date = _selectedWeekStart.add(Duration(days: index));
-          final isSelected = index == _currentPageIndex;
-          final isToday = DateFormat('yyyy-MM-dd').format(DateTime.now()) ==
-              DateFormat('yyyy-MM-dd').format(date);
+      child: Center(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: List.generate(7, (index) {
+            final date = _selectedWeekStart.add(Duration(days: index));
+            final isSelected = index == _currentPageIndex;
+            final isToday = DateFormat('yyyy-MM-dd').format(DateTime.now()) ==
+                DateFormat('yyyy-MM-dd').format(date);
 
-          return GestureDetector(
-            onTap: () {
-              _pageController.jumpToPage(index);
-            },
-            child: Container(
-              width: 50,
-              margin: const EdgeInsets.symmetric(horizontal: 2),
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? Theme.of(context).primaryColor
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: isToday
+            return GestureDetector(
+              onTap: () {
+                _pageController.jumpToPage(index);
+              },
+              child: Container(
+                width: 50,
+                margin: const EdgeInsets.symmetric(horizontal: 2),
+                decoration: BoxDecoration(
+                  color: isSelected
                       ? Theme.of(context).primaryColor
                       : Colors.transparent,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: isToday
+                        ? Theme.of(context).primaryColor
+                        : Colors.transparent,
+                  ),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      DateFormat('E').format(date).substring(0, 3),
+                      style: TextStyle(
+                        color: isSelected ? Colors.white : Colors.grey.shade600,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      date.day.toString(),
+                      style: TextStyle(
+                        color: isSelected ? Colors.white : Colors.grey.shade800,
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    DateFormat('E').format(date).substring(0, 3),
-                    style: TextStyle(
-                      color: isSelected ? Colors.white : Colors.grey.shade600,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    date.day.toString(),
-                    style: TextStyle(
-                      color: isSelected ? Colors.white : Colors.grey.shade800,
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
+            );
+          }),
+        ),
       ),
     );
   }
