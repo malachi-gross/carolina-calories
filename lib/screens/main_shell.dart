@@ -5,6 +5,7 @@ import 'package:carolina_calories/screens/homepage/tabs/stats_tab.dart';
 import 'package:carolina_calories/screens/homepage/tabs/settings_tab.dart';
 import 'package:carolina_calories/services/user_service.dart';
 import 'package:carolina_calories/services/food_log_service.dart';
+import 'package:carolina_calories/services/meal_plan_service.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -50,10 +51,71 @@ class _MainShellState extends State<MainShell> {
   }
 
   Future<void> _handleNavigationArgs(Map<String, dynamic> args) async {
+    // Handle planner entries (non-today dates)
+    if (args.containsKey('plannerEntries')) {
+      final mealPlanService = context.read<MealPlanService>();
+      final entries = args['plannerEntries'] as List<FoodEntry>;
+      final dateStr = args['plannerDate'] as String;
+      final mealTime = args['plannerMealTime'] as String;
+
+      for (final entry in entries) {
+        await mealPlanService.addMeal(dateStr, mealTime, entry);
+      }
+
+      // Switch to planner tab
+      setState(() => _currentIndex = 1);
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Added ${entries.length} item${entries.length > 1 ? 's' : ''} to $mealTime on ${_formatDateForDisplay(dateStr)}',
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+                color: Colors.white,
+              ),
+            ),
+            backgroundColor: AppTheme.navyBlue,
+            duration: const Duration(seconds: 3),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        );
+      }
+
+      if (args['showMenuReturn'] == true &&
+          args['lastMenuParams'] != null &&
+          mounted) {
+        Future.delayed(const Duration(milliseconds: 300), () {
+          if (mounted) {
+            _showReturnToMenuDialog(args['lastMenuParams']);
+          }
+        });
+      }
+      return;
+    }
+
+    // Handle food log entries (today)
     if (args.containsKey('foodEntries')) {
       final foodLogService = context.read<FoodLogService>();
-      for (final entry in args['foodEntries'] as List<FoodEntry>) {
+      final mealPlanService = context.read<MealPlanService>();
+      final entries = args['foodEntries'] as List<FoodEntry>;
+
+      // Add to food log
+      for (final entry in entries) {
         await foodLogService.addEntry(entry);
+      }
+
+      // Also add to meal planner for today if mealTime is provided
+      if (args.containsKey('plannerMealTime')) {
+        final todayStr = _getTodayDateString();
+        final mealTime = args['plannerMealTime'] as String;
+        for (final entry in entries) {
+          await mealPlanService.addMeal(todayStr, mealTime, entry);
+        }
       }
 
       if (args['showMenuReturn'] == true &&
@@ -66,6 +128,35 @@ class _MainShellState extends State<MainShell> {
         });
       }
     }
+  }
+
+  String _getTodayDateString() {
+    final now = DateTime.now();
+    return '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+  }
+
+  String _formatDateForDisplay(String dateStr) {
+    final parts = dateStr.split('-');
+    final date = DateTime(
+      int.parse(parts[0]),
+      int.parse(parts[1]),
+      int.parse(parts[2]),
+    );
+    final now = DateTime.now();
+    final tomorrow = DateTime(now.year, now.month, now.day + 1);
+
+    if (date.year == tomorrow.year &&
+        date.month == tomorrow.month &&
+        date.day == tomorrow.day) {
+      return 'Tomorrow';
+    }
+
+    final weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    final months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    ];
+    return '${weekdays[date.weekday - 1]}, ${months[date.month - 1]} ${date.day}';
   }
 
   void _showReturnToMenuDialog(Map<String, dynamic> menuParams) {

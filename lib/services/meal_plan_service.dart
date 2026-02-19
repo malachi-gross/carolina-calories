@@ -164,14 +164,47 @@ class MealPlanService extends ChangeNotifier {
     }
   }
 
-  /// Add meal to plan
+  /// Add meal to plan - saves directly to correct Firestore document
   Future<void> addMeal(String date, String mealTime, FoodEntry entry) async {
-    _weeklyPlan.putIfAbsent(date, () => {});
-    _weeklyPlan[date]!.putIfAbsent(mealTime, () => []);
-    _weeklyPlan[date]![mealTime]!.add(entry);
-    notifyListeners();
+    if (_auth.currentUser == null) return;
 
-    await saveWeeklyPlan();
+    // Parse date and calculate week start
+    final dateParts = date.split('-');
+    final dateObj = DateTime(
+      int.parse(dateParts[0]),
+      int.parse(dateParts[1]),
+      int.parse(dateParts[2]),
+    );
+    final weekStart = getWeekStart(dateObj);
+    final weekDocId = weekStart.toIso8601String().split('T')[0];
+
+    // Update local state if this is the currently loaded week
+    if (_selectedWeekStart.toIso8601String().split('T')[0] == weekDocId) {
+      _weeklyPlan.putIfAbsent(date, () => {});
+      _weeklyPlan[date]!.putIfAbsent(mealTime, () => []);
+      _weeklyPlan[date]![mealTime]!.add(entry);
+      notifyListeners();
+    }
+
+    // Save to Firestore using the correct week document
+    try {
+      final docRef = _firestore
+          .collection('users')
+          .doc(_auth.currentUser!.uid)
+          .collection('meal_plans')
+          .doc(weekDocId);
+
+      // Use Firestore's merge with array union to add the entry
+      final entryJson = entry.toJson();
+      await docRef.set({
+        date: {
+          mealTime: FieldValue.arrayUnion([entryJson])
+        }
+      }, SetOptions(merge: true));
+    } catch (e) {
+      debugPrint('Error saving meal to planner: $e');
+      rethrow;
+    }
   }
 
   /// Remove meal from plan (remove one instance)

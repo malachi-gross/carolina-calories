@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:carolina_calories/models/food_entry.dart';
 import 'package:carolina_calories/services/firebase_menu_service.dart';
+import 'package:carolina_calories/services/food_log_service.dart';
 import 'package:carolina_calories/services/user_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -577,6 +578,18 @@ class _PlannerTabState extends State<PlannerTab> {
                       _showAddMealDialog(date, meal);
                     }),
                 const Spacer(),
+                // Only show "Add All" button for today's date
+                if (meals.isNotEmpty &&
+                    DateFormat('yyyy-MM-dd').format(DateTime.now()) == date)
+                  TextButton.icon(
+                    onPressed: () => _addAllToFoodLog(date, meal, meals),
+                    icon: const Icon(Icons.playlist_add_check, size: 18),
+                    label: const Text('Add All', style: TextStyle(fontSize: 12)),
+                    style: TextButton.styleFrom(
+                      foregroundColor: Theme.of(context).primaryColor,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                    ),
+                  ),
                 if (meals.isNotEmpty) _buildNutritionSummary(meals),
               ],
             ),
@@ -895,6 +908,69 @@ class _PlannerTabState extends State<PlannerTab> {
         ),
       ],
     );
+  }
+
+  Future<void> _addAllToFoodLog(
+      String date, String mealTime, List<FoodEntry> meals) async {
+    final isToday = DateFormat('yyyy-MM-dd').format(DateTime.now()) == date;
+
+    // If not today, show confirmation dialog
+    if (!isToday) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Add to Food Log?'),
+          content: Text(
+            'This will add ${meals.length} item${meals.length > 1 ? 's' : ''} from $mealTime to your food log for today.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(context, true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Theme.of(context).primaryColor,
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Add'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+    }
+
+    if (!mounted) return;
+
+    // Add all meals to food log
+    final foodLogService = context.read<FoodLogService>();
+    for (final meal in meals) {
+      await foodLogService.addEntry(meal);
+    }
+
+    // Show success snackbar
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Added ${meals.length} item${meals.length > 1 ? 's' : ''} to your food log',
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+              color: Colors.white,
+            ),
+          ),
+          backgroundColor: AppTheme.navyBlue,
+          duration: const Duration(seconds: 2),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      );
+    }
   }
 
   void _showAddMealDialog(String date, String mealTime) {

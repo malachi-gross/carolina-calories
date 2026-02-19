@@ -321,6 +321,15 @@ class _CarolinaMenuState extends State<CarolinaMenu>
     });
   }
 
+  String _getCurrentMealTimeName() {
+    if (_tabController == null || _dailyMenu == null) return 'Lunch';
+    final currentIndex = _tabController!.index;
+    if (currentIndex < _dailyMenu!.mealtimes.length) {
+      return _dailyMenu!.mealtimes[currentIndex].name;
+    }
+    return 'Lunch';
+  }
+
   Future<void> _addSelectedItems() async {
     final entries = _selectedItems.map(_createFoodEntryFromFoodItem).toList();
 
@@ -332,11 +341,24 @@ class _CarolinaMenuState extends State<CarolinaMenu>
       'nutritionTargets': widget.nutritionTargets,
     };
 
-    context.pushReplacement('/homepage', extra: {
-      'foodEntries': entries,
-      'showMenuReturn': true,
-      'lastMenuParams': lastMenuParams,
-    });
+    if (_isSelectedDateToday) {
+      // Today: add to food log AND meal planner
+      context.pushReplacement('/homepage', extra: {
+        'foodEntries': entries,
+        'plannerMealTime': _getCurrentMealTimeName(),
+        'showMenuReturn': true,
+        'lastMenuParams': lastMenuParams,
+      });
+    } else {
+      // Non-today: add to meal planner
+      context.pushReplacement('/homepage', extra: {
+        'plannerEntries': entries,
+        'plannerDate': DateFormat('yyyy-MM-dd').format(selectedDate),
+        'plannerMealTime': _getCurrentMealTimeName(),
+        'showMenuReturn': true,
+        'lastMenuParams': lastMenuParams,
+      });
+    }
   }
 
   FoodEntry _createFoodEntryFromFoodItem(FoodItem item) {
@@ -375,11 +397,24 @@ class _CarolinaMenuState extends State<CarolinaMenu>
         'nutritionTargets': widget.nutritionTargets,
       };
 
-      context.pushReplacement('/homepage', extra: {
-        'foodEntries': result,
-        'showMenuReturn': true,
-        'lastMenuParams': lastMenuParams,
-      });
+      if (_isSelectedDateToday) {
+        // Today: add to food log AND meal planner
+        context.pushReplacement('/homepage', extra: {
+          'foodEntries': result,
+          'plannerMealTime': _getCurrentMealTimeName(),
+          'showMenuReturn': true,
+          'lastMenuParams': lastMenuParams,
+        });
+      } else {
+        // Non-today: add to meal planner only
+        context.pushReplacement('/homepage', extra: {
+          'plannerEntries': result,
+          'plannerDate': DateFormat('yyyy-MM-dd').format(selectedDate),
+          'plannerMealTime': _getCurrentMealTimeName(),
+          'showMenuReturn': true,
+          'lastMenuParams': lastMenuParams,
+        });
+      }
     }
   }
 
