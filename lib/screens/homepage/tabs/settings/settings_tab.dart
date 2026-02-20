@@ -239,10 +239,10 @@ class _SettingsTabState extends State<SettingsTab> {
         });
 
         if (!mounted) return;
-        showSuccessMessage('Profile updated successfully', context);
+        showSuccessMessage('profile-saved', context);
       } catch (e) {
         if (!mounted) return;
-        showErrorMessage('Failed to update profile', context);
+        showErrorMessage('profile-update-failed', context);
       } finally {
         if (mounted) {
           setState(() => _isLoading = false);

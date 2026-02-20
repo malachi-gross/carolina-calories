@@ -39,7 +39,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
       showSuccessMessage('added-entry', context);
     } catch (e) {
       if (!mounted) return;
-      showErrorMessage('Failed to add item', context);
+      showErrorMessage('entry-add-failed', context);
     }
   }
 
