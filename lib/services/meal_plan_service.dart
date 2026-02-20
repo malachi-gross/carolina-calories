@@ -157,7 +157,7 @@ class MealPlanService extends ChangeNotifier {
           .doc(_auth.currentUser!.uid)
           .collection('meal_plans')
           .doc(_selectedWeekStart.toIso8601String().split('T')[0])
-          .set(weekData);
+          .set(weekData, SetOptions(merge: true));
     } catch (e) {
       debugPrint('Error saving weekly plan: $e');
       rethrow;
@@ -240,7 +240,7 @@ class MealPlanService extends ChangeNotifier {
         0;
   }
 
-  /// Calculate daily totals for a date
+  /// Calculate daily totals for a date (accounts for multipliers)
   Map<String, double> calculateDailyTotals(String date) {
     double totalCalories = 0;
     double totalProtein = 0;
@@ -249,10 +249,10 @@ class MealPlanService extends ChangeNotifier {
 
     _weeklyPlan[date]?.forEach((mealTime, meals) {
       for (var meal in meals) {
-        totalCalories += meal.calories;
-        totalProtein += meal.protein;
-        totalCarbs += meal.carbs;
-        totalFat += meal.fat;
+        totalCalories += meal.calories * meal.multiplier;
+        totalProtein += meal.protein * meal.multiplier;
+        totalCarbs += meal.carbs * meal.multiplier;
+        totalFat += meal.fat * meal.multiplier;
       }
     });
 
@@ -262,6 +262,34 @@ class MealPlanService extends ChangeNotifier {
       'carbs': totalCarbs,
       'fat': totalFat,
     };
+  }
+
+  /// Update meal quantity (increase/decrease multiplier by 0.5)
+  Future<void> updateMealQuantity(
+      String date, String mealTime, FoodEntry meal, bool increase) async {
+    final entries = _weeklyPlan[date]?[mealTime];
+    if (entries == null) return;
+
+    final index = entries.indexWhere((e) => e.foodItem == meal.foodItem);
+
+    if (index != -1) {
+      final existingEntry = entries[index];
+      if (increase) {
+        entries[index] = existingEntry.copyWith(
+          multiplier: existingEntry.multiplier + 0.5,
+        );
+      } else {
+        if (existingEntry.multiplier > 0.5) {
+          entries[index] = existingEntry.copyWith(
+            multiplier: existingEntry.multiplier - 0.5,
+          );
+        } else {
+          entries.removeAt(index);
+        }
+      }
+      notifyListeners();
+      await saveWeeklyPlan();
+    }
   }
 
   /// Get meals for a specific date and mealtime
