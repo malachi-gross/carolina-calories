@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../../../config/app_theme.dart';
 import '../../../../widgets/nutrition/multiplier_counter.dart';
 import '../../../../widgets/nutrition/calorie_display_card.dart';
+import '../../../../widgets/nutrition/dietary_info_card.dart';
 import '../widgets/macronutrients_card.dart';
 import '../widgets/detailed_nutrients_card.dart';
 
@@ -331,6 +332,11 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
                                         'Vitamin D', _findValue('Vitamin D')),
                                   ),
                                 ],
+                              ),
+                              const SizedBox(height: 16),
+                              DietaryInfoCard(
+                                properties: widget.foodItem.properties,
+                                allergens: widget.foodItem.allergens,
                               ),
                               const SizedBox(height: 96),
                             ]),
