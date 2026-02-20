@@ -6,10 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:google_generative_ai/google_generative_ai.dart';
-import '../../../models/food_entry.dart';
-import '../../../config/app_theme.dart';
-import '../../main_shell.dart';
-import '../../../widgets/nutrition/multiplier_counter.dart';
+import '../../../../models/food_entry.dart';
+import '../../../../config/app_theme.dart';
+import '../../../main_shell.dart';
+import '../../../../widgets/nutrition/multiplier_counter.dart';
 import 'widgets/image_source_picker.dart';
 import 'widgets/nutrition_form_fields.dart';
 
@@ -153,13 +153,12 @@ class _ManualEntryState extends State<ManualEntry> {
       _isPercentageMode[fieldName] = !_isPercentageMode[fieldName]!;
       if (_controllers[fieldName]!.text.isNotEmpty) {
         if (_isPercentageMode[fieldName]!) {
-          final absolute =
-              double.tryParse(_controllers[fieldName]!.text) ?? 0;
+          final absolute = double.tryParse(_controllers[fieldName]!.text) ?? 0;
           final percentage = (absolute / _dailyValues[fieldName]!) * 100;
           _controllers[fieldName]!.text = percentage.toStringAsFixed(1);
         } else {
-          final absolute = _percentageToAbsolute(
-              fieldName, _controllers[fieldName]!.text);
+          final absolute =
+              _percentageToAbsolute(fieldName, _controllers[fieldName]!.text);
           _controllers[fieldName]!.text = absolute.toStringAsFixed(1);
         }
       }

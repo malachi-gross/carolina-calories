@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import '../../../models/food_entry.dart';
 import 'select_area.dart';
 import 'widgets/location_card.dart';
-import 'internal/carolina_menu.dart';
-import 'external/external_menu.dart';
+import '../menu/menu.dart';
 
 class SelectLocation extends StatefulWidget {
   final Map<String, dynamic>? nutritionTargets;
@@ -22,42 +20,18 @@ class SelectLocation extends StatefulWidget {
 }
 
 class _SelectLocationState extends State<SelectLocation> {
-  void _navigateToMenu(
-    BuildContext context,
-    String urlIdentifier,
-    String title,
-  ) async {
+  void _handleLocationTap(LocationData location) {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => CarolinaMenu(
-          urlIdentifier: urlIdentifier,
-          locationName: title,
+        builder: (_) => Menu(
+          urlIdentifier: location.urlIdentifier,
+          locationName: location.title,
           nutritionTargets: widget.nutritionTargets,
+          isStatic: location.isStatic,
         ),
       ),
     );
-  }
-
-  Future<void> _handleLocationTap(LocationData location) async {
-    if (location.isExternal) {
-      final result = await Navigator.push<FoodEntry>(
-        context,
-        MaterialPageRoute(
-          builder: (_) => ExternalMenu(
-            menuModel: location.menuModel,
-            label: location.title,
-            nutritionTargets: widget.nutritionTargets,
-          ),
-        ),
-      );
-
-      if (result != null && mounted) {
-        Navigator.pop(context, result);
-      }
-    } else {
-      _navigateToMenu(context, location.urlIdentifier, location.title);
-    }
   }
 
   @override

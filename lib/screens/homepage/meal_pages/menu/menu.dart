@@ -6,28 +6,29 @@ import 'package:intl/intl.dart';
 
 import '../../../main_shell.dart';
 import 'menu_search.dart';
-import 'carolina_nutrition_info.dart';
+import 'nutrition_info.dart';
 import 'widgets/menu_models.dart';
 import 'widgets/meal_view.dart';
 
-class CarolinaMenu extends StatefulWidget {
+class Menu extends StatefulWidget {
   final String urlIdentifier;
   final String locationName;
   final Map<String, dynamic>? nutritionTargets;
+  final bool isStatic;
 
-  const CarolinaMenu({
+  const Menu({
     super.key,
     required this.urlIdentifier,
     required this.locationName,
     required this.nutritionTargets,
+    this.isStatic = false,
   });
 
   @override
-  State<CarolinaMenu> createState() => _CarolinaMenuState();
+  State<Menu> createState() => _MenuState();
 }
 
-class _CarolinaMenuState extends State<CarolinaMenu>
-    with TickerProviderStateMixin {
+class _MenuState extends State<Menu> with TickerProviderStateMixin {
   late DateTime selectedDate;
   DailyMenu? _dailyMenu;
   TabController? _tabController;
@@ -111,9 +112,18 @@ class _CarolinaMenuState extends State<CarolinaMenu>
 
   Future<void> fetchMenu() async {
     try {
-      final dateStr = DateFormat('yyyy-MM-dd').format(selectedDate);
-      final menuData =
-          await FirebaseMenuService.getMenuData(widget.urlIdentifier, dateStr);
+      final DailyMenu? menuData;
+
+      if (widget.isStatic) {
+        // Static menus (chain restaurants) - fetch once, no date needed
+        menuData =
+            await FirebaseMenuService.getStaticMenu(widget.urlIdentifier);
+      } else {
+        // Daily menus (Carolina Dining) - fetch by date
+        final dateStr = DateFormat('yyyy-MM-dd').format(selectedDate);
+        menuData = await FirebaseMenuService.getMenuData(
+            widget.urlIdentifier, dateStr);
+      }
 
       if (mounted) {
         setState(() {
@@ -234,7 +244,7 @@ class _CarolinaMenuState extends State<CarolinaMenu>
     final result = await Navigator.push<List<FoodEntry>>(
       context,
       MaterialPageRoute(
-        builder: (_) => CarolinaNutritionInfo(
+        builder: (_) => NutritionInfo(
           foodItem: item,
           nutritionTargets: widget.nutritionTargets,
         ),
@@ -315,18 +325,19 @@ class _CarolinaMenuState extends State<CarolinaMenu>
   }
 
   Widget _buildClosedMessage() {
+    final isStatic = widget.isStatic;
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(
-            Icons.access_time,
+            isStatic ? Icons.cloud_off : Icons.access_time,
             size: 64,
             color: Theme.of(context).colorScheme.secondary,
           ),
           const SizedBox(height: 16),
           Text(
-            'This location is closed today',
+            isStatic ? 'Menu unavailable' : 'This location is closed today',
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
@@ -334,7 +345,9 @@ class _CarolinaMenuState extends State<CarolinaMenu>
           ),
           const SizedBox(height: 8),
           Text(
-            'Please check back during operating hours',
+            isStatic
+                ? 'Please check your internet connection and try again'
+                : 'Please check back during operating hours',
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                   color: Theme.of(context).textTheme.bodySmall?.color,
                 ),
@@ -343,6 +356,17 @@ class _CarolinaMenuState extends State<CarolinaMenu>
         ],
       ),
     );
+  }
+
+  /// Calculate the preferred height for the app bar bottom section
+  double _getAppBarBottomHeight() {
+    if (widget.isStatic) {
+      // Static menus: no date picker, just tabs
+      return _dailyMenu != null && _dailyMenu!.mealtimes.isNotEmpty ? 48 : 0;
+    } else {
+      // Daily menus: date picker row (40) + tabs (48 if present)
+      return _dailyMenu != null && _dailyMenu!.mealtimes.isNotEmpty ? 88 : 40;
+    }
   }
 
   @override
@@ -355,71 +379,76 @@ class _CarolinaMenuState extends State<CarolinaMenu>
             '${widget.locationName} Menu',
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.calendar_today),
-              onPressed: () => _selectDate(context),
-              tooltip: 'Select date',
-            ),
-          ],
+          actions: widget.isStatic
+              ? null
+              : [
+                  IconButton(
+                    icon: const Icon(Icons.calendar_today),
+                    onPressed: () => _selectDate(context),
+                    tooltip: 'Select date',
+                  ),
+                ],
           elevation: 0,
           bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(72),
+            preferredSize: Size.fromHeight(_getAppBarBottomHeight()),
             child: Column(
               children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      IconButton(
-                        icon:
-                            const Icon(Icons.chevron_left, color: Colors.white),
-                        onPressed: () {
-                          setState(() {
-                            selectedDate =
-                                selectedDate.subtract(const Duration(days: 1));
-                            _isLoading = true;
-                            _selectedItems.clear();
-                            _isMultiSelectMode = false;
-                          });
-                          fetchMenu();
-                        },
-                        tooltip: 'Previous day',
-                      ),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            _isSelectedDateToday
-                                ? 'Today'
-                                : DateFormat('EEEE, MMMM d')
-                                    .format(selectedDate),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
+                // Date picker row - only show for daily menus
+                if (!widget.isStatic)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.chevron_left,
+                              color: Colors.white),
+                          onPressed: () {
+                            setState(() {
+                              selectedDate = selectedDate
+                                  .subtract(const Duration(days: 1));
+                              _isLoading = true;
+                              _selectedItems.clear();
+                              _isMultiSelectMode = false;
+                            });
+                            fetchMenu();
+                          },
+                          tooltip: 'Previous day',
+                        ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              _isSelectedDateToday
+                                  ? 'Today'
+                                  : DateFormat('EEEE, MMMM d')
+                                      .format(selectedDate),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.chevron_right,
-                            color: Colors.white),
-                        onPressed: () {
-                          setState(() {
-                            selectedDate =
-                                selectedDate.add(const Duration(days: 1));
-                            _isLoading = true;
-                            _selectedItems.clear();
-                            _isMultiSelectMode = false;
-                          });
-                          fetchMenu();
-                        },
-                        tooltip: 'Next day',
-                      ),
-                    ],
+                          ],
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.chevron_right,
+                              color: Colors.white),
+                          onPressed: () {
+                            setState(() {
+                              selectedDate =
+                                  selectedDate.add(const Duration(days: 1));
+                              _isLoading = true;
+                              _selectedItems.clear();
+                              _isMultiSelectMode = false;
+                            });
+                            fetchMenu();
+                          },
+                          tooltip: 'Next day',
+                        ),
+                      ],
+                    ),
                   ),
-                ),
+                // Meal time tabs
                 if (!_isClosed &&
                     _dailyMenu != null &&
                     _dailyMenu!.mealtimes.isNotEmpty &&

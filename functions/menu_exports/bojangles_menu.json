@@ -1,0 +1,1505 @@
+{
+  "location_id": "bojangles",
+  "location_name": "Bojangles",
+  "is_static": true,
+  "last_updated": "2026-02-20T11:58:00.858944",
+  "mealtimes": [
+    {
+      "name": "All Day",
+      "start_time": null,
+      "end_time": null,
+      "stations": [
+        {
+          "name": "Biscuits",
+          "items": [
+            {
+              "name": "Bacon, Egg & Cheese Biscuit",
+              "recipe_id": "bojangles-bacon-egg-cheese-biscuit",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 510,
+                "protein": {
+                  "amount": 28,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 40,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 27,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 215,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1750,
+                  "unit": "mg"
+                },
+                "sugars": {
+                  "amount": 5,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Cajun Filet Biscuit\u00ae",
+              "recipe_id": "bojangles-cajun-filet-biscuit",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 570,
+                "protein": {
+                  "amount": 23,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 57,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 27,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 50,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1720,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 4,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Country Ham & Egg Biscuit",
+              "recipe_id": "bojangles-country-ham-egg-biscuit",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 460,
+                "protein": {
+                  "amount": 20,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 38,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 25,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 205,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1730,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 4,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Country Ham Biscuit",
+              "recipe_id": "bojangles-country-ham-biscuit",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 380,
+                "protein": {
+                  "amount": 14,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 38,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 20,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 35,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1570,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 4,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Egg & Cheese Biscuit",
+              "recipe_id": "bojangles-egg-cheese-biscuit",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 430,
+                "protein": {
+                  "amount": 13,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 39,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 25,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 185,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1150,
+                  "unit": "mg"
+                },
+                "sugars": {
+                  "amount": 4,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Gravy Biscuit",
+              "recipe_id": "bojangles-gravy-biscuit",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 430,
+                "protein": {
+                  "amount": 11,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 49,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 21,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 15,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1480,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 8,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Plain Biscuit",
+              "recipe_id": "bojangles-plain-biscuit",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 310,
+                "protein": {
+                  "amount": 6,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 37,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 15,
+                  "unit": "g"
+                },
+                "sodium": {
+                  "amount": 780,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 4,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Sausage & Egg Biscuit",
+              "recipe_id": "bojangles-sausage-egg-biscuit",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 550,
+                "protein": {
+                  "amount": 21,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 38,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 34,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 215,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1320,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 4,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Sausage Biscuit",
+              "recipe_id": "bojangles-sausage-biscuit",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 470,
+                "protein": {
+                  "amount": 15,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 38,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 28,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 40,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1160,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 4,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Southern Filet Biscuit",
+              "recipe_id": "bojangles-southern-filet-biscuit",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 550,
+                "protein": {
+                  "amount": 23,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 54,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 27,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 55,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1390,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 4,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Steak Biscuit",
+              "recipe_id": "bojangles-steak-biscuit",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 620,
+                "protein": {
+                  "amount": 16,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 48,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 40,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 55,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1400,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 4,
+                  "unit": "g"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sandwiches",
+          "items": [
+            {
+              "name": "Bo's Chicken Sandwich",
+              "recipe_id": "bojangles-bo-s-chicken-sandwich",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 670,
+                "protein": {
+                  "amount": 31,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 95,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 36,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 95,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1730,
+                  "unit": "mg"
+                },
+                "sugars": {
+                  "amount": 8,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Grilled Chicken Club Sandwich",
+              "recipe_id": "bojangles-grilled-chicken-club-sandwich",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 690,
+                "protein": {
+                  "amount": 46,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 39,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 39,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 125,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 2130,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 8,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Grilled Chicken Sandwich",
+              "recipe_id": "bojangles-grilled-chicken-sandwich",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 570,
+                "protein": {
+                  "amount": 29,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 36,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 33,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 85,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1350,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 6,
+                  "unit": "g"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Salads",
+          "items": [
+            {
+              "name": "Chicken Supremes\u2122 Salad",
+              "recipe_id": "bojangles-chicken-supremes-salad",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 490,
+                "protein": {
+                  "amount": 31,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 28,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 28,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 100,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 870,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 2,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Garden Salad",
+              "recipe_id": "bojangles-garden-salad",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 120,
+                "protein": {
+                  "amount": 7,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 3,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 9,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 25,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 180,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 2,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Grilled Chicken Salad",
+              "recipe_id": "bojangles-grilled-chicken-salad",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 270,
+                "protein": {
+                  "amount": 31,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 4,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 14,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 95,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1020,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 2,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Homestyle Tenders\u2122 Salad",
+              "recipe_id": "bojangles-homestyle-tenders-salad",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 480,
+                "protein": {
+                  "amount": 30,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 32,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 26,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 85,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1020,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 2,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 3,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Roasted Chicken Bites\u2122 Salad",
+              "recipe_id": "bojangles-roasted-chicken-bites-salad",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 470,
+                "protein": {
+                  "amount": 51,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 13,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 23,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 215,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1780,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 2,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 7,
+                  "unit": "g"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sweets",
+          "items": [
+            {
+              "name": "Bo-Berry Biscuit\u00ae",
+              "recipe_id": "bojangles-bo-berry-biscuit",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 370,
+                "protein": {
+                  "amount": 5,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 49,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 17,
+                  "unit": "g"
+                },
+                "sodium": {
+                  "amount": 720,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 18,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Cinnamon Biscuit",
+              "recipe_id": "bojangles-cinnamon-biscuit",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 490,
+                "protein": {
+                  "amount": 6,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 57,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 27,
+                  "unit": "g"
+                },
+                "sodium": {
+                  "amount": 910,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 21,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Cinnamon Twist",
+              "recipe_id": "bojangles-cinnamon-twist",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 380,
+                "protein": {
+                  "amount": 3,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 38,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 24,
+                  "unit": "g"
+                },
+                "sodium": {
+                  "amount": 300,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 15,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Sweet Potato Pie",
+              "recipe_id": "bojangles-sweet-potato-pie",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 350,
+                "protein": {
+                  "amount": 3,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 41,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 20,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 10,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 100,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 18,
+                  "unit": "g"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chicken",
+          "items": [
+            {
+              "name": "Breast",
+              "recipe_id": "bojangles-breast",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 540,
+                "protein": {
+                  "amount": 41,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 24,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 29,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 130,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 580,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Leg",
+              "recipe_id": "bojangles-leg",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 190,
+                "protein": {
+                  "amount": 10,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 8,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 13,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 55,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 370,
+                  "unit": "mg"
+                }
+              }
+            },
+            {
+              "name": "Thigh",
+              "recipe_id": "bojangles-thigh",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 240,
+                "protein": {
+                  "amount": 21,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 14,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 10,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 100,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 600,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Wing",
+              "recipe_id": "bojangles-wing",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 150,
+                "protein": {
+                  "amount": 10,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 8,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 8,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 30,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 300,
+                  "unit": "mg"
+                }
+              }
+            },
+            {
+              "name": "Supremes (4pc)",
+              "recipe_id": "bojangles-supremes-4pc",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 500,
+                "protein": {
+                  "amount": 32,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 33,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 25,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 100,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 920,
+                  "unit": "mg"
+                }
+              }
+            },
+            {
+              "name": "Homestyle Tenders\u2122 (4pc)",
+              "recipe_id": "bojangles-homestyle-tenders-4pc",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 490,
+                "protein": {
+                  "amount": 31,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 39,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 24,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 75,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1130,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 1,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Roasted Chicken Bites\u2122",
+              "recipe_id": "bojangles-roasted-chicken-bites",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 350,
+                "protein": {
+                  "amount": 44,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 9,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 14,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 190,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1610,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 5,
+                  "unit": "g"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Fixin's",
+          "items": [
+            {
+              "name": "Seasoned Fries (Small)",
+              "recipe_id": "bojangles-seasoned-fries-small",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 360,
+                "protein": {
+                  "amount": 3,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 39,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 21,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 15,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 320,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 3,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Seasoned Fries (Medium)",
+              "recipe_id": "bojangles-seasoned-fries-medium",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 450,
+                "protein": {
+                  "amount": 4,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 49,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 26,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 15,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 400,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 4,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Bo-Tato Rounds\u00ae (Small)",
+              "recipe_id": "bojangles-bo-tato-rounds-small",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 260,
+                "protein": {
+                  "amount": 2,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 27,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 16,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 10,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 590,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 2,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Bo-Tato Rounds\u00ae (Medium)",
+              "recipe_id": "bojangles-bo-tato-rounds-medium",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 390,
+                "protein": {
+                  "amount": 3,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 40,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 24,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 15,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 880,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 3,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Bojangles Cajun Pintos\u00ae (Individual)",
+              "recipe_id": "bojangles-bojangles-cajun-pintos-individual",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 130,
+                "protein": {
+                  "amount": 7,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 24,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 0.5,
+                  "unit": "g"
+                },
+                "sodium": {
+                  "amount": 850,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 7,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 5,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Bojangles' Dirty Rice\u00ae (Individual)",
+              "recipe_id": "bojangles-bojangles-dirty-rice-individual",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 170,
+                "protein": {
+                  "amount": 5,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 23,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 6,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 10,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 680,
+                  "unit": "mg"
+                },
+                "sugars": {
+                  "amount": 1,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Cole Slaw (Individual)",
+              "recipe_id": "bojangles-cole-slaw-individual",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 170,
+                "protein": {
+                  "amount": 2,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 20,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 11,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 5,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 240,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 17,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Green Beans (Individual)",
+              "recipe_id": "bojangles-green-beans-individual",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 20,
+                "protein": {
+                  "amount": 2,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 5,
+                  "unit": "g"
+                },
+                "sodium": {
+                  "amount": 500,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 2,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Macaroni 'N Cheese (Individual)",
+              "recipe_id": "bojangles-macaroni-n-cheese-individual",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 280,
+                "protein": {
+                  "amount": 8,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 21,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 18,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 20,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 830,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 3,
+                  "unit": "g"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add-Ons",
+          "items": [
+            {
+              "name": "BBQ Sauce (2 oz)",
+              "recipe_id": "bojangles-bbq-sauce-2-oz",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 100,
+                "protein": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 25,
+                  "unit": "g"
+                },
+                "sodium": {
+                  "amount": 450,
+                  "unit": "mg"
+                },
+                "sugars": {
+                  "amount": 21,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Creamy Buffalo Sauce (2 oz)",
+              "recipe_id": "bojangles-creamy-buffalo-sauce-2-oz",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 170,
+                "total_carbohydrates": {
+                  "amount": 2,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 18,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 15,
+                  "unit": "mg"
+                }
+              }
+            },
+            {
+              "name": "Honey Mustard Sauce (2 oz)",
+              "recipe_id": "bojangles-honey-mustard-sauce-2-oz",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 280,
+                "total_carbohydrates": {
+                  "amount": 13,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 25,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 15,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 410,
+                  "unit": "mg"
+                },
+                "sugars": {
+                  "amount": 12,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Ranch Sauce (2 oz)",
+              "recipe_id": "bojangles-ranch-sauce-2-oz",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 270,
+                "total_carbohydrates": {
+                  "amount": 4,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 28,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 25,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 450,
+                  "unit": "mg"
+                },
+                "sugars": {
+                  "amount": 3,
+                  "unit": "g"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

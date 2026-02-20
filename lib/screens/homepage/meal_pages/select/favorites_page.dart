@@ -7,7 +7,7 @@ import 'package:carolina_calories/config/app_theme.dart';
 import 'package:carolina_calories/services/favorites_service.dart';
 import 'package:carolina_calories/services/food_log_service.dart';
 
-import '../../../utils/void_methods/error_message.dart';
+import '../../../../utils/void_methods/error_message.dart';
 
 class FavoritesPage extends StatefulWidget {
   final Map<String, dynamic>? nutritionTargets;

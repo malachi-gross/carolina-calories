@@ -127,15 +127,19 @@ class Meal {
 class DailyMenu {
   final String locationId;
   final String locationName;
-  final String date;
-  final DateTime scrapedAt;
+  final String? date;
+  final DateTime? scrapedAt;
+  final DateTime? lastUpdated;
+  final bool isStatic;
   final List<Meal> mealtimes;
 
   DailyMenu({
     required this.locationId,
     required this.locationName,
-    required this.date,
-    required this.scrapedAt,
+    this.date,
+    this.scrapedAt,
+    this.lastUpdated,
+    this.isStatic = false,
     required this.mealtimes,
   });
 
@@ -146,11 +150,26 @@ class DailyMenu {
           .map((mealData) => Meal.fromMap(mealData))
           .toList();
     }
+
+    DateTime? scrapedAt;
+    if (data['scraped_at'] != null) {
+      scrapedAt = DateTime.parse(data['scraped_at']);
+    }
+
+    DateTime? lastUpdated;
+    if (data['last_updated'] != null) {
+      if (data['last_updated'] is String) {
+        lastUpdated = DateTime.parse(data['last_updated']);
+      }
+    }
+
     return DailyMenu(
       locationId: data['location_id'],
       locationName: data['location_name'],
       date: data['date'],
-      scrapedAt: DateTime.parse(data['scraped_at']),
+      scrapedAt: scrapedAt,
+      lastUpdated: lastUpdated,
+      isStatic: data['is_static'] ?? false,
       mealtimes: mealtimesList,
     );
   }
@@ -216,6 +235,49 @@ class FirebaseMenuService {
     } catch (e) {
       debugPrint('Error checking menu data existence: $e');
       return false;
+    }
+  }
+
+  /// Get static menu data for chain restaurants (Chick-fil-A, Subway, etc.)
+  /// Data is stored at: locations/{locationId}/static_menu/current
+  static Future<DailyMenu?> getStaticMenu(String location) async {
+    try {
+      debugPrint('Fetching static menu for location: $location');
+
+      final docSnapshot = await _firestore
+          .collection('locations')
+          .doc(location)
+          .collection('static_menu')
+          .doc('current')
+          .get();
+
+      if (docSnapshot.exists) {
+        final docData = docSnapshot.data();
+        if (docData != null) {
+          debugPrint('Found static menu at locations/$location/static_menu/current');
+          return DailyMenu.fromMap(docData);
+        }
+      }
+
+      debugPrint('No static menu found for $location');
+      return null;
+    } catch (e) {
+      debugPrint('Error fetching static menu: $e');
+      return null;
+    }
+  }
+
+  /// Unified method to get menu data - routes to daily or static based on isStatic flag
+  static Future<DailyMenu?> getMenu(
+    String location, {
+    bool isStatic = false,
+    String? date,
+  }) async {
+    if (isStatic) {
+      return getStaticMenu(location);
+    } else {
+      final dateStr = date ?? DateFormat('yyyy-MM-dd').format(DateTime.now());
+      return getMenuData(location, dateStr);
     }
   }
 }

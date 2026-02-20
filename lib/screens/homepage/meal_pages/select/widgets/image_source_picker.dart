@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import '../../../../config/app_theme.dart';
+import '../../../../../config/app_theme.dart';
 
 /// Bottom sheet for selecting image source (camera or gallery).
 class ImageSourcePicker extends StatelessWidget {
@@ -24,7 +24,8 @@ class ImageSourcePicker extends StatelessWidget {
           topRight: Radius.circular(20),
         ),
       ),
-      builder: (context) => ImageSourcePicker(onSourceSelected: onSourceSelected),
+      builder: (context) =>
+          ImageSourcePicker(onSourceSelected: onSourceSelected),
     );
   }
 

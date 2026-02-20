@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../config/app_theme.dart';
-import '../../../../widgets/nutrition/nutrient_row.dart';
+import '../../../../../config/app_theme.dart';
+import '../../../../../widgets/nutrition/nutrient_row.dart';
 
 /// A card displaying detailed nutrient information.
 class DetailedNutrientsCard extends StatelessWidget {

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../config/app_theme.dart';
-import '../../../../widgets/nutrition/macro_circle.dart';
+import '../../../../../config/app_theme.dart';
+import '../../../../../widgets/nutrition/macro_circle.dart';
 
 /// A card displaying macronutrient circles (protein, carbs, fat).
 class MacronutrientsCard extends StatelessWidget {

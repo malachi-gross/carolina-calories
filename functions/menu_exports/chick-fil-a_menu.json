@@ -1,0 +1,3169 @@
+{
+  "location_id": "chick-fil-a",
+  "location_name": "Chick-fil-A",
+  "is_static": true,
+  "last_updated": "2026-02-20T11:58:00.855055",
+  "mealtimes": [
+    {
+      "name": "All Day",
+      "start_time": null,
+      "end_time": null,
+      "stations": [
+        {
+          "name": "Breakfast",
+          "items": [
+            {
+              "name": "Chick-fil-A\u00ae Chicken Biscuit",
+              "recipe_id": "chick-fil-a-chick-fil-a-chicken-biscuit",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 460,
+                "protein": {
+                  "amount": 19,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 45,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 23,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 45,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1510,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 2,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 6,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Spicy Chicken Biscuit",
+              "recipe_id": "chick-fil-a-spicy-chicken-biscuit",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 450,
+                "protein": {
+                  "amount": 19,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 44,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 22,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 40,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1570,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 2,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 5,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Chicken, Egg & Cheese Biscuit",
+              "recipe_id": "chick-fil-a-chicken-egg-cheese-biscuit",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 550,
+                "protein": {
+                  "amount": 27,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 48,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 28,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 215,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1870,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 3,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 7,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Bacon, Egg & Cheese Biscuit",
+              "recipe_id": "chick-fil-a-bacon-egg-cheese-biscuit",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 420,
+                "protein": {
+                  "amount": 16,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 38,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 23,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 180,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1290,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 2,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 5,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Sausage, Egg & Cheese Biscuit",
+              "recipe_id": "chick-fil-a-sausage-egg-cheese-biscuit",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 620,
+                "protein": {
+                  "amount": 22,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 38,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 42,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 205,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1510,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 2,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 4,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Chick-fil-A Chick-n-Minis\u00ae (4 ct)",
+              "recipe_id": "chick-fil-a-chick-fil-a-chick-n-minis-4-ct",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 360,
+                "protein": {
+                  "amount": 20,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 41,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 13,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 60,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1060,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 2,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 8,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Chick-fil-A Chick-n-Minis\u00ae (10 ct)",
+              "recipe_id": "chick-fil-a-chick-fil-a-chick-n-minis-10-ct",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 910,
+                "protein": {
+                  "amount": 49,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 103,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 34,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 150,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 2640,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 6,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 19,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Chicken, Egg & Cheese Muffin",
+              "recipe_id": "chick-fil-a-chicken-egg-cheese-muffin",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 410,
+                "protein": {
+                  "amount": 27,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 36,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 18,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 215,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1320,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 4,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Bacon, Egg & Cheese Muffin",
+              "recipe_id": "chick-fil-a-bacon-egg-cheese-muffin",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 300,
+                "protein": {
+                  "amount": 16,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 28,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 13,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 180,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 780,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 2,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Sausage, Egg & Cheese Muffin",
+              "recipe_id": "chick-fil-a-sausage-egg-cheese-muffin",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 490,
+                "protein": {
+                  "amount": 23,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 29,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 32,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 205,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1000,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 1,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Hash Brown Scramble Bowl w Nuggets",
+              "recipe_id": "chick-fil-a-hash-brown-scramble-bowl-w-nuggets",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 470,
+                "protein": {
+                  "amount": 29,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 19,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 30,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 415,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1350,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 2,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 2,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Hash Brown Scramble Burrito w Nuggets",
+              "recipe_id": "chick-fil-a-hash-brown-scramble-burrito-w-nuggets",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 700,
+                "protein": {
+                  "amount": 34,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 51,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 40,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 415,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1770,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 3,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 2,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Egg White Grill",
+              "recipe_id": "chick-fil-a-egg-white-grill",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 300,
+                "protein": {
+                  "amount": 27,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 29,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 8,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 65,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 990,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 2,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Hash Browns",
+              "recipe_id": "chick-fil-a-hash-browns",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 270,
+                "protein": {
+                  "amount": 3,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 23,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 18,
+                  "unit": "g"
+                },
+                "sodium": {
+                  "amount": 440,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 3,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Berry Parfait",
+              "recipe_id": "chick-fil-a-berry-parfait",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 270,
+                "protein": {
+                  "amount": 13,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 35,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 9,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 20,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 85,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 26,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Fruit Cup",
+              "recipe_id": "chick-fil-a-fruit-cup",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 70,
+                "protein": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 16,
+                  "unit": "g"
+                },
+                "dietary_fiber": {
+                  "amount": 2,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 12,
+                  "unit": "g"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Entr\u00e9es",
+          "items": [
+            {
+              "name": "Honey Pepper Pimento Sandwich w Chick-fil-A\u00ae Filet",
+              "recipe_id": "chick-fil-a-honey-pepper-pimento-sandwich-w-chick-fil-a-filet",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 600,
+                "protein": {
+                  "amount": 34,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 53,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 30,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 100,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1680,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 6,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Honey Pepper Pimento Sandwich w Spicy Filet",
+              "recipe_id": "chick-fil-a-honey-pepper-pimento-sandwich-w-spicy-filet",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 620,
+                "protein": {
+                  "amount": 33,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 56,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 31,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 95,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1950,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 2,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 6,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Honey Pepper Pimento Sandwich w Grilled Filet",
+              "recipe_id": "chick-fil-a-honey-pepper-pimento-sandwich-w-grilled-filet",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 450,
+                "protein": {
+                  "amount": 30,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 42,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 20,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 100,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 940,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 5,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Chick-fil-A\u00ae Chicken Sandwich",
+              "recipe_id": "chick-fil-a-chick-fil-a-chicken-sandwich",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 420,
+                "protein": {
+                  "amount": 29,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 41,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 18,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 70,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1460,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 6,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Chick-fil-A\u00ae Deluxe Sandwich",
+              "recipe_id": "chick-fil-a-chick-fil-a-deluxe-sandwich",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 490,
+                "protein": {
+                  "amount": 32,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 43,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 22,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 85,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1700,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 7,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Spicy Chicken Sandwich",
+              "recipe_id": "chick-fil-a-spicy-chicken-sandwich",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 450,
+                "protein": {
+                  "amount": 28,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 45,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 19,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 65,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1730,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 6,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Spicy Deluxe Sandwich",
+              "recipe_id": "chick-fil-a-spicy-deluxe-sandwich",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 520,
+                "protein": {
+                  "amount": 31,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 46,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 25,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 80,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1790,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 2,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 7,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Grilled Chicken Sandwich",
+              "recipe_id": "chick-fil-a-grilled-chicken-sandwich",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 390,
+                "protein": {
+                  "amount": 28,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 43,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 12,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 75,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 770,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 2,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Chick-fil-A\u00ae Grilled Chicken Club Sandwich",
+              "recipe_id": "chick-fil-a-chick-fil-a-grilled-chicken-club-sandwich",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 520,
+                "protein": {
+                  "amount": 38,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 45,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 22,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 105,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1130,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 3,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 2,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Chick-fil-A\u00ae Nuggets (8 ct)",
+              "recipe_id": "chick-fil-a-chick-fil-a-nuggets-8-ct",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 250,
+                "protein": {
+                  "amount": 27,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 11,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 11,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 85,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1210,
+                  "unit": "mg"
+                },
+                "sugars": {
+                  "amount": 1,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Chick-fil-A\u00ae Nuggets (12 ct)",
+              "recipe_id": "chick-fil-a-chick-fil-a-nuggets-12-ct",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 380,
+                "protein": {
+                  "amount": 40,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 16,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 17,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 125,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1820,
+                  "unit": "mg"
+                },
+                "sugars": {
+                  "amount": 1,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Grilled Nuggets (8 ct)",
+              "recipe_id": "chick-fil-a-grilled-nuggets-8-ct",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 130,
+                "protein": {
+                  "amount": 25,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 3,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 85,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 440,
+                  "unit": "mg"
+                }
+              }
+            },
+            {
+              "name": "Grilled Nuggets (12 ct)",
+              "recipe_id": "chick-fil-a-grilled-nuggets-12-ct",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 200,
+                "protein": {
+                  "amount": 38,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 2,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 4.5,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 130,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 660,
+                  "unit": "mg"
+                }
+              }
+            },
+            {
+              "name": "Chick-n-Strips\u00ae (3 ct)",
+              "recipe_id": "chick-fil-a-chick-n-strips-3-ct",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 310,
+                "protein": {
+                  "amount": 29,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 16,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 14,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 75,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 870,
+                  "unit": "mg"
+                },
+                "sugars": {
+                  "amount": 2,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Chick-fil-A Cool Wrap\u00ae",
+              "recipe_id": "chick-fil-a-chick-fil-a-cool-wrap",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 660,
+                "protein": {
+                  "amount": 43,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 32,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 45,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 110,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1420,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 14,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 5,
+                  "unit": "g"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Salads",
+          "items": [
+            {
+              "name": "Cobb Salad w Nuggets",
+              "recipe_id": "chick-fil-a-cobb-salad-w-nuggets",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 830,
+                "protein": {
+                  "amount": 42,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 31,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 60,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 230,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 2220,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 5,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 8,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Cobb Salad w Grilled Filet (Cold)",
+              "recipe_id": "chick-fil-a-cobb-salad-w-grilled-filet-cold",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 690,
+                "protein": {
+                  "amount": 36,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 22,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 50,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 220,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1390,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 5,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 8,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Cobb Salad w Spicy Grilled Filet (Cold)",
+              "recipe_id": "chick-fil-a-cobb-salad-w-spicy-grilled-filet-cold",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 690,
+                "protein": {
+                  "amount": 34,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 23,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 51,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 210,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1740,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 6,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 8,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Cobb Salad w Grilled Nuggets",
+              "recipe_id": "chick-fil-a-cobb-salad-w-grilled-nuggets",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 710,
+                "protein": {
+                  "amount": 40,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 22,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 52,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 230,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1450,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 6,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 8,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Cobb Salad w No Chicken",
+              "recipe_id": "chick-fil-a-cobb-salad-w-no-chicken",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 580,
+                "protein": {
+                  "amount": 15,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 21,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 49,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 145,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1010,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 5,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 7,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Spicy Southwest Salad w Spicy Grilled Filet (Cold)",
+              "recipe_id": "chick-fil-a-spicy-southwest-salad-w-spicy-grilled-filet-cold",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 680,
+                "protein": {
+                  "amount": 33,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 27,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 49,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 100,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1570,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 7,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 7,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Spicy Southwest Salad w Grilled Filet (Cold)",
+              "recipe_id": "chick-fil-a-spicy-southwest-salad-w-grilled-filet-cold",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 680,
+                "protein": {
+                  "amount": 35,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 26,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 48,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 110,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1220,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 7,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 7,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Spicy Southwest Salad w Nuggets",
+              "recipe_id": "chick-fil-a-spicy-southwest-salad-w-nuggets",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 830,
+                "protein": {
+                  "amount": 40,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 36,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 58,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 120,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 2060,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 7,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 7,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Spicy Southwest Salad w Grilled Nuggets",
+              "recipe_id": "chick-fil-a-spicy-southwest-salad-w-grilled-nuggets",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 700,
+                "protein": {
+                  "amount": 39,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 26,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 49,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 125,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1290,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 7,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 7,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Spicy Southwest Salad w No Chicken",
+              "recipe_id": "chick-fil-a-spicy-southwest-salad-w-no-chicken",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 570,
+                "protein": {
+                  "amount": 14,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 25,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 47,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 35,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 850,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 6,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 7,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Market Salad w Grilled Filet (Cold)",
+              "recipe_id": "chick-fil-a-market-salad-w-grilled-filet-cold",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 550,
+                "protein": {
+                  "amount": 28,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 42,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 31,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 80,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1010,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 5,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 26,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Market Salad w Spicy Grilled Filet (Cold)",
+              "recipe_id": "chick-fil-a-market-salad-w-spicy-grilled-filet-cold",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 540,
+                "protein": {
+                  "amount": 26,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 42,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 31,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 70,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1360,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 6,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 27,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Market Salad w Nuggets",
+              "recipe_id": "chick-fil-a-market-salad-w-nuggets",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 690,
+                "protein": {
+                  "amount": 34,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 51,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 40,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 90,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1850,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 5,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 27,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Market Salad w Grilled Nuggets",
+              "recipe_id": "chick-fil-a-market-salad-w-grilled-nuggets",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 570,
+                "protein": {
+                  "amount": 32,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 41,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 32,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 95,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1080,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 6,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 27,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Market Salad w No Chicken",
+              "recipe_id": "chick-fil-a-market-salad-w-no-chicken",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 440,
+                "protein": {
+                  "amount": 7,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 40,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 29,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 10,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 640,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 5,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 26,
+                  "unit": "g"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sides",
+          "items": [
+            {
+              "name": "Pimento Cheese Side",
+              "recipe_id": "chick-fil-a-pimento-cheese-side",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 600,
+                "protein": {
+                  "amount": 19,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 16,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 50,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 115,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1120,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 3,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Chick-fil-A Waffle Potato Fries\u00ae",
+              "recipe_id": "chick-fil-a-chick-fil-a-waffle-potato-fries",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 420,
+                "protein": {
+                  "amount": 5,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 45,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 24,
+                  "unit": "g"
+                },
+                "sodium": {
+                  "amount": 240,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 4,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Mac & Cheese",
+              "recipe_id": "chick-fil-a-mac-cheese",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 450,
+                "protein": {
+                  "amount": 20,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 28,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 29,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 70,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1190,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 3,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 3,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Waffle Potato Chips",
+              "recipe_id": "chick-fil-a-waffle-potato-chips",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 220,
+                "protein": {
+                  "amount": 3,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 25,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 13,
+                  "unit": "g"
+                },
+                "sodium": {
+                  "amount": 250,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 2,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Side Salad",
+              "recipe_id": "chick-fil-a-side-salad",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 470,
+                "protein": {
+                  "amount": 6,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 57,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 4,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 28,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 4,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 45,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Kale Crunch Side",
+              "recipe_id": "chick-fil-a-kale-crunch-side",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 170,
+                "protein": {
+                  "amount": 4,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 13,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 12,
+                  "unit": "g"
+                },
+                "sodium": {
+                  "amount": 250,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 4,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 8,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Chicken Noodle Soup",
+              "recipe_id": "chick-fil-a-chicken-noodle-soup",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 170,
+                "protein": {
+                  "amount": 10,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 25,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 4,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 30,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1220,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 1,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Chicken Tortilla Soup",
+              "recipe_id": "chick-fil-a-chicken-tortilla-soup",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 340,
+                "protein": {
+                  "amount": 24,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 38,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 11,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 50,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 1070,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 4,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 17,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Fruit Cup",
+              "recipe_id": "chick-fil-a-fruit-cup",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 70,
+                "protein": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 16,
+                  "unit": "g"
+                },
+                "dietary_fiber": {
+                  "amount": 2,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 12,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Berry Parfait",
+              "recipe_id": "chick-fil-a-berry-parfait",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 270,
+                "protein": {
+                  "amount": 13,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 35,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 9,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 20,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 85,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 26,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Buddy Fruits\u00ae Apple Sauce",
+              "recipe_id": "chick-fil-a-buddy-fruits-apple-sauce",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 45,
+                "total_carbohydrates": {
+                  "amount": 12,
+                  "unit": "g"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 8,
+                  "unit": "g"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Kids Meals",
+          "items": [
+            {
+              "name": "5 Ct Nuggets Kid's Meal",
+              "recipe_id": "chick-fil-a-5-ct-nuggets-kid-s-meal",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 160,
+                "protein": {
+                  "amount": 17,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 7,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 7,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 50,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 760,
+                  "unit": "mg"
+                },
+                "sugars": {
+                  "amount": 1,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "2 Ct Chick-n-Strips\u2122 Kid's Meal",
+              "recipe_id": "chick-fil-a-2-ct-chick-n-strips-kid-s-meal",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 200,
+                "protein": {
+                  "amount": 19,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 11,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 9,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 50,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 580,
+                  "unit": "mg"
+                },
+                "sugars": {
+                  "amount": 1,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "5 Ct Grilled Nuggets Kid's Meal",
+              "recipe_id": "chick-fil-a-5-ct-grilled-nuggets-kid-s-meal",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 80,
+                "protein": {
+                  "amount": 16,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 2,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 55,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 270,
+                  "unit": "mg"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Treats",
+          "items": [
+            {
+              "name": "Frosted Lemonade",
+              "recipe_id": "chick-fil-a-frosted-lemonade",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 320,
+                "protein": {
+                  "amount": 6,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 65,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 6,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 25,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 120,
+                  "unit": "mg"
+                },
+                "sugars": {
+                  "amount": 63,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Frosted Lemonade w Diet Lemonade",
+              "recipe_id": "chick-fil-a-frosted-lemonade-w-diet-lemonade",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 250,
+                "protein": {
+                  "amount": 6,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 46,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 6,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 25,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 125,
+                  "unit": "mg"
+                },
+                "sugars": {
+                  "amount": 43,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Banana Frosted Coffee",
+              "recipe_id": "chick-fil-a-banana-frosted-coffee",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 480,
+                "protein": {
+                  "amount": 8,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 94,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 9,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 25,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 180,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 74,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Frosted Coffee",
+              "recipe_id": "chick-fil-a-frosted-coffee",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 230,
+                "protein": {
+                  "amount": 6,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 39,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 6,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 25,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 125,
+                  "unit": "mg"
+                },
+                "sugars": {
+                  "amount": 39,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Chocolate Chunk Cookie",
+              "recipe_id": "chick-fil-a-chocolate-chunk-cookie",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 370,
+                "protein": {
+                  "amount": 5,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 49,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 17,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 15,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 230,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 2,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 32,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Chocolate Fudge Brownie",
+              "recipe_id": "chick-fil-a-chocolate-fudge-brownie",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 370,
+                "protein": {
+                  "amount": 4,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 47,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 21,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 65,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 140,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 2,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 35,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Banana Pudding Milkshake",
+              "recipe_id": "chick-fil-a-banana-pudding-milkshake",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 700,
+                "protein": {
+                  "amount": 12,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 117,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 22,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 80,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 370,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 97,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Cookies & Cream Milkshake",
+              "recipe_id": "chick-fil-a-cookies-cream-milkshake",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 630,
+                "protein": {
+                  "amount": 13,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 90,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 26,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 90,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 440,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 84,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Chocolate Milkshake",
+              "recipe_id": "chick-fil-a-chocolate-milkshake",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 590,
+                "protein": {
+                  "amount": 12,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 90,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 22,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 85,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 360,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 87,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Strawberry Milkshake",
+              "recipe_id": "chick-fil-a-strawberry-milkshake",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 590,
+                "protein": {
+                  "amount": 11,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 93,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 20,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 80,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 410,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 88,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Vanilla Milkshake",
+              "recipe_id": "chick-fil-a-vanilla-milkshake",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 580,
+                "protein": {
+                  "amount": 13,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 82,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 23,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 90,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 390,
+                  "unit": "mg"
+                },
+                "dietary_fiber": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 80,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Chick-fil-A\u00ae Icedream\u00ae Cone",
+              "recipe_id": "chick-fil-a-chick-fil-a-icedream-cone",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 180,
+                "protein": {
+                  "amount": 4,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 32,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 4,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 15,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 90,
+                  "unit": "mg"
+                },
+                "sugars": {
+                  "amount": 25,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Chick-fil-A\u00ae Icedream\u00ae Cup",
+              "recipe_id": "chick-fil-a-chick-fil-a-icedream-cup",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 140,
+                "protein": {
+                  "amount": 4,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 24,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 4,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 15,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 75,
+                  "unit": "mg"
+                },
+                "sugars": {
+                  "amount": 24,
+                  "unit": "g"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Beverages",
+          "items": [
+            {
+              "name": "Small Freshly-Brewed Iced Tea Sweetened",
+              "recipe_id": "chick-fil-a-small-freshly-brewed-iced-tea-sweetened",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 80,
+                "total_carbohydrates": {
+                  "amount": 20,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 20,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Medium Freshly-Brewed Iced Tea Sweetened",
+              "recipe_id": "chick-fil-a-medium-freshly-brewed-iced-tea-sweetened",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 100,
+                "total_carbohydrates": {
+                  "amount": 26,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 26,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Large Freshly-Brewed Iced Tea Sweetened",
+              "recipe_id": "chick-fil-a-large-freshly-brewed-iced-tea-sweetened",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 160,
+                "total_carbohydrates": {
+                  "amount": 40,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 40,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Small Chick-fil-A\u00ae Lemonade",
+              "recipe_id": "chick-fil-a-small-chick-fil-a-lemonade",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 190,
+                "total_carbohydrates": {
+                  "amount": 50,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 46,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Medium Chick-fil-A\u00ae Lemonade",
+              "recipe_id": "chick-fil-a-medium-chick-fil-a-lemonade",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 270,
+                "total_carbohydrates": {
+                  "amount": 69,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 63,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Large Chick-fil-A\u00ae Lemonade",
+              "recipe_id": "chick-fil-a-large-chick-fil-a-lemonade",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 370,
+                "protein": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 96,
+                  "unit": "g"
+                },
+                "sugars": {
+                  "amount": 88,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Small Coca-Cola\u00ae",
+              "recipe_id": "chick-fil-a-small-coca-cola",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 100,
+                "total_carbohydrates": {
+                  "amount": 27,
+                  "unit": "g"
+                },
+                "sodium": {
+                  "amount": 35,
+                  "unit": "mg"
+                },
+                "sugars": {
+                  "amount": 27,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Medium Coca-Cola\u00ae",
+              "recipe_id": "chick-fil-a-medium-coca-cola",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 190,
+                "total_carbohydrates": {
+                  "amount": 53,
+                  "unit": "g"
+                },
+                "sodium": {
+                  "amount": 65,
+                  "unit": "mg"
+                },
+                "sugars": {
+                  "amount": 53,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Large Coca-Cola\u00ae",
+              "recipe_id": "chick-fil-a-large-coca-cola",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 310,
+                "total_carbohydrates": {
+                  "amount": 86,
+                  "unit": "g"
+                },
+                "sodium": {
+                  "amount": 105,
+                  "unit": "mg"
+                },
+                "sugars": {
+                  "amount": 86,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Iced Coffee",
+              "recipe_id": "chick-fil-a-iced-coffee",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 130,
+                "protein": {
+                  "amount": 4,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 23,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 2.5,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 10,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 70,
+                  "unit": "mg"
+                },
+                "sugars": {
+                  "amount": 23,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Vanilla Iced Coffee",
+              "recipe_id": "chick-fil-a-vanilla-iced-coffee",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 130,
+                "protein": {
+                  "amount": 4,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 22,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 2.5,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 10,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 70,
+                  "unit": "mg"
+                },
+                "sugars": {
+                  "amount": 21,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Regular Coffee",
+              "recipe_id": "chick-fil-a-regular-coffee",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "sodium": {
+                  "amount": 10,
+                  "unit": "mg"
+                }
+              }
+            },
+            {
+              "name": "DASANI\u00ae Bottled Water",
+              "recipe_id": "chick-fil-a-dasani-bottled-water",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {}
+            },
+            {
+              "name": "Simply Orange\u00ae",
+              "recipe_id": "chick-fil-a-simply-orange",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 160,
+                "protein": {
+                  "amount": 2,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 34,
+                  "unit": "g"
+                },
+                "sodium": {
+                  "amount": 10,
+                  "unit": "mg"
+                },
+                "sugars": {
+                  "amount": 30,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "1% Chocolate Milk",
+              "recipe_id": "chick-fil-a-1-chocolate-milk",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 140,
+                "protein": {
+                  "amount": 7,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 23,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 2,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 10,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 160,
+                  "unit": "mg"
+                },
+                "sugars": {
+                  "amount": 21,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "1% Milk",
+              "recipe_id": "chick-fil-a-1-milk",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 90,
+                "protein": {
+                  "amount": 7,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 10,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 2,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 10,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 105,
+                  "unit": "mg"
+                },
+                "sugars": {
+                  "amount": 10,
+                  "unit": "g"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Dipping Sauces",
+          "items": [
+            {
+              "name": "Barbeque Sauce",
+              "recipe_id": "chick-fil-a-barbeque-sauce",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 45,
+                "total_carbohydrates": {
+                  "amount": 11,
+                  "unit": "g"
+                },
+                "sodium": {
+                  "amount": 200,
+                  "unit": "mg"
+                },
+                "sugars": {
+                  "amount": 9,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Chick-fil-A\u00ae Sauce",
+              "recipe_id": "chick-fil-a-chick-fil-a-sauce",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 140,
+                "total_carbohydrates": {
+                  "amount": 6,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 13,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 10,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 170,
+                  "unit": "mg"
+                },
+                "sugars": {
+                  "amount": 6,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Garden Herb Ranch Sauce",
+              "recipe_id": "chick-fil-a-garden-herb-ranch-sauce",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 140,
+                "protein": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "total_carbohydrates": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 15,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 10,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 220,
+                  "unit": "mg"
+                },
+                "sugars": {
+                  "amount": 1,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Honey Mustard Sauce",
+              "recipe_id": "chick-fil-a-honey-mustard-sauce",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 50,
+                "total_carbohydrates": {
+                  "amount": 11,
+                  "unit": "g"
+                },
+                "sodium": {
+                  "amount": 160,
+                  "unit": "mg"
+                },
+                "sugars": {
+                  "amount": 10,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Polynesian Sauce",
+              "recipe_id": "chick-fil-a-polynesian-sauce",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 110,
+                "total_carbohydrates": {
+                  "amount": 14,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 6,
+                  "unit": "g"
+                },
+                "sodium": {
+                  "amount": 210,
+                  "unit": "mg"
+                },
+                "sugars": {
+                  "amount": 13,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Sweet & Spicy Sriracha Sauce",
+              "recipe_id": "chick-fil-a-sweet-spicy-sriracha-sauce",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 45,
+                "total_carbohydrates": {
+                  "amount": 11,
+                  "unit": "g"
+                },
+                "sodium": {
+                  "amount": 380,
+                  "unit": "mg"
+                },
+                "sugars": {
+                  "amount": 10,
+                  "unit": "g"
+                }
+              }
+            },
+            {
+              "name": "Zesty Buffalo Sauce",
+              "recipe_id": "chick-fil-a-zesty-buffalo-sauce",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 25,
+                "total_carbohydrates": {
+                  "amount": 1,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 2.5,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 5,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 570,
+                  "unit": "mg"
+                }
+              }
+            },
+            {
+              "name": "Honey Roasted BBQ Sauce",
+              "recipe_id": "chick-fil-a-honey-roasted-bbq-sauce",
+              "allergens": [],
+              "properties": [],
+              "nutrition": {
+                "calories": 60,
+                "total_carbohydrates": {
+                  "amount": 3,
+                  "unit": "g"
+                },
+                "total_fat": {
+                  "amount": 5,
+                  "unit": "g"
+                },
+                "cholesterol": {
+                  "amount": 5,
+                  "unit": "mg"
+                },
+                "sodium": {
+                  "amount": 75,
+                  "unit": "mg"
+                },
+                "sugars": {
+                  "amount": 2,
+                  "unit": "g"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

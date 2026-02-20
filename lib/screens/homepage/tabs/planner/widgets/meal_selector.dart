@@ -2,9 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../../../config/app_theme.dart';
 import '../../../../../models/food_entry.dart';
-import '../../../../../models/menu_models/bojangles_model.dart';
-import '../../../../../models/menu_models/chick_fil_a_model.dart';
-import '../../../../../models/menu_models/subway_model.dart';
 import '../../../../../services/firebase_menu_service.dart';
 
 class MealSelector extends StatefulWidget {
@@ -61,12 +58,7 @@ class _MealSelectorState extends State<MealSelector> {
           _buildSearchBar(),
           const SizedBox(height: 16),
           // Menu Items List
-          Expanded(
-            child:
-                _selectedVenue == 'Chase' || _selectedVenue == 'Top of Lenoir'
-                    ? _buildDiningHallMenu()
-                    : _buildExternalMenu(),
-          ),
+          Expanded(child: _buildDiningHallMenu()),
         ],
       ),
     );
@@ -147,96 +139,6 @@ class _MealSelectorState extends State<MealSelector> {
           });
         },
       ),
-    );
-  }
-
-  Widget _buildExternalMenu() {
-    Map<String, Map<String, List<FoodEntry>>> currentMenu;
-    switch (_selectedVenue) {
-      case 'Chick-fil-A':
-        currentMenu = chickFilAMenu;
-        break;
-      case 'Subway':
-        currentMenu = subwayMenu;
-        break;
-      case 'Bojangles':
-        currentMenu = bojanglesMenu;
-        break;
-      default:
-        return const Center(child: Text('Menu not available'));
-    }
-
-    return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      itemCount: currentMenu.length,
-      itemBuilder: (context, index) {
-        final category = currentMenu.keys.elementAt(index);
-        final subcategories = currentMenu[category] ?? {};
-
-        return Card(
-          margin: const EdgeInsets.only(bottom: 12),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: ExpansionTile(
-            key: ValueKey('$_selectedVenue-$category'),
-            shape: const Border(),
-            title: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color:
-                        Theme.of(context).primaryColor.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Icon(
-                    Icons.restaurant,
-                    size: 20,
-                    color: Theme.of(context).primaryColor,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  category,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-            children: subcategories.entries.map((subcategory) {
-              final items = subcategory.value;
-              final filteredItems = items
-                  .where((item) =>
-                      item.foodItem.toLowerCase().contains(_searchQuery))
-                  .toList();
-
-              if (filteredItems.isEmpty) return const SizedBox.shrink();
-
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: filteredItems
-                    .map((item) => ListTile(
-                          title: Text(item.foodItem),
-                          subtitle: Text(
-                            '${item.calories.round()} kcal • ${item.protein.round()}g protein',
-                            style: const TextStyle(
-                              color: AppTheme.carolinaBlue,
-                            ),
-                          ),
-                          trailing: const Icon(
-                            Icons.add_circle_outline,
-                            color: Colors.grey,
-                          ),
-                          onTap: () => widget.onMealSelected(item),
-                        ))
-                    .toList(),
-              );
-            }).toList(),
-          ),
-        );
-      },
     );
   }
 

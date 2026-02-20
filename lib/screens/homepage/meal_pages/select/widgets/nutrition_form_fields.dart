@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../../../config/app_theme.dart';
+import '../../../../../config/app_theme.dart';
 
 /// A styled text field for nutrition entry forms.
 class NutritionFormField extends StatelessWidget {

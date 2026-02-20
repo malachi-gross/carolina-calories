@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../config/app_theme.dart';
+import '../../../../../config/app_theme.dart';
 
 /// A card widget for displaying a dining location.
 class LocationCard extends StatelessWidget {

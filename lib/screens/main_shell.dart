@@ -10,9 +10,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../config/app_theme.dart';
-import 'homepage/meal_pages/select_area.dart';
-import 'homepage/meal_pages/internal/carolina_menu.dart';
-import 'homepage/meal_pages/external/external_menu.dart';
+import 'homepage/meal_pages/select/select_area.dart';
+import 'homepage/meal_pages/menu/menu.dart';
 
 class MainShell extends StatefulWidget {
   final Map<String, dynamic>? navigationArgs;
@@ -225,32 +224,17 @@ class _MainShellState extends State<MainShell> {
   }
 
   void _returnToLastMenu(Map<String, dynamic> menuParams) {
-    if (menuParams.containsKey('urlIdentifier')) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (_) => CarolinaMenu(
-            urlIdentifier: menuParams['urlIdentifier'] as String,
-            locationName: menuParams['locationName'] as String,
-            nutritionTargets:
-                menuParams['nutritionTargets'] as Map<String, dynamic>?,
-          ),
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => Menu(
+          urlIdentifier: menuParams['urlIdentifier'] as String,
+          locationName: menuParams['locationName'] as String,
+          nutritionTargets:
+              menuParams['nutritionTargets'] as Map<String, dynamic>?,
         ),
-      );
-    } else if (menuParams.containsKey('menuModel')) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (_) => ExternalMenu(
-            menuModel: menuParams['menuModel']
-                as Map<String, Map<String, List<FoodEntry>>>?,
-            label: menuParams['label'] as String?,
-            nutritionTargets:
-                menuParams['nutritionTargets'] as Map<String, dynamic>?,
-          ),
-        ),
-      );
-    }
+      ),
+    );
   }
 
   void _onTabTapped(int index) {

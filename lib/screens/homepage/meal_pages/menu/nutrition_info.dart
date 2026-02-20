@@ -8,24 +8,24 @@ import '../../../../config/app_theme.dart';
 import '../../../../widgets/nutrition/multiplier_counter.dart';
 import '../../../../widgets/nutrition/calorie_display_card.dart';
 import '../../../../widgets/nutrition/dietary_info_card.dart';
-import '../widgets/macronutrients_card.dart';
-import '../widgets/detailed_nutrients_card.dart';
+import '../select/widgets/macronutrients_card.dart';
+import '../select/widgets/detailed_nutrients_card.dart';
 
-class CarolinaNutritionInfo extends StatefulWidget {
+class NutritionInfo extends StatefulWidget {
   final FoodItem foodItem;
   final Map<String, dynamic>? nutritionTargets;
 
-  const CarolinaNutritionInfo({
+  const NutritionInfo({
     super.key,
     required this.foodItem,
     required this.nutritionTargets,
   });
 
   @override
-  State<CarolinaNutritionInfo> createState() => _CarolinaNutritionInfoState();
+  State<NutritionInfo> createState() => _NutritionInfoState();
 }
 
-class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
+class _NutritionInfoState extends State<NutritionInfo> {
   Map<String, String> nutritionInfo = {};
   bool isLoading = false;
 

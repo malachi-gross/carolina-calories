@@ -1,13 +1,16 @@
-import 'package:carolina_calories/models/menu_models/bojangles_model.dart';
-import 'package:carolina_calories/models/menu_models/chick_fil_a_model.dart';
-import 'package:carolina_calories/models/menu_models/subway_model.dart';
 import 'package:flutter/material.dart';
-import '../../../models/food_entry.dart';
-import '../../../models/menu_models/alpaca_menu.dart';
 import 'favorites_page.dart';
 import 'manual_entry.dart';
 import 'select_location.dart';
 import 'widgets/location_card.dart';
+
+/// Menu type for a location
+enum MenuType {
+  /// Daily menus fetched from Firebase (Carolina Dining locations)
+  daily,
+  /// Static menus for chain restaurants (Chick-fil-A, Subway, etc.)
+  static,
+}
 
 class SelectArea extends StatelessWidget {
   final Map<String, dynamic>? nutritionTargets;
@@ -197,16 +200,14 @@ class SelectArea extends StatelessWidget {
           'Lenoir Hall',
           'chick-fil-a',
           Icons.fastfood,
-          isExternal: true,
-          menuModel: chickFilAMenu,
+          menuType: MenuType.static,
         ),
         LocationData(
           'Alpaca Chicken',
           'Lenoir Hall',
           'alpaca-chicken',
           Icons.fastfood,
-          isExternal: true,
-          menuModel: alpacaMenu,
+          menuType: MenuType.static,
         ),
         LocationData(
           'Mediterannean Deli',
@@ -252,8 +253,7 @@ class SelectArea extends StatelessWidget {
           'Rams Market',
           'subway',
           Icons.subway,
-          isExternal: true,
-          menuModel: subwayMenu,
+          menuType: MenuType.static,
         ),
       ];
 
@@ -263,8 +263,7 @@ class SelectArea extends StatelessWidget {
           'Carolina Union',
           'bojangles',
           Icons.takeout_dining,
-          isExternal: true,
-          menuModel: bojanglesMenu,
+          menuType: MenuType.static,
         ),
         LocationData(
           'Alpine Bagel',
@@ -337,15 +336,15 @@ class LocationData {
   final String location;
   final String urlIdentifier;
   final IconData icon;
-  final bool isExternal;
-  final Map<String, Map<String, List<FoodEntry>>> menuModel;
+  final MenuType menuType;
 
   LocationData(
     this.title,
     this.location,
     this.urlIdentifier,
     this.icon, {
-    this.isExternal = false,
-    this.menuModel = const {},
+    this.menuType = MenuType.daily,
   });
+
+  bool get isStatic => menuType == MenuType.static;
 }

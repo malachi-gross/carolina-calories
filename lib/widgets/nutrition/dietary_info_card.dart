@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
-import '../../screens/homepage/meal_pages/internal/widgets/menu_models.dart';
+import '../../screens/homepage/meal_pages/menu/widgets/menu_models.dart';
 
 /// A compact card widget displaying dietary preferences and allergen information.
 class DietaryInfoCard extends StatelessWidget {
@@ -113,7 +113,11 @@ class DietaryInfoCard extends StatelessWidget {
                   ),
                   Expanded(
                     child: Text(
-                      allergens.map((a) => a.isNotEmpty ? '${a[0].toUpperCase()}${a.substring(1)}' : a).join(', '),
+                      allergens
+                          .map((a) => a.isNotEmpty
+                              ? '${a[0].toUpperCase()}${a.substring(1)}'
+                              : a)
+                          .join(', '),
                       style: TextStyle(
                         fontSize: 13,
                         color: Colors.orange[700],
