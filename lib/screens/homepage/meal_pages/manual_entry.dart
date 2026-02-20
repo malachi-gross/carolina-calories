@@ -3,13 +3,15 @@ import 'package:carolina_calories/utils/void_methods/error_message.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:google_generative_ai/google_generative_ai.dart';
 import '../../../models/food_entry.dart';
 import '../../../config/app_theme.dart';
 import '../../main_shell.dart';
+import '../../../widgets/nutrition/multiplier_counter.dart';
+import 'widgets/image_source_picker.dart';
+import 'widgets/nutrition_form_fields.dart';
 
 class ManualEntry extends StatefulWidget {
   final Map<String, dynamic>? nutritionTargets;
@@ -42,6 +44,14 @@ class _ManualEntryState extends State<ManualEntry> {
 
   double multiplier = 1.0;
 
+  // Daily values based on FDA guidelines
+  static const _dailyValues = {
+    'iron': 18,
+    'calcium': 1300,
+    'vitaminD': 20,
+    'potassium': 4700,
+  };
+
   // Initialize Gemini
   final apiKey = dotenv.env['GEMINI_API_KEY']!;
   late final model = GenerativeModel(
@@ -52,7 +62,6 @@ class _ManualEntryState extends State<ManualEntry> {
   @override
   void initState() {
     super.initState();
-
     for (var field in [
       'calories',
       'protein',
@@ -115,8 +124,6 @@ class _ManualEntryState extends State<ManualEntry> {
 
     try {
       final foodEntry = _createFoodEntry();
-
-      // Save to Firestore favorites collection
       await _firestore
           .collection('users')
           .doc(_auth.currentUser!.uid)
@@ -136,111 +143,27 @@ class _ManualEntryState extends State<ManualEntry> {
     }
   }
 
-  // Convert percentage to absolute value
   double _percentageToAbsolute(String nutrient, String percentageValue) {
     final percentage = double.tryParse(percentageValue) ?? 0;
-    // Daily values based on FDA guidelines
-    final dailyValues = {
-      'iron': 18, // mg
-      'calcium': 1300, // mg
-      'vitaminD': 20, // mcg
-      'potassium': 4700, // mg
-    };
-    return (percentage * dailyValues[nutrient]!) / 100;
+    return (percentage * _dailyValues[nutrient]!) / 100;
   }
 
-  // Show image source selection dialog
-  Future<void> _showImageSourceDialog() async {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(20),
-          topRight: Radius.circular(20),
-        ),
-      ),
-      builder: (BuildContext context) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16.0),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text(
-                  'Select Image Source',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.navyBlue,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    _buildImageSourceOption(
-                      icon: Icons.camera_alt,
-                      label: 'Camera',
-                      onTap: () {
-                        Navigator.pop(context);
-                        _analyzeNutritionLabel(ImageSource.camera);
-                      },
-                    ),
-                    _buildImageSourceOption(
-                      icon: Icons.photo_library,
-                      label: 'Gallery',
-                      onTap: () {
-                        Navigator.pop(context);
-                        _analyzeNutritionLabel(ImageSource.gallery);
-                      },
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  // Build image source option widget
-  Widget _buildImageSourceOption({
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppTheme.carolinaBlue.withValues(alpha: 0.1),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              icon,
-              color: AppTheme.carolinaBlue,
-              size: 32,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w500,
-              color: AppTheme.navyBlue,
-            ),
-          ),
-        ],
-      ),
-    );
+  void _togglePercentageMode(String fieldName) {
+    setState(() {
+      _isPercentageMode[fieldName] = !_isPercentageMode[fieldName]!;
+      if (_controllers[fieldName]!.text.isNotEmpty) {
+        if (_isPercentageMode[fieldName]!) {
+          final absolute =
+              double.tryParse(_controllers[fieldName]!.text) ?? 0;
+          final percentage = (absolute / _dailyValues[fieldName]!) * 100;
+          _controllers[fieldName]!.text = percentage.toStringAsFixed(1);
+        } else {
+          final absolute = _percentageToAbsolute(
+              fieldName, _controllers[fieldName]!.text);
+          _controllers[fieldName]!.text = absolute.toStringAsFixed(1);
+        }
+      }
+    });
   }
 
   Future<void> _analyzeNutritionLabel(ImageSource source) async {
@@ -248,16 +171,12 @@ class _ManualEntryState extends State<ManualEntry> {
 
     try {
       final XFile? image = await picker.pickImage(source: source);
-      if (image == null) {
-        return;
-      }
+      if (image == null) return;
 
       setState(() => _isAnalyzing = true);
 
-      // Prepare the image for Gemini
       final bytes = await image.readAsBytes();
 
-      // Prompt for Gemini
       const prompt = '''
       Analyze this nutrition label image and extract the following values. Respond ONLY with the JSON object, no additional text or formatting:
       {
@@ -278,7 +197,6 @@ class _ManualEntryState extends State<ManualEntry> {
       Only include numeric values, no units. If a value is not found, use 0.
       ''';
 
-      // Get response from Gemini
       final List<Part> parts = [
         DataPart('image/jpeg', bytes),
         TextPart(prompt)
@@ -286,27 +204,18 @@ class _ManualEntryState extends State<ManualEntry> {
       final content = [Content.multi(parts)];
       final response = await model.generateContent(content);
 
-      // Clean and parse the JSON response
       String cleanJson = response.text ?? '';
-
-      // Remove any markdown code block indicators
       cleanJson = cleanJson.replaceAll('```json', '').replaceAll('```', '');
-
-      // Trim whitespace
       cleanJson = cleanJson.trim();
 
-      // Handle empty response
       if (cleanJson.isEmpty) {
         throw Exception('Empty response from Gemini');
       }
 
-      // Parse the JSON response
       final nutritionData = jsonDecode(cleanJson) as Map<String, dynamic>;
 
-      // Update the form fields
       setState(() {
         _foodItemController.text = nutritionData['foodItem'] ?? '';
-
         for (var entry in _controllers.entries) {
           final value = nutritionData[entry.key];
           if (value != null) {
@@ -321,229 +230,6 @@ class _ManualEntryState extends State<ManualEntry> {
     } finally {
       setState(() => _isAnalyzing = false);
     }
-  }
-
-  Widget _buildTextField(String label, TextEditingController controller,
-      {bool required = true, String? suffix, IconData? icon}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
-      child: TextFormField(
-        controller: controller,
-        keyboardType: label == 'Food Item'
-            ? TextInputType.text
-            : const TextInputType.numberWithOptions(decimal: true),
-        inputFormatters: label == 'Food Item'
-            ? null
-            : [FilteringTextInputFormatter.allow(RegExp(r'^\d+(\.\d*)?'))],
-        style: const TextStyle(fontSize: 16),
-        decoration: InputDecoration(
-          labelText: label,
-          suffixText: suffix,
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-          prefixIcon: icon != null
-              ? Icon(icon, color: AppTheme.carolinaBlue.withValues(alpha: 0.7))
-              : null,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: Colors.grey.shade300),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: Colors.grey.shade300),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide:
-                const BorderSide(color: AppTheme.carolinaBlue, width: 2),
-          ),
-          filled: true,
-          fillColor: Colors.white,
-          labelStyle: TextStyle(color: Colors.grey.shade600),
-          floatingLabelStyle: const TextStyle(color: AppTheme.carolinaBlue),
-        ),
-        validator: (value) {
-          if (required && (value == null || value.isEmpty)) {
-            return '$label is required';
-          }
-          if (label != 'Food Item' && value != null && value.isNotEmpty) {
-            if (double.tryParse(value) == null) {
-              return 'Please enter a valid number';
-            }
-          }
-          return null;
-        },
-      ),
-    );
-  }
-
-  Widget _buildNutrientField(String label, String fieldName,
-      {String? suffix, bool canBePercentage = false}) {
-    if (!canBePercentage) {
-      return _buildTextField(label, _controllers[fieldName]!,
-          required: false, suffix: suffix);
-    }
-
-    return TextFormField(
-      controller: _controllers[fieldName]!,
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      inputFormatters: <TextInputFormatter>[
-        FilteringTextInputFormatter.allow(RegExp(r'^\d+(\.\d*)?')),
-      ],
-      style: const TextStyle(fontSize: 16),
-      decoration: InputDecoration(
-        labelText: label,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade300),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade300),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppTheme.carolinaBlue, width: 2),
-        ),
-        filled: true,
-        fillColor: Colors.white,
-        labelStyle: TextStyle(color: Colors.grey.shade600),
-        floatingLabelStyle: const TextStyle(color: AppTheme.carolinaBlue),
-        suffixIcon: Container(
-          margin: const EdgeInsets.all(8),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                _isPercentageMode[fieldName]! ? '' : suffix ?? '',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.grey.shade600,
-                ),
-              ),
-              const SizedBox(width: 4),
-              InkWell(
-                onTap: () {
-                  setState(() {
-                    _isPercentageMode[fieldName] =
-                        !_isPercentageMode[fieldName]!;
-                    if (_controllers[fieldName]!.text.isNotEmpty) {
-                      if (_isPercentageMode[fieldName]!) {
-                        final dailyValues = {
-                          'iron': 18,
-                          'calcium': 1300,
-                          'vitaminD': 20,
-                          'potassium': 4700,
-                        };
-                        final absolute =
-                            double.tryParse(_controllers[fieldName]!.text) ?? 0;
-                        final percentage =
-                            (absolute / dailyValues[fieldName]!) * 100;
-                        _controllers[fieldName]!.text =
-                            percentage.toStringAsFixed(1);
-                      } else {
-                        final absolute = _percentageToAbsolute(
-                            fieldName, _controllers[fieldName]!.text);
-                        _controllers[fieldName]!.text =
-                            absolute.toStringAsFixed(1);
-                      }
-                    }
-                  });
-                },
-                child: Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: AppTheme.carolinaBlue.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Icon(
-                    _isPercentageMode[fieldName]!
-                        ? Icons.percent
-                        : Icons.straighten,
-                    color: AppTheme.carolinaBlue,
-                    size: 16,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-            ],
-          ),
-        ),
-      ),
-      validator: (value) {
-        if (value != null && value.isNotEmpty) {
-          if (double.tryParse(value) == null) {
-            return 'Please enter a valid number';
-          }
-        }
-        return null;
-      },
-    );
-  }
-
-  Widget _buildSectionTitle(String title) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 16.0),
-      child: Row(
-        children: [
-          Container(
-            width: 4,
-            height: 24,
-            decoration: BoxDecoration(
-              color: AppTheme.carolinaBlue,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: Colors.black87,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDuplicateCounter() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        IconButton(
-          icon: const Icon(Icons.remove),
-          onPressed: () {
-            if (multiplier > 0.5) {
-              setState(() {
-                multiplier -= 0.5;
-              });
-            }
-          },
-        ),
-        Text(
-          (multiplier % 1 == 0)
-              ? multiplier.toInt().toString()
-              : multiplier.toStringAsFixed(1),
-          style: const TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
-            color: AppTheme.navyBlue,
-          ),
-        ),
-        IconButton(
-          icon: const Icon(Icons.add),
-          onPressed: () {
-            setState(() {
-              multiplier += 0.5;
-            });
-          },
-        ),
-      ],
-    );
   }
 
   void _submitForm() {
@@ -587,7 +273,12 @@ class _ManualEntryState extends State<ManualEntry> {
         actions: [
           IconButton(
             icon: const Icon(Icons.photo_camera, color: Colors.white),
-            onPressed: _isAnalyzing ? null : _showImageSourceDialog,
+            onPressed: _isAnalyzing
+                ? null
+                : () => ImageSourcePicker.show(
+                      context,
+                      onSourceSelected: _analyzeNutritionLabel,
+                    ),
             tooltip: 'Scan nutrition label',
           ),
           IconButton(
@@ -628,153 +319,15 @@ class _ManualEntryState extends State<ManualEntry> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Card(
-                            elevation: 8,
-                            shadowColor: Colors.black26,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Container(
-                              padding: const EdgeInsets.all(24),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  _buildTextField(
-                                    'Food Item',
-                                    _foodItemController,
-                                    icon: Icons.restaurant_menu,
-                                  ),
-                                  _buildTextField(
-                                    'Calories',
-                                    _controllers['calories']!,
-                                    suffix: 'kcal',
-                                    icon: Icons.local_fire_department,
-                                  ),
-                                  _buildSectionTitle('Macronutrients'),
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: _buildTextField(
-                                          'Protein',
-                                          _controllers['protein']!,
-                                          suffix: 'g',
-                                          icon: Icons.egg,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 16),
-                                      Expanded(
-                                        child: _buildTextField(
-                                          'Carbs',
-                                          _controllers['carbs']!,
-                                          suffix: 'g',
-                                          icon: Icons.breakfast_dining,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  _buildTextField(
-                                    'Fat',
-                                    _controllers['fat']!,
-                                    suffix: 'g',
-                                    icon: Icons.opacity,
-                                  ),
-                                  _buildSectionTitle('Additional Nutrients'),
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: _buildTextField(
-                                          'Fiber',
-                                          _controllers['fiber']!,
-                                          required: false,
-                                          suffix: 'g',
-                                        ),
-                                      ),
-                                      const SizedBox(width: 16),
-                                      Expanded(
-                                        child: _buildTextField(
-                                          'Sugar',
-                                          _controllers['sugar']!,
-                                          required: false,
-                                          suffix: 'g',
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: _buildTextField(
-                                          'Sodium',
-                                          _controllers['sodium']!,
-                                          required: false,
-                                          suffix: 'mg',
-                                        ),
-                                      ),
-                                      const SizedBox(width: 16),
-                                      Expanded(
-                                        child: _buildTextField(
-                                          'Cholesterol',
-                                          _controllers['cholesterol']!,
-                                          required: false,
-                                          suffix: 'mg',
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  _buildSectionTitle('Micronutrients'),
-                                  _buildNutrientField(
-                                    'Calcium',
-                                    'calcium',
-                                    suffix: 'mg',
-                                    canBePercentage: true,
-                                  ),
-                                  const SizedBox(height: 16),
-                                  _buildNutrientField(
-                                    'Iron',
-                                    'iron',
-                                    suffix: 'mg',
-                                    canBePercentage: true,
-                                  ),
-                                  const SizedBox(height: 16),
-                                  _buildNutrientField(
-                                    'Vitamin D',
-                                    'vitaminD',
-                                    suffix: 'mcg',
-                                    canBePercentage: true,
-                                  ),
-                                  const SizedBox(height: 16),
-                                  _buildNutrientField(
-                                    'Potassium',
-                                    'potassium',
-                                    suffix: 'mg',
-                                    canBePercentage: true,
-                                  ),
-                                ],
-                              ),
-                            ),
+                          _buildFormCard(),
+                          const SizedBox(height: 24),
+                          MultiplierCounter(
+                            multiplier: multiplier,
+                            onChanged: (value) =>
+                                setState(() => multiplier = value),
                           ),
                           const SizedBox(height: 24),
-                          _buildDuplicateCounter(),
-                          const SizedBox(height: 24),
-                          ElevatedButton(
-                            onPressed: _submitForm,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppTheme.carolinaBlue,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(vertical: 16),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              elevation: 4,
-                            ),
-                            child: Text(
-                              'Save ${(multiplier % 1 == 0) ? multiplier.toInt().toString() : multiplier.toStringAsFixed(1)} Food ${multiplier > 1 ? 'Entries' : 'Entry'}',
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
+                          _buildSubmitButton(),
                         ],
                       ),
                     ),
@@ -784,52 +337,165 @@ class _ManualEntryState extends State<ManualEntry> {
             ),
           ),
           if (_isAnalyzing)
-            Container(
-              color: Colors.black54,
-              child: const Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    CircularProgressIndicator(
-                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                    ),
-                    SizedBox(height: 16),
-                    Text(
-                      'Analyzing nutrition label...',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            const LoadingOverlay(message: 'Analyzing nutrition label...'),
           if (_isSavingToFavorites)
-            Container(
-              color: Colors.black54,
-              child: const Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    CircularProgressIndicator(
-                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                    ),
-                    SizedBox(height: 16),
-                    Text(
-                      'Saving to favorites...',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            const LoadingOverlay(message: 'Saving to favorites...'),
         ],
+      ),
+    );
+  }
+
+  Widget _buildFormCard() {
+    return Card(
+      elevation: 8,
+      shadowColor: Colors.black26,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Container(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            NutritionFormField(
+              label: 'Food Item',
+              controller: _foodItemController,
+              icon: Icons.restaurant_menu,
+              isTextInput: true,
+            ),
+            NutritionFormField(
+              label: 'Calories',
+              controller: _controllers['calories']!,
+              suffix: 'kcal',
+              icon: Icons.local_fire_department,
+            ),
+            const FormSectionTitle(title: 'Macronutrients'),
+            Row(
+              children: [
+                Expanded(
+                  child: NutritionFormField(
+                    label: 'Protein',
+                    controller: _controllers['protein']!,
+                    suffix: 'g',
+                    icon: Icons.egg,
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: NutritionFormField(
+                    label: 'Carbs',
+                    controller: _controllers['carbs']!,
+                    suffix: 'g',
+                    icon: Icons.breakfast_dining,
+                  ),
+                ),
+              ],
+            ),
+            NutritionFormField(
+              label: 'Fat',
+              controller: _controllers['fat']!,
+              suffix: 'g',
+              icon: Icons.opacity,
+            ),
+            const FormSectionTitle(title: 'Additional Nutrients'),
+            Row(
+              children: [
+                Expanded(
+                  child: NutritionFormField(
+                    label: 'Fiber',
+                    controller: _controllers['fiber']!,
+                    required: false,
+                    suffix: 'g',
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: NutritionFormField(
+                    label: 'Sugar',
+                    controller: _controllers['sugar']!,
+                    required: false,
+                    suffix: 'g',
+                  ),
+                ),
+              ],
+            ),
+            Row(
+              children: [
+                Expanded(
+                  child: NutritionFormField(
+                    label: 'Sodium',
+                    controller: _controllers['sodium']!,
+                    required: false,
+                    suffix: 'mg',
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: NutritionFormField(
+                    label: 'Cholesterol',
+                    controller: _controllers['cholesterol']!,
+                    required: false,
+                    suffix: 'mg',
+                  ),
+                ),
+              ],
+            ),
+            const FormSectionTitle(title: 'Micronutrients'),
+            PercentageToggleField(
+              label: 'Calcium',
+              controller: _controllers['calcium']!,
+              suffix: 'mg',
+              isPercentageMode: _isPercentageMode['calcium']!,
+              onToggleMode: () => _togglePercentageMode('calcium'),
+            ),
+            const SizedBox(height: 16),
+            PercentageToggleField(
+              label: 'Iron',
+              controller: _controllers['iron']!,
+              suffix: 'mg',
+              isPercentageMode: _isPercentageMode['iron']!,
+              onToggleMode: () => _togglePercentageMode('iron'),
+            ),
+            const SizedBox(height: 16),
+            PercentageToggleField(
+              label: 'Vitamin D',
+              controller: _controllers['vitaminD']!,
+              suffix: 'mcg',
+              isPercentageMode: _isPercentageMode['vitaminD']!,
+              onToggleMode: () => _togglePercentageMode('vitaminD'),
+            ),
+            const SizedBox(height: 16),
+            PercentageToggleField(
+              label: 'Potassium',
+              controller: _controllers['potassium']!,
+              suffix: 'mg',
+              isPercentageMode: _isPercentageMode['potassium']!,
+              onToggleMode: () => _togglePercentageMode('potassium'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSubmitButton() {
+    return ElevatedButton(
+      onPressed: _submitForm,
+      style: ElevatedButton.styleFrom(
+        backgroundColor: AppTheme.carolinaBlue,
+        foregroundColor: Colors.white,
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        elevation: 4,
+      ),
+      child: Text(
+        'Save ${(multiplier % 1 == 0) ? multiplier.toInt().toString() : multiplier.toStringAsFixed(1)} Food ${multiplier > 1 ? 'Entries' : 'Entry'}',
+        style: const TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+        ),
       ),
     );
   }
