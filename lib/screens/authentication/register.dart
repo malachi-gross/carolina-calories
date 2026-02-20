@@ -280,7 +280,7 @@ class _RegisterState extends State<Register> {
                       gradient: LinearGradient(
                         colors: [
                           AppTheme.carolinaBlue,
-                          AppTheme.carolinaBlue.withOpacity(0.6),
+                          AppTheme.carolinaBlue.withValues(alpha: 0.6),
                         ],
                         begin: Alignment.centerLeft,
                         end: Alignment.centerRight,

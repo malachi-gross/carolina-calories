@@ -95,7 +95,7 @@ class _EmailVerificationState extends State<EmailVerification> {
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF4B9CD3).withOpacity(0.1),
+                      color: const Color(0xFF4B9CD3).withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
@@ -161,7 +161,7 @@ class _EmailVerificationState extends State<EmailVerification> {
                       gradient: LinearGradient(
                         colors: [
                           AppTheme.carolinaBlue,
-                          AppTheme.carolinaBlue.withOpacity(0.6),
+                          AppTheme.carolinaBlue.withValues(alpha: 0.6),
                         ],
                         begin: Alignment.centerLeft,
                         end: Alignment.centerRight,

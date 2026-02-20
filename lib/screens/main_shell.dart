@@ -1,8 +1,8 @@
 import 'package:carolina_calories/models/food_entry.dart';
-import 'package:carolina_calories/screens/homepage/tabs/today_tab.dart';
-import 'package:carolina_calories/screens/homepage/tabs/planner_tab.dart';
-import 'package:carolina_calories/screens/homepage/tabs/stats_tab.dart';
-import 'package:carolina_calories/screens/homepage/tabs/settings_tab.dart';
+import 'package:carolina_calories/screens/homepage/tabs/today/today_tab.dart';
+import 'package:carolina_calories/screens/homepage/tabs/planner/planner_tab.dart';
+import 'package:carolina_calories/screens/homepage/tabs/stats/stats_tab.dart';
+import 'package:carolina_calories/screens/homepage/tabs/settings/settings_tab.dart';
 import 'package:carolina_calories/services/user_service.dart';
 import 'package:carolina_calories/services/food_log_service.dart';
 import 'package:carolina_calories/services/meal_plan_service.dart';
@@ -10,9 +10,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../config/app_theme.dart';
-import 'homepage/pages/meal_pages/select_area.dart';
-import 'homepage/pages/meal_pages/internal/carolina_menu.dart';
-import 'homepage/pages/meal_pages/external/external_menu.dart';
+import 'homepage/meal_pages/select_area.dart';
+import 'homepage/meal_pages/internal/carolina_menu.dart';
+import 'homepage/meal_pages/external/external_menu.dart';
 
 class MainShell extends StatefulWidget {
   final Map<String, dynamic>? navigationArgs;
@@ -155,8 +155,18 @@ class _MainShellState extends State<MainShell> {
 
     final weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     final months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec'
     ];
     return '${weekdays[date.weekday - 1]}, ${months[date.month - 1]} ${date.day}';
   }
@@ -222,7 +232,8 @@ class _MainShellState extends State<MainShell> {
           builder: (_) => CarolinaMenu(
             urlIdentifier: menuParams['urlIdentifier'] as String,
             locationName: menuParams['locationName'] as String,
-            nutritionTargets: menuParams['nutritionTargets'] as Map<String, dynamic>?,
+            nutritionTargets:
+                menuParams['nutritionTargets'] as Map<String, dynamic>?,
           ),
         ),
       );
@@ -231,9 +242,11 @@ class _MainShellState extends State<MainShell> {
         context,
         MaterialPageRoute(
           builder: (_) => ExternalMenu(
-            menuModel: menuParams['menuModel'] as Map<String, Map<String, List<FoodEntry>>>?,
+            menuModel: menuParams['menuModel']
+                as Map<String, Map<String, List<FoodEntry>>>?,
             label: menuParams['label'] as String?,
-            nutritionTargets: menuParams['nutritionTargets'] as Map<String, dynamic>?,
+            nutritionTargets:
+                menuParams['nutritionTargets'] as Map<String, dynamic>?,
           ),
         ),
       );
@@ -247,7 +260,8 @@ class _MainShellState extends State<MainShell> {
       Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) => SelectArea(nutritionTargets: userService.nutritionTargets),
+          builder: (_) =>
+              SelectArea(nutritionTargets: userService.nutritionTargets),
         ),
       );
       return; // Don't change tab

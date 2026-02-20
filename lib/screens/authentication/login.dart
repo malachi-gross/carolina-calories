@@ -133,7 +133,8 @@ class _LoginState extends State<Login> {
                       child: TextButton(
                         onPressed: () => Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (_) => const ForgotPassword()),
+                          MaterialPageRoute(
+                              builder: (_) => const ForgotPassword()),
                         ),
                         child: const Text(
                           'Forgot password?',
@@ -200,7 +201,7 @@ class _LoginState extends State<Login> {
                       gradient: LinearGradient(
                         colors: [
                           AppTheme.carolinaBlue,
-                          AppTheme.carolinaBlue.withOpacity(0.6),
+                          AppTheme.carolinaBlue.withValues(alpha: 0.6),
                         ],
                         begin: Alignment.centerLeft,
                         end: Alignment.centerRight,
