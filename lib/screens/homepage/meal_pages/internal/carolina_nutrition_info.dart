@@ -35,11 +35,30 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
 
   double multiplier = 1.0;
 
+  final ScrollController _scrollController = ScrollController();
+  bool _showTitle = false;
+
   @override
   void initState() {
     super.initState();
     _checkIfFavorite();
     _processNutrition();
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    // Show title when scrolled past ~200 pixels (when name/calorie section is hidden)
+    final shouldShowTitle = _scrollController.offset > 200;
+    if (shouldShowTitle != _showTitle) {
+      setState(() => _showTitle = shouldShowTitle);
+    }
   }
 
   void _processNutrition() {
@@ -232,6 +251,7 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
                       ),
                     )
                   : CustomScrollView(
+                      controller: _scrollController,
                       slivers: [
                         _buildAppBar(),
                         SliverPadding(
@@ -416,11 +436,17 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
           onPressed: _toggleFavorite,
         ),
       ],
-      title: const Text(
-        "Nutrition Details",
-        style: TextStyle(
-          color: AppTheme.white,
-          fontWeight: FontWeight.bold,
+      title: AnimatedOpacity(
+        opacity: _showTitle ? 1.0 : 0.0,
+        duration: const Duration(milliseconds: 200),
+        child: Text(
+          widget.foodItem.name,
+          style: const TextStyle(
+            color: AppTheme.white,
+            fontWeight: FontWeight.bold,
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
       ),
       centerTitle: true,
