@@ -1,4 +1,5 @@
 import 'package:carolina_calories/utils/void_methods/error_message.dart';
+import 'package:carolina_calories/utils/functions/height_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -127,7 +128,7 @@ class _ProfileSetupState extends State<ProfileSetup> {
       try {
         int age = int.parse(_ageController.text);
         double weight = double.parse(_weightController.text);
-        double height = double.parse(_heightController.text);
+        double height = parseHeightString(_heightController.text)!;
 
         // Calculate BMR and target calories
         double bmr;

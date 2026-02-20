@@ -2,6 +2,7 @@ import 'package:carolina_calories/utils/void_methods/delete_user.dart';
 import 'package:carolina_calories/utils/void_methods/error_message.dart';
 import 'package:carolina_calories/utils/void_methods/logout_user.dart';
 import 'package:carolina_calories/utils/void_methods/success_message.dart';
+import 'package:carolina_calories/utils/functions/height_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -132,7 +133,9 @@ class _SettingsTabState extends State<SettingsTab> {
           _nameController.text = userData['name'] ?? '';
           _ageController.text = userData['age']?.toString() ?? '';
           _weightController.text = userData['weight']?.toString() ?? '';
-          _heightController.text = userData['height']?.toString() ?? '';
+          _heightController.text = userData['height'] != null
+              ? formatHeightForDisplay(userData['height'] as double)
+              : '';
           _gender = userData['gender'] ?? 'Male';
           _activityLevel = userData['activityLevel'] ?? 'Sedentary';
           _goal = userData['goal'] ?? 'Maintain Weight';
@@ -179,7 +182,7 @@ class _SettingsTabState extends State<SettingsTab> {
       try {
         Map<String, dynamic> nutritionTargets;
         double weight = double.parse(_weightController.text);
-        double height = double.parse(_heightController.text);
+        double height = parseHeightString(_heightController.text)!;
         int age = int.parse(_ageController.text);
 
         if (_manualGoals) {
@@ -226,7 +229,7 @@ class _SettingsTabState extends State<SettingsTab> {
           'name': _nameController.text,
           'age': int.parse(_ageController.text),
           'weight': double.parse(_weightController.text),
-          'height': double.parse(_heightController.text),
+          'height': parseHeightString(_heightController.text)!,
           'gender': _gender,
           'activityLevel': _activityLevel,
           'goal': _goal,

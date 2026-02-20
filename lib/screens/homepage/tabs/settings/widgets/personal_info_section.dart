@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../../../widgets/common/app_text_field.dart';
 import '../../../../../widgets/common/app_dropdown.dart';
+import '../../../../../widgets/common/height_text_field.dart';
 
 /// Section for editing personal information (name, age, gender, weight, height).
 class PersonalInfoSection extends StatelessWidget {
@@ -118,20 +119,8 @@ class PersonalInfoSection extends StatelessWidget {
               ),
               const SizedBox(width: 16),
               Expanded(
-                child: AppTextField(
+                child: HeightTextField(
                   controller: heightController,
-                  label: 'Height',
-                  icon: Icons.height_outlined,
-                  suffix: 'inches',
-                  keyboardType: TextInputType.number,
-                  validator: (value) {
-                    if (value?.isEmpty ?? true) return 'Required';
-                    final height = double.tryParse(value!);
-                    if (height == null || height < 36 || height > 96) {
-                      return 'Invalid height';
-                    }
-                    return null;
-                  },
                 ),
               ),
             ],
