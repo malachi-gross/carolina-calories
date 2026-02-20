@@ -385,7 +385,7 @@ class _CarolinaNutritionInfoState extends State<CarolinaNutritionInfo> {
         widget.nutritionTargets?['calories']?.toDouble() ?? 2000;
 
     return SliverAppBar(
-      expandedHeight: 300,
+      expandedHeight: 320,
       pinned: true,
       backgroundColor: AppTheme.carolinaBlue,
       flexibleSpace: FlexibleSpaceBar(
