@@ -332,7 +332,7 @@ class _MealSelectorState extends State<MealSelector> {
                   ),
                   subtitle: item.nutrition != null
                       ? Text(
-                          '${item.nutrition!.calories ?? 0} kcal • ${item.nutrition!.protein?.round() ?? 0}g protein',
+                          '${item.nutrition!.calories ?? 0} kcal • ${item.nutrition!.protein?.round() ?? 0}g protein • ${item.nutrition!.totalCarbohydrates?.round() ?? 0}g carbs • ${item.nutrition!.totalFat?.round() ?? 0}g fat',
                           style: const TextStyle(
                             color: AppTheme.carolinaBlue,
                           ),

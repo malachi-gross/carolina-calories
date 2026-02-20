@@ -15,37 +15,38 @@ class MealPlanService extends ChangeNotifier {
 
   DateTime _selectedWeekStart = DateTime.now();
   bool _isLoading = false;
+  bool _hasPendingLocalChanges = false;
 
   // Meal configurations for different days
   static const List<String> weekdayMeals = [
     'Breakfast',
     'Lunch',
-    'Lite Lunch',
+    'Late Lunch',
     'Dinner',
-    'Lite Dinner',
+    'Late Dinner',
     'Late Night'
   ];
 
   static const List<String> fridayMeals = [
     'Breakfast',
     'Lunch',
-    'Lite Lunch',
+    'Late Lunch',
     'Dinner',
   ];
 
   static const List<String> saturdayMeals = [
     'Continental',
     'Brunch',
-    'Lite Lunch',
+    'Late Lunch',
     'Dinner',
   ];
 
   static const List<String> sundayMeals = [
     'Continental',
     'Brunch',
-    'Lite Lunch',
+    'Late Lunch',
     'Dinner',
-    'Lite Dinner',
+    'Late Dinner',
     'Late Night'
   ];
 
@@ -80,8 +81,22 @@ class MealPlanService extends ChangeNotifier {
   }
 
   /// Load weekly plan for a specific week
-  Future<void> loadWeeklyPlan(DateTime weekStart) async {
+  /// If forceReload is false and the week is already loaded, skip reloading
+  Future<void> loadWeeklyPlan(DateTime weekStart, {bool forceReload = false}) async {
     if (_auth.currentUser == null) return;
+
+    final weekStartStr = weekStart.toIso8601String().split('T')[0];
+    final currentWeekStr = _selectedWeekStart.toIso8601String().split('T')[0];
+
+    // Skip reload if same week is already loaded (unless forced)
+    // Also skip if there are pending local changes to avoid overwriting
+    if (!forceReload && weekStartStr == currentWeekStr &&
+        (_weeklyPlan.isNotEmpty || _hasPendingLocalChanges)) {
+      return;
+    }
+
+    // Reset pending changes flag since we're loading fresh data
+    _hasPendingLocalChanges = false;
 
     _isLoading = true;
     _selectedWeekStart = weekStart;
@@ -183,6 +198,7 @@ class MealPlanService extends ChangeNotifier {
       _weeklyPlan.putIfAbsent(date, () => {});
       _weeklyPlan[date]!.putIfAbsent(mealTime, () => []);
       _weeklyPlan[date]![mealTime]!.add(entry);
+      _hasPendingLocalChanges = true;
       notifyListeners();
     }
 
