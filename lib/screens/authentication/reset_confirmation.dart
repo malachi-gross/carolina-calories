@@ -3,7 +3,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../../utils/void_methods/success_message.dart';
 import '../../config/app_theme.dart';
+import '../../utils/mixins/resend_cooldown_mixin.dart';
 import '../../utils/void_methods/error_message.dart';
+import '../../widgets/common/spam_folder_note.dart';
 import 'login.dart';
 import 'register.dart';
 
@@ -16,7 +18,8 @@ class ResetConfirmation extends StatefulWidget {
   State<ResetConfirmation> createState() => _ResetConfirmationState();
 }
 
-class _ResetConfirmationState extends State<ResetConfirmation> {
+class _ResetConfirmationState extends State<ResetConfirmation>
+    with ResendCooldownMixin {
   String? email;
   bool isResending = false;
 
@@ -26,20 +29,29 @@ class _ResetConfirmationState extends State<ResetConfirmation> {
     email = widget.email;
   }
 
+  @override
+  void dispose() {
+    disposeCooldown();
+    super.dispose();
+  }
+
   Future<void> resendResetLink() async {
+    if (isCooldownActive) return;
+
     setState(() => isResending = true);
-    try {
-      await FirebaseAuth.instance.sendPasswordResetEmail(
-        email: widget.email.trim(),
-      );
-      if (!mounted) return;
-      showSuccessMessage('link-sent', context);
-    } on FirebaseAuthException catch (e) {
-      if (!mounted) return;
-      showErrorMessage(e.code, context);
-    } finally {
-      if (mounted) setState(() => isResending = false);
-    }
+    await handleResend(() async {
+      try {
+        await FirebaseAuth.instance.sendPasswordResetEmail(
+          email: widget.email.trim(),
+        );
+        if (!mounted) return;
+        showSuccessMessage('link-sent', context);
+      } on FirebaseAuthException catch (e) {
+        if (!mounted) return;
+        showErrorMessage(e.code, context);
+      }
+    });
+    if (mounted) setState(() => isResending = false);
   }
 
   void _navigateToLogin() {
@@ -67,6 +79,8 @@ class _ResetConfirmationState extends State<ResetConfirmation> {
 
   @override
   Widget build(BuildContext context) {
+    final isDisabled = isCooldownActive || isResending;
+
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
       child: Scaffold(
@@ -131,11 +145,19 @@ class _ResetConfirmationState extends State<ResetConfirmation> {
                     ),
                     textAlign: TextAlign.center,
                   ),
-                  const SizedBox(height: 40),
+                  const SizedBox(height: 24),
+
+                  // Spam Folder Note
+                  const SpamFolderNote(),
+
+                  const SizedBox(height: 24),
+
                   ElevatedButton(
-                    onPressed: isResending ? null : resendResetLink,
+                    onPressed: isDisabled ? null : resendResetLink,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.carolinaBlue,
+                      backgroundColor: isDisabled
+                          ? Colors.grey
+                          : AppTheme.carolinaBlue,
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -151,9 +173,10 @@ class _ResetConfirmationState extends State<ResetConfirmation> {
                                   AlwaysStoppedAnimation<Color>(Colors.white),
                             ),
                           )
-                        : const Text(
-                            'Resend Link',
-                            style: TextStyle(fontSize: 18, color: Colors.white),
+                        : Text(
+                            formatCooldownText('Resend Link'),
+                            style: const TextStyle(
+                                fontSize: 18, color: Colors.white),
                           ),
                   ),
                   const SizedBox(height: 16),
