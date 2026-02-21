@@ -108,9 +108,9 @@ class CampusLocations {
       menuType: MenuType.static,
     ),
     LocationData(
-      'Alpine Bagel',
+      'First Draft Deli',
       'Carolina Union',
-      'alpine-bagel',
+      'first-draft-deli',
       Icons.bakery_dining_sharp,
     ),
   ];

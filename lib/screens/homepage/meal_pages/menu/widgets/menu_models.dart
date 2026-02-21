@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:carolina_calories/services/firebase_menu_service.dart';
 
+/// Nutrient level for basic mode filtering.
+enum NutrientLevel { none, low, high }
+
 /// Color palette for nutrition stats in menu items.
 class MenuColors {
   static const calorieColor = Color(0xFFFF6B6B);
@@ -37,46 +40,116 @@ const commonAllergens = [
 
 /// Filter state for menu filtering.
 class FilterState {
+  // Mode flag
+  final bool isBasicMode;
+
+  // Basic mode fields
+  final NutrientLevel calorieLevel;
+  final NutrientLevel proteinLevel;
+  final NutrientLevel fatLevel;
+  final NutrientLevel fiberLevel;
+
+  // Advanced mode fields
   final RangeValues? calorieRange;
   final RangeValues? proteinRange;
+  final RangeValues? fatRange;
+  final RangeValues? carbRange;
+  final RangeValues? fiberRange;
+  final RangeValues? sugarRange;
+
+  // Shared fields
   final Set<String> includeDietaryPreferences;
   final Set<String> excludeAllergens;
 
   const FilterState({
+    this.isBasicMode = true,
+    this.calorieLevel = NutrientLevel.none,
+    this.proteinLevel = NutrientLevel.none,
+    this.fatLevel = NutrientLevel.none,
+    this.fiberLevel = NutrientLevel.none,
     this.calorieRange,
     this.proteinRange,
+    this.fatRange,
+    this.carbRange,
+    this.fiberRange,
+    this.sugarRange,
     this.includeDietaryPreferences = const {},
     this.excludeAllergens = const {},
   });
 
-  bool get hasActiveFilters =>
-      calorieRange != null ||
-      proteinRange != null ||
-      includeDietaryPreferences.isNotEmpty ||
-      excludeAllergens.isNotEmpty;
+  bool get hasActiveFilters {
+    // Basic mode filters
+    final hasBasicFilters = calorieLevel != NutrientLevel.none ||
+        proteinLevel != NutrientLevel.none ||
+        fatLevel != NutrientLevel.none ||
+        fiberLevel != NutrientLevel.none;
+
+    // Advanced mode filters
+    final hasAdvancedFilters = calorieRange != null ||
+        proteinRange != null ||
+        fatRange != null ||
+        carbRange != null ||
+        fiberRange != null ||
+        sugarRange != null;
+
+    // Shared filters
+    final hasSharedFilters =
+        includeDietaryPreferences.isNotEmpty || excludeAllergens.isNotEmpty;
+
+    return hasBasicFilters || hasAdvancedFilters || hasSharedFilters;
+  }
 
   int get activeFilterCount {
     int count = 0;
+
+    // Basic mode filters
+    if (calorieLevel != NutrientLevel.none) count++;
+    if (proteinLevel != NutrientLevel.none) count++;
+    if (fatLevel != NutrientLevel.none) count++;
+    if (fiberLevel != NutrientLevel.none) count++;
+
+    // Advanced mode filters
     if (calorieRange != null) count++;
     if (proteinRange != null) count++;
+    if (fatRange != null) count++;
+    if (carbRange != null) count++;
+    if (fiberRange != null) count++;
+    if (sugarRange != null) count++;
+
+    // Shared filters
     if (includeDietaryPreferences.isNotEmpty) count++;
     if (excludeAllergens.isNotEmpty) count++;
+
     return count;
   }
 
   bool itemPassesFilters(FoodItem item) {
-    // Check calorie range
-    if (calorieRange != null) {
-      final calories = item.nutrition?.calories ?? 0;
-      if (calories < calorieRange!.start || calories > calorieRange!.end) {
+    // Apply filters based on current mode
+    if (isBasicMode) {
+      // Basic mode: check nutrient levels
+      if (!_checkBasicCalories(item)) return false;
+      if (!_checkBasicProtein(item)) return false;
+      if (!_checkBasicFat(item)) return false;
+      if (!_checkBasicFiber(item)) return false;
+    } else {
+      // Advanced mode: check ranges
+      if (!_checkAdvancedRange(item.nutrition?.calories ?? 0, calorieRange)) {
         return false;
       }
-    }
-
-    // Check protein range
-    if (proteinRange != null) {
-      final protein = item.nutrition?.protein ?? 0;
-      if (protein < proteinRange!.start || protein > proteinRange!.end) {
+      if (!_checkAdvancedRange(item.nutrition?.protein ?? 0, proteinRange)) {
+        return false;
+      }
+      if (!_checkAdvancedRange(item.nutrition?.totalFat ?? 0, fatRange)) {
+        return false;
+      }
+      if (!_checkAdvancedRange(
+          item.nutrition?.totalCarbohydrates ?? 0, carbRange)) {
+        return false;
+      }
+      if (!_checkAdvancedRange(item.nutrition?.dietaryFiber ?? 0, fiberRange)) {
+        return false;
+      }
+      if (!_checkAdvancedRange(item.nutrition?.sugars ?? 0, sugarRange)) {
         return false;
       }
     }
@@ -104,19 +177,75 @@ class FilterState {
     return true;
   }
 
+  // Basic mode threshold checks
+  bool _checkBasicCalories(FoodItem item) {
+    if (calorieLevel == NutrientLevel.none) return true;
+    final calories = item.nutrition?.calories ?? 0;
+    if (calorieLevel == NutrientLevel.low) return calories < 300;
+    return calories > 500; // high
+  }
+
+  bool _checkBasicProtein(FoodItem item) {
+    if (proteinLevel == NutrientLevel.none) return true;
+    final protein = item.nutrition?.protein ?? 0;
+    if (proteinLevel == NutrientLevel.low) return protein < 10;
+    return protein > 20; // high
+  }
+
+  bool _checkBasicFat(FoodItem item) {
+    if (fatLevel == NutrientLevel.none) return true;
+    final fat = item.nutrition?.totalFat ?? 0;
+    if (fatLevel == NutrientLevel.low) return fat < 8;
+    return fat > 20; // high
+  }
+
+  bool _checkBasicFiber(FoodItem item) {
+    if (fiberLevel == NutrientLevel.none) return true;
+    final fiber = item.nutrition?.dietaryFiber ?? 0;
+    if (fiberLevel == NutrientLevel.low) return fiber < 3;
+    return fiber > 6; // high
+  }
+
+  bool _checkAdvancedRange(num value, RangeValues? range) {
+    if (range == null) return true;
+    return value >= range.start && value <= range.end;
+  }
+
   FilterState copyWith({
+    bool? isBasicMode,
+    NutrientLevel? calorieLevel,
+    NutrientLevel? proteinLevel,
+    NutrientLevel? fatLevel,
+    NutrientLevel? fiberLevel,
     RangeValues? calorieRange,
     RangeValues? proteinRange,
+    RangeValues? fatRange,
+    RangeValues? carbRange,
+    RangeValues? fiberRange,
+    RangeValues? sugarRange,
     Set<String>? includeDietaryPreferences,
     Set<String>? excludeAllergens,
     bool clearCalorieRange = false,
     bool clearProteinRange = false,
+    bool clearFatRange = false,
+    bool clearCarbRange = false,
+    bool clearFiberRange = false,
+    bool clearSugarRange = false,
   }) {
     return FilterState(
+      isBasicMode: isBasicMode ?? this.isBasicMode,
+      calorieLevel: calorieLevel ?? this.calorieLevel,
+      proteinLevel: proteinLevel ?? this.proteinLevel,
+      fatLevel: fatLevel ?? this.fatLevel,
+      fiberLevel: fiberLevel ?? this.fiberLevel,
       calorieRange:
           clearCalorieRange ? null : (calorieRange ?? this.calorieRange),
       proteinRange:
           clearProteinRange ? null : (proteinRange ?? this.proteinRange),
+      fatRange: clearFatRange ? null : (fatRange ?? this.fatRange),
+      carbRange: clearCarbRange ? null : (carbRange ?? this.carbRange),
+      fiberRange: clearFiberRange ? null : (fiberRange ?? this.fiberRange),
+      sugarRange: clearSugarRange ? null : (sugarRange ?? this.sugarRange),
       includeDietaryPreferences:
           includeDietaryPreferences ?? this.includeDietaryPreferences,
       excludeAllergens: excludeAllergens ?? this.excludeAllergens,
