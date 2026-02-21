@@ -124,6 +124,31 @@ class Meal {
   }
 }
 
+/// Represents a single change entry in the menu change log
+class MenuChangeLogEntry {
+  final String changeType;
+  final String details;
+  final DateTime? timestamp;
+
+  MenuChangeLogEntry({
+    required this.changeType,
+    required this.details,
+    this.timestamp,
+  });
+
+  factory MenuChangeLogEntry.fromMap(Map<String, dynamic> data) {
+    DateTime? timestamp;
+    if (data['timestamp'] != null) {
+      timestamp = DateTime.parse(data['timestamp']);
+    }
+    return MenuChangeLogEntry(
+      changeType: data['change_type'] ?? 'unknown',
+      details: data['details'] ?? '',
+      timestamp: timestamp,
+    );
+  }
+}
+
 class DailyMenu {
   final String locationId;
   final String locationName;
@@ -133,6 +158,12 @@ class DailyMenu {
   final bool isStatic;
   final List<Meal> mealtimes;
 
+  // Freshness tracking fields
+  final DateTime? lastCheckedAt;
+  final String? contentHash;
+  final int version;
+  final List<MenuChangeLogEntry> changeLog;
+
   DailyMenu({
     required this.locationId,
     required this.locationName,
@@ -141,7 +172,45 @@ class DailyMenu {
     this.lastUpdated,
     this.isStatic = false,
     required this.mealtimes,
+    this.lastCheckedAt,
+    this.contentHash,
+    this.version = 1,
+    this.changeLog = const [],
   });
+
+  /// Returns true if the menu data might be stale (not checked in over 6 hours)
+  bool get isPotentiallyStale {
+    if (lastCheckedAt == null) return true;
+    const staleDuration = Duration(hours: 6);
+    return DateTime.now().difference(lastCheckedAt!) > staleDuration;
+  }
+
+  /// Returns a human-readable freshness label
+  String get freshnessLabel {
+    if (lastCheckedAt == null) return 'Unknown';
+
+    final diff = DateTime.now().difference(lastCheckedAt!);
+
+    if (diff.inMinutes < 60) {
+      return 'Updated ${diff.inMinutes}m ago';
+    } else if (diff.inHours < 24) {
+      return 'Updated ${diff.inHours}h ago';
+    } else {
+      return 'Updated ${diff.inDays}d ago';
+    }
+  }
+
+  /// Returns true if menu was recently updated (within last 30 minutes)
+  bool get wasRecentlyUpdated {
+    if (lastCheckedAt == null) return false;
+    return DateTime.now().difference(lastCheckedAt!).inMinutes < 30;
+  }
+
+  /// Returns the most recent change if available
+  MenuChangeLogEntry? get latestChange {
+    if (changeLog.isEmpty) return null;
+    return changeLog.last;
+  }
 
   factory DailyMenu.fromMap(Map<String, dynamic> data) {
     var mealtimesList = <Meal>[];
@@ -163,6 +232,18 @@ class DailyMenu {
       }
     }
 
+    DateTime? lastCheckedAt;
+    if (data['last_checked_at'] != null) {
+      lastCheckedAt = DateTime.parse(data['last_checked_at']);
+    }
+
+    List<MenuChangeLogEntry> changeLog = [];
+    if (data['change_log'] is List) {
+      changeLog = (data['change_log'] as List)
+          .map((entry) => MenuChangeLogEntry.fromMap(entry))
+          .toList();
+    }
+
     return DailyMenu(
       locationId: data['location_id'],
       locationName: data['location_name'],
@@ -171,6 +252,10 @@ class DailyMenu {
       lastUpdated: lastUpdated,
       isStatic: data['is_static'] ?? false,
       mealtimes: mealtimesList,
+      lastCheckedAt: lastCheckedAt,
+      contentHash: data['content_hash'],
+      version: data['version'] ?? 1,
+      changeLog: changeLog,
     );
   }
 }

@@ -457,6 +457,42 @@ class _MenuState extends State<Menu> with TickerProviderStateMixin {
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
+                            if (_dailyMenu != null && _dailyMenu!.wasRecentlyUpdated)
+                              Padding(
+                                padding: const EdgeInsets.only(left: 8.0),
+                                child: Tooltip(
+                                  message: _dailyMenu!.freshnessLabel,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.green.withValues(alpha: 0.8),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: const Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.sync,
+                                          size: 12,
+                                          color: Colors.white,
+                                        ),
+                                        SizedBox(width: 4),
+                                        Text(
+                                          'Updated',
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
                           ],
                         ),
                         IconButton(
