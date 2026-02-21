@@ -6,11 +6,13 @@ import '../../../../../config/app_theme.dart';
 class AccountActions extends StatelessWidget {
   final VoidCallback onLogout;
   final VoidCallback onDeleteAccount;
+  final bool isGuest;
 
   const AccountActions({
     super.key,
     required this.onLogout,
     required this.onDeleteAccount,
+    this.isGuest = false,
   });
 
   @override
@@ -49,35 +51,37 @@ class AccountActions extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 24),
-          Container(
-            width: double.infinity,
-            height: 56,
-            decoration: BoxDecoration(
-              color: AppTheme.carolinaBlue,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: TextButton.icon(
-              onPressed: onLogout,
-              icon: const Icon(
-                Icons.logout,
-                color: Colors.white,
+          if (!isGuest) ...[
+            Container(
+              width: double.infinity,
+              height: 56,
+              decoration: BoxDecoration(
+                color: AppTheme.carolinaBlue,
+                borderRadius: BorderRadius.circular(16),
               ),
-              label: const Text(
-                'Logout',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
+              child: TextButton.icon(
+                onPressed: onLogout,
+                icon: const Icon(
+                  Icons.logout,
                   color: Colors.white,
                 ),
-              ),
-              style: TextButton.styleFrom(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+                label: const Text(
+                  'Logout',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
+                ),
+                style: TextButton.styleFrom(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: 16),
+            const SizedBox(height: 16),
+          ],
           Container(
             width: double.infinity,
             height: 56,

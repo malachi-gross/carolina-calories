@@ -25,6 +25,9 @@ class FoodLogService extends ChangeNotifier {
   bool _isLoadingMonthly = true;
   bool _isInitialized = false;
 
+  // Optimistic lock to prevent listener from overwriting pending writes
+  int _pendingWrites = 0;
+
   // Getters
   DailyLog get todayLog => _todayLog;
   List<DailyLog> get weeklyLogs => _weeklyLogs;
@@ -88,6 +91,9 @@ class FoodLogService extends ChangeNotifier {
         .doc(today)
         .snapshots()
         .listen((snapshot) {
+      // Skip update if we have pending writes to avoid race conditions
+      if (_pendingWrites > 0) return;
+
       _todayLog = snapshot.exists
           ? DailyLog.fromJson(snapshot.data()!)
           : DailyLog();
@@ -163,6 +169,7 @@ class FoodLogService extends ChangeNotifier {
   Future<void> addEntry(FoodEntry entry) async {
     if (_auth.currentUser == null) return;
 
+    _pendingWrites++;
     try {
       final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
       final logRef = _firestore
@@ -182,6 +189,8 @@ class FoodLogService extends ChangeNotifier {
       // Revert on error by reloading
       _loadWeeklyLogs();
       rethrow;
+    } finally {
+      _pendingWrites--;
     }
   }
 
@@ -189,6 +198,7 @@ class FoodLogService extends ChangeNotifier {
   Future<void> quickAdd(FoodEntry entry) async {
     if (_auth.currentUser == null) return;
 
+    _pendingWrites++;
     try {
       _todayLog.increaseMultiplier(entry);
       notifyListeners();
@@ -203,6 +213,8 @@ class FoodLogService extends ChangeNotifier {
     } catch (e) {
       debugPrint('Error quick adding: $e');
       rethrow;
+    } finally {
+      _pendingWrites--;
     }
   }
 
@@ -210,6 +222,7 @@ class FoodLogService extends ChangeNotifier {
   Future<void> removeEntry(FoodEntry entry) async {
     if (_auth.currentUser == null) return;
 
+    _pendingWrites++;
     try {
       _todayLog.decreaseMultiplier(entry);
       notifyListeners();
@@ -224,6 +237,8 @@ class FoodLogService extends ChangeNotifier {
     } catch (e) {
       debugPrint('Error removing entry: $e');
       rethrow;
+    } finally {
+      _pendingWrites--;
     }
   }
 
@@ -231,6 +246,7 @@ class FoodLogService extends ChangeNotifier {
   Future<void> deleteEntry(FoodEntry entry) async {
     if (_auth.currentUser == null) return;
 
+    _pendingWrites++;
     try {
       int index = _todayLog.entries.indexOf(entry);
       if (index != -1) {
@@ -248,6 +264,8 @@ class FoodLogService extends ChangeNotifier {
     } catch (e) {
       debugPrint('Error deleting entry: $e');
       rethrow;
+    } finally {
+      _pendingWrites--;
     }
   }
 

@@ -15,37 +15,38 @@ class MealPlanService extends ChangeNotifier {
 
   DateTime _selectedWeekStart = DateTime.now();
   bool _isLoading = false;
+  bool _hasPendingLocalChanges = false;
 
   // Meal configurations for different days
   static const List<String> weekdayMeals = [
     'Breakfast',
     'Lunch',
-    'Lite Lunch',
+    'Late Lunch',
     'Dinner',
-    'Lite Dinner',
+    'Late Dinner',
     'Late Night'
   ];
 
   static const List<String> fridayMeals = [
     'Breakfast',
     'Lunch',
-    'Lite Lunch',
+    'Late Lunch',
     'Dinner',
   ];
 
   static const List<String> saturdayMeals = [
     'Continental',
     'Brunch',
-    'Lite Lunch',
+    'Late Lunch',
     'Dinner',
   ];
 
   static const List<String> sundayMeals = [
     'Continental',
     'Brunch',
-    'Lite Lunch',
+    'Late Lunch',
     'Dinner',
-    'Lite Dinner',
+    'Late Dinner',
     'Late Night'
   ];
 
@@ -80,8 +81,22 @@ class MealPlanService extends ChangeNotifier {
   }
 
   /// Load weekly plan for a specific week
-  Future<void> loadWeeklyPlan(DateTime weekStart) async {
+  /// If forceReload is false and the week is already loaded, skip reloading
+  Future<void> loadWeeklyPlan(DateTime weekStart, {bool forceReload = false}) async {
     if (_auth.currentUser == null) return;
+
+    final weekStartStr = weekStart.toIso8601String().split('T')[0];
+    final currentWeekStr = _selectedWeekStart.toIso8601String().split('T')[0];
+
+    // Skip reload if same week is already loaded (unless forced)
+    // Also skip if there are pending local changes to avoid overwriting
+    if (!forceReload && weekStartStr == currentWeekStr &&
+        (_weeklyPlan.isNotEmpty || _hasPendingLocalChanges)) {
+      return;
+    }
+
+    // Reset pending changes flag since we're loading fresh data
+    _hasPendingLocalChanges = false;
 
     _isLoading = true;
     _selectedWeekStart = weekStart;
@@ -157,7 +172,7 @@ class MealPlanService extends ChangeNotifier {
           .doc(_auth.currentUser!.uid)
           .collection('meal_plans')
           .doc(_selectedWeekStart.toIso8601String().split('T')[0])
-          .set(weekData);
+          .set(weekData, SetOptions(merge: true));
     } catch (e) {
       debugPrint('Error saving weekly plan: $e');
       rethrow;
@@ -183,6 +198,7 @@ class MealPlanService extends ChangeNotifier {
       _weeklyPlan.putIfAbsent(date, () => {});
       _weeklyPlan[date]!.putIfAbsent(mealTime, () => []);
       _weeklyPlan[date]![mealTime]!.add(entry);
+      _hasPendingLocalChanges = true;
       notifyListeners();
     }
 
@@ -240,7 +256,7 @@ class MealPlanService extends ChangeNotifier {
         0;
   }
 
-  /// Calculate daily totals for a date
+  /// Calculate daily totals for a date (accounts for multipliers)
   Map<String, double> calculateDailyTotals(String date) {
     double totalCalories = 0;
     double totalProtein = 0;
@@ -249,10 +265,10 @@ class MealPlanService extends ChangeNotifier {
 
     _weeklyPlan[date]?.forEach((mealTime, meals) {
       for (var meal in meals) {
-        totalCalories += meal.calories;
-        totalProtein += meal.protein;
-        totalCarbs += meal.carbs;
-        totalFat += meal.fat;
+        totalCalories += meal.calories * meal.multiplier;
+        totalProtein += meal.protein * meal.multiplier;
+        totalCarbs += meal.carbs * meal.multiplier;
+        totalFat += meal.fat * meal.multiplier;
       }
     });
 
@@ -262,6 +278,34 @@ class MealPlanService extends ChangeNotifier {
       'carbs': totalCarbs,
       'fat': totalFat,
     };
+  }
+
+  /// Update meal quantity (increase/decrease multiplier by 0.5)
+  Future<void> updateMealQuantity(
+      String date, String mealTime, FoodEntry meal, bool increase) async {
+    final entries = _weeklyPlan[date]?[mealTime];
+    if (entries == null) return;
+
+    final index = entries.indexWhere((e) => e.foodItem == meal.foodItem);
+
+    if (index != -1) {
+      final existingEntry = entries[index];
+      if (increase) {
+        entries[index] = existingEntry.copyWith(
+          multiplier: existingEntry.multiplier + 0.5,
+        );
+      } else {
+        if (existingEntry.multiplier > 0.5) {
+          entries[index] = existingEntry.copyWith(
+            multiplier: existingEntry.multiplier - 0.5,
+          );
+        } else {
+          entries.removeAt(index);
+        }
+      }
+      notifyListeners();
+      await saveWeeklyPlan();
+    }
   }
 
   /// Get meals for a specific date and mealtime

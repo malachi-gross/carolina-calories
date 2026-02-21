@@ -1,20 +1,19 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../config/app_theme.dart';
+import '../../../../../data/location_data.dart';
 import '../../../../../models/food_entry.dart';
 import '../../../../../services/firebase_menu_service.dart';
 
 class MealSelector extends StatefulWidget {
   final String mealTime;
   final String dateStr;
-  final Map<String, DailyMenu?> diningHallMenus;
   final Function(FoodEntry) onMealSelected;
 
   const MealSelector({
     super.key,
     required this.mealTime,
     required this.dateStr,
-    required this.diningHallMenus,
     required this.onMealSelected,
   });
 
@@ -25,31 +24,94 @@ class MealSelector extends StatefulWidget {
 class _MealSelectorState extends State<MealSelector> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
-  String _selectedVenue = 'Chase';
+
+  // Currently selected location
+  LocationData? _selectedLocation;
+  DailyMenu? _currentMenu;
+  bool _isLoadingMenu = false;
+  String? _menuError;
 
   @override
   void initState() {
     super.initState();
+    // Default to Chase
+    _selectedLocation = CampusLocations.getByUrlIdentifier('chase');
+    _loadMenuForSelectedLocation();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadMenuForSelectedLocation() async {
+    if (_selectedLocation == null) return;
+
+    setState(() {
+      _isLoadingMenu = true;
+      _menuError = null;
+      _currentMenu = null;
+    });
+
+    try {
+      final menu = await FirebaseMenuService.getMenu(
+        _selectedLocation!.urlIdentifier,
+        isStatic: _selectedLocation!.isStatic,
+        date: widget.dateStr,
+      );
+
+      if (mounted) {
+        setState(() {
+          _currentMenu = menu;
+          _isLoadingMenu = false;
+          if (menu == null) {
+            _menuError = 'No menu available';
+          }
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoadingMenu = false;
+          _menuError = 'Error loading menu';
+        });
+      }
+    }
+  }
+
+  void _selectLocation(LocationData location) {
+    if (_selectedLocation?.urlIdentifier == location.urlIdentifier) return;
+
+    setState(() {
+      _selectedLocation = location;
+      _searchController.clear();
+      _searchQuery = '';
+    });
+    _loadMenuForSelectedLocation();
   }
 
   @override
   Widget build(BuildContext context) {
-    // Move the GestureDetector to wrap the entire widget
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
       behavior: HitTestBehavior.translucent,
       child: Column(
         children: [
-          // Venue Selector
+          // Location Selector (horizontal scroll)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  ..._buildDiningHallButtons(),
-                  ..._buildExternalVenueButtons(),
-                ],
+            child: SizedBox(
+              height: 44,
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                itemCount: CampusLocations.allLocations.length,
+                itemBuilder: (context, index) {
+                  final location = CampusLocations.allLocations[index];
+                  final isSelected = _selectedLocation?.urlIdentifier ==
+                      location.urlIdentifier;
+                  return _buildLocationButton(location, isSelected);
+                },
               ),
             ),
           ),
@@ -58,31 +120,17 @@ class _MealSelectorState extends State<MealSelector> {
           _buildSearchBar(),
           const SizedBox(height: 16),
           // Menu Items List
-          Expanded(child: _buildDiningHallMenu()),
+          Expanded(child: _buildMenuContent()),
         ],
       ),
     );
   }
 
-  List<Widget> _buildDiningHallButtons() {
-    return widget.diningHallMenus.keys.map((venue) {
-      final isSelected = _selectedVenue == venue;
-      return _buildVenueButton(venue, isSelected);
-    }).toList();
-  }
-
-  List<Widget> _buildExternalVenueButtons() {
-    return ['Chick-fil-A', 'Subway', 'Bojangles'].map((venue) {
-      final isSelected = _selectedVenue == venue;
-      return _buildVenueButton(venue, isSelected);
-    }).toList();
-  }
-
-  Widget _buildVenueButton(String venue, bool isSelected) {
+  Widget _buildLocationButton(LocationData location, bool isSelected) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 4),
       child: ElevatedButton(
-        onPressed: () => setState(() => _selectedVenue = venue),
+        onPressed: () => _selectLocation(location),
         style: ElevatedButton.styleFrom(
           backgroundColor: isSelected
               ? Theme.of(context).primaryColor
@@ -94,7 +142,7 @@ class _MealSelectorState extends State<MealSelector> {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         ),
         child: Text(
-          venue,
+          location.title,
           style: const TextStyle(
             fontWeight: FontWeight.w600,
           ),
@@ -142,13 +190,62 @@ class _MealSelectorState extends State<MealSelector> {
     );
   }
 
+  Widget _buildMenuContent() {
+    if (_isLoadingMenu) {
+      return const Center(
+        child: CircularProgressIndicator(),
+      );
+    }
+
+    if (_menuError != null || _currentMenu == null) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.restaurant_menu, size: 48, color: Colors.grey.shade400),
+            const SizedBox(height: 16),
+            Text(
+              _menuError ?? 'No menu available',
+              style: TextStyle(color: Colors.grey.shade600),
+            ),
+            if (_selectedLocation != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                _selectedLocation!.isStatic
+                    ? 'Static menu not found'
+                    : 'No menu for ${widget.dateStr}',
+                style: TextStyle(
+                  color: Colors.grey.shade500,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
+
+    return _buildDiningHallMenu();
+  }
+
   /// Get stations for the current mealtime from DailyMenu
   List<Station> _getStationsForMealTime() {
-    final dailyMenu = widget.diningHallMenus[_selectedVenue];
-    if (dailyMenu == null) return [];
+    if (_currentMenu == null) return [];
 
-    final mealData =
-        dailyMenu.mealtimes.where((m) => m.name == widget.mealTime).firstOrNull;
+    // For static menus, show all stations regardless of mealtime
+    if (_currentMenu!.isStatic) {
+      // Combine all stations from all mealtimes
+      final allStations = <Station>[];
+      for (final meal in _currentMenu!.mealtimes) {
+        allStations.addAll(meal.stations);
+      }
+      return allStations;
+    }
+
+    // For daily menus, filter by mealtime
+    final mealData = _currentMenu!.mealtimes
+        .where((m) => m.name == widget.mealTime)
+        .firstOrNull;
     return mealData?.stations ?? [];
   }
 
@@ -194,7 +291,7 @@ class _MealSelectorState extends State<MealSelector> {
         borderRadius: BorderRadius.circular(12),
       ),
       child: ExpansionTile(
-        key: ValueKey('$_selectedVenue-$station'),
+        key: ValueKey('${_selectedLocation?.urlIdentifier}-$station'),
         shape: const Border(),
         title: Row(
           children: [
@@ -235,7 +332,7 @@ class _MealSelectorState extends State<MealSelector> {
                   ),
                   subtitle: item.nutrition != null
                       ? Text(
-                          '${item.nutrition!.calories ?? 0} kcal • ${item.nutrition!.protein?.round() ?? 0}g protein',
+                          '${item.nutrition!.calories ?? 0} kcal • ${item.nutrition!.protein?.round() ?? 0}g protein • ${item.nutrition!.totalCarbohydrates?.round() ?? 0}g carbs • ${item.nutrition!.totalFat?.round() ?? 0}g fat',
                           style: const TextStyle(
                             color: AppTheme.carolinaBlue,
                           ),

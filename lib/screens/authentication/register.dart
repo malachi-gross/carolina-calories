@@ -5,6 +5,7 @@ import 'package:carolina_calories/services/auth_services.dart';
 import 'package:flutter_multi_formatter/flutter_multi_formatter.dart';
 
 import '../../config/app_theme.dart';
+import '../../utils/mixins/resend_cooldown_mixin.dart';
 
 class Register extends StatefulWidget {
   final Function()? onTap;
@@ -14,12 +15,13 @@ class Register extends StatefulWidget {
   State<Register> createState() => _RegisterState();
 }
 
-class _RegisterState extends State<Register> {
+class _RegisterState extends State<Register> with ResendCooldownMixin {
   bool isEmailAuth = true;
   bool isCodeSent = false;
 
   String verificationId = '';
   String verificationCode = '';
+  int? _resendToken;
 
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
@@ -67,6 +69,54 @@ class _RegisterState extends State<Register> {
     setState(() {
       isEmailAuth = !isEmailAuth;
     });
+  }
+
+  @override
+  void dispose() {
+    disposeCooldown();
+    emailController.dispose();
+    passwordController.dispose();
+    confirmPasswordController.dispose();
+    phoneController.dispose();
+    codeController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _sendSmsCode({bool isResend = false}) async {
+    await FirebaseAuth.instance.verifyPhoneNumber(
+      phoneNumber: "+1${phoneController.text.trim()}",
+      forceResendingToken: isResend ? _resendToken : null,
+      verificationCompleted: (PhoneAuthCredential credential) async {
+        try {
+          await FirebaseAuth.instance.signInWithCredential(credential);
+        } on FirebaseAuthException catch (e) {
+          if (!mounted) return;
+          showErrorMessage(e.code, context);
+        }
+        if (!mounted) return;
+        AuthService().handleAuthenticationSuccess(context);
+      },
+      verificationFailed: (FirebaseAuthException e) {
+        if (!context.mounted) return;
+        showErrorMessage(e.code, context);
+      },
+      codeSent: (String verId, int? resendToken) {
+        setState(() {
+          isCodeSent = true;
+          verificationId = verId;
+          _resendToken = resendToken;
+        });
+        if (isResend) {
+          initCooldown();
+        }
+      },
+      codeAutoRetrievalTimeout: (String verificationId) {},
+    );
+  }
+
+  Future<void> _resendSmsCode() async {
+    if (isCooldownActive) return;
+    await handleResend(() => _sendSmsCode(isResend: true));
   }
 
   @override
@@ -269,6 +319,21 @@ class _RegisterState extends State<Register> {
                           ),
                         ),
                       ),
+                      // Resend SMS Code Button
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: isCooldownActive ? null : _resendSmsCode,
+                          child: Text(
+                            formatCooldownText('Resend Code'),
+                            style: TextStyle(
+                              color: isCooldownActive
+                                  ? Colors.grey
+                                  : const Color(0xFF4B9CD3),
+                            ),
+                          ),
+                        ),
+                      ),
                     ],
                   ],
 
@@ -303,35 +368,7 @@ class _RegisterState extends State<Register> {
                             'register',
                           );
                         } else if (!isEmailAuth && !isCodeSent) {
-                          await FirebaseAuth.instance.verifyPhoneNumber(
-                            phoneNumber: "+1${phoneController.text.trim()}",
-                            verificationCompleted:
-                                (PhoneAuthCredential credential) async {
-                              try {
-                                await FirebaseAuth.instance
-                                    .signInWithCredential(credential);
-                              } on FirebaseAuthException catch (e) {
-                                if (!context.mounted) return;
-                                showErrorMessage(e.code, context);
-                              }
-                              if (!context.mounted) return;
-                              AuthService()
-                                  .handleAuthenticationSuccess(context);
-                            },
-                            verificationFailed: (FirebaseAuthException e) {
-                              if (!context.mounted) return;
-                              showErrorMessage(e.code, context);
-                            },
-                            codeSent:
-                                (String verificationId, int? resendToken) {
-                              setState(() {
-                                isCodeSent = true;
-                                this.verificationId = verificationId;
-                              });
-                            },
-                            codeAutoRetrievalTimeout:
-                                (String verificationId) {},
-                          );
+                          await _sendSmsCode();
                         } else if (!isEmailAuth && isCodeSent) {
                           try {
                             PhoneAuthCredential credential =

@@ -490,6 +490,7 @@ class _SettingsTabState extends State<SettingsTab> {
                   AccountActions(
                     onLogout: () => logoutUser(context),
                     onDeleteAccount: () => deleteUser(context),
+                    isGuest: _auth.currentUser?.isAnonymous ?? false,
                   ),
                   const SizedBox(height: 32),
                 ],

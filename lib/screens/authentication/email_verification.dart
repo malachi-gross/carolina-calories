@@ -3,8 +3,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../../utils/functions/is_account_setup.dart';
+import '../../utils/mixins/resend_cooldown_mixin.dart';
 import '../../utils/void_methods/delete_user.dart';
 import '../../config/app_theme.dart';
+import '../../widgets/common/spam_folder_note.dart';
 import '../main_shell.dart';
 import '../profile/profile_setup.dart';
 
@@ -15,13 +17,15 @@ class EmailVerification extends StatefulWidget {
   State<EmailVerification> createState() => _EmailVerificationState();
 }
 
-class _EmailVerificationState extends State<EmailVerification> {
+class _EmailVerificationState extends State<EmailVerification>
+    with ResendCooldownMixin {
   late StreamSubscription<User?> _authStateSubscription;
 
   @override
   void initState() {
     super.initState();
     FirebaseAuth.instance.currentUser?.sendEmailVerification();
+    initCooldown();
 
     _authStateSubscription =
         Stream.periodic(const Duration(seconds: 5)).asyncMap((_) async {
@@ -55,7 +59,18 @@ class _EmailVerificationState extends State<EmailVerification> {
   @override
   void dispose() {
     _authStateSubscription.cancel();
+    disposeCooldown();
     super.dispose();
+  }
+
+  Future<void> _resendVerificationEmail() async {
+    await handleResend(() async {
+      try {
+        await FirebaseAuth.instance.currentUser?.sendEmailVerification();
+      } catch (e) {
+        debugPrint('$e');
+      }
+    });
   }
 
   @override
@@ -153,43 +168,47 @@ class _EmailVerificationState extends State<EmailVerification> {
                     ),
                   ),
 
-                  const SizedBox(height: 40),
+                  const SizedBox(height: 16),
+
+                  // Spam Folder Note
+                  const SpamFolderNote(),
+
+                  const SizedBox(height: 24),
 
                   // Resend Email Button with gradient
                   Container(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
-                        colors: [
-                          AppTheme.carolinaBlue,
-                          AppTheme.carolinaBlue.withValues(alpha: 0.6),
-                        ],
+                        colors: isCooldownActive
+                            ? [Colors.grey, Colors.grey.withValues(alpha: 0.6)]
+                            : [
+                                AppTheme.carolinaBlue,
+                                AppTheme.carolinaBlue.withValues(alpha: 0.6),
+                              ],
                         begin: Alignment.centerLeft,
                         end: Alignment.centerRight,
                       ),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: ElevatedButton(
-                      onPressed: () {
-                        try {
-                          FirebaseAuth.instance.currentUser
-                              ?.sendEmailVerification();
-                        } catch (e) {
-                          debugPrint('$e');
-                        }
-                      },
+                      onPressed:
+                          isCooldownActive ? null : _resendVerificationEmail,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.transparent,
                         shadowColor: Colors.transparent,
+                        disabledBackgroundColor: Colors.transparent,
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      child: const Text(
-                        'Resend Verification Email',
+                      child: Text(
+                        formatCooldownText('Resend Verification Email'),
                         style: TextStyle(
                           fontSize: 18,
-                          color: Colors.white,
+                          color: isCooldownActive
+                              ? Colors.white70
+                              : Colors.white,
                           fontWeight: FontWeight.bold,
                         ),
                       ),

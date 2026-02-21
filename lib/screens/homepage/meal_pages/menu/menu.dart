@@ -307,18 +307,39 @@ class _MenuState extends State<Menu> with TickerProviderStateMixin {
             'locationName': widget.locationName,
             'nutritionTargets': widget.nutritionTargets,
           };
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(
-              builder: (_) => MainShell(
-                navigationArgs: {
-                  'foodEntries': entries,
-                  'showMenuReturn': true,
-                  'lastMenuParams': lastMenuParams,
-                },
+
+          if (_isSelectedDateToday) {
+            // Today: add to food log AND meal planner
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (_) => MainShell(
+                  navigationArgs: {
+                    'foodEntries': entries,
+                    'plannerMealTime': _getCurrentMealTimeName(),
+                    'showMenuReturn': true,
+                    'lastMenuParams': lastMenuParams,
+                  },
+                ),
               ),
-            ),
-          );
+            );
+          } else {
+            // Non-today: add to meal planner only
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (_) => MainShell(
+                  navigationArgs: {
+                    'plannerEntries': entries,
+                    'plannerDate': DateFormat('yyyy-MM-dd').format(selectedDate),
+                    'plannerMealTime': _getCurrentMealTimeName(),
+                    'showMenuReturn': true,
+                    'lastMenuParams': lastMenuParams,
+                  },
+                ),
+              ),
+            );
+          }
         },
       ),
     );
