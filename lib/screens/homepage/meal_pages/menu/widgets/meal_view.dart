@@ -61,6 +61,7 @@ class _MealViewState extends State<MealView> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      isDismissible: true,
       backgroundColor: Colors.transparent,
       builder: (context) => FilterBottomSheet(
         currentFilters: widget.filterState,
