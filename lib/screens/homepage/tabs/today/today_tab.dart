@@ -42,6 +42,8 @@ class _TodayTabState extends State<TodayTab> {
   }
 
   Future<void> _loadLogForDate(DateTime date) async {
+    if (!mounted) return;
+
     final foodLogService = context.read<FoodLogService>();
     final daysAgo = _daysAgo;
 
