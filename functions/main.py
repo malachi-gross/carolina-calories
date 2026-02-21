@@ -461,7 +461,7 @@ def extract_tab_names(html: str) -> list:
 @scheduler_fn.on_schedule(
     schedule="0 */3 * * *",  # Every 3 hours (Cloud Scheduler will override for specific tiers)
     timezone=scheduler_fn.Timezone("America/New_York"),
-    memory=options.MemoryOption.MB_256,
+    memory=options.MemoryOption.MB_512,
     timeout_sec=300
 )
 def check_menu_freshness(event: scheduler_fn.ScheduledEvent) -> None:
