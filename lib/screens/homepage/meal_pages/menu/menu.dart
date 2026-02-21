@@ -197,6 +197,21 @@ class _MenuState extends State<Menu> with TickerProviderStateMixin {
     return 'Lunch';
   }
 
+  String _formatTimeString(String? timeStr) {
+    if (timeStr == null) return '';
+    final parts = timeStr.split(':');
+    if (parts.length < 2) return timeStr;
+    int hour = int.tryParse(parts[0]) ?? 0;
+    final minute = int.tryParse(parts[1]) ?? 0;
+    final period = hour >= 12 ? 'pm' : 'am';
+    if (hour > 12) hour -= 12;
+    if (hour == 0) hour = 12;
+    if (minute == 0) {
+      return '$hour$period';
+    }
+    return '$hour:${minute.toString().padLeft(2, '0')}$period';
+  }
+
   Future<void> _addSelectedItems() async {
     final entries =
         _selectedItems.map((item) => FoodEntry.fromFoodItem(item)).toList();
@@ -392,11 +407,11 @@ class _MenuState extends State<Menu> with TickerProviderStateMixin {
   /// Calculate the preferred height for the app bar bottom section
   double _getAppBarBottomHeight() {
     if (widget.isStatic) {
-      // Static menus: no date picker, just tabs
-      return _dailyMenu != null && _dailyMenu!.mealtimes.isNotEmpty ? 48 : 0;
+      // Static menus: no date picker, just tabs (56 for two-line tabs)
+      return _dailyMenu != null && _dailyMenu!.mealtimes.isNotEmpty ? 56 : 0;
     } else {
-      // Daily menus: date picker row (40) + tabs (48 if present)
-      return _dailyMenu != null && _dailyMenu!.mealtimes.isNotEmpty ? 88 : 40;
+      // Daily menus: date picker row (40) + tabs (56 for two-line tabs)
+      return _dailyMenu != null && _dailyMenu!.mealtimes.isNotEmpty ? 96 : 40;
     }
   }
 
@@ -525,9 +540,30 @@ class _MenuState extends State<Menu> with TickerProviderStateMixin {
                   TabBar(
                     controller: _tabController,
                     isScrollable: true,
-                    tabs: _dailyMenu!.mealtimes
-                        .map((meal) => Tab(text: meal.name))
-                        .toList(),
+                    tabs: _dailyMenu!.mealtimes.map((meal) {
+                      final startFormatted = _formatTimeString(meal.startTime);
+                      final endFormatted = _formatTimeString(meal.endTime);
+                      final timeRange = (startFormatted.isNotEmpty &&
+                              endFormatted.isNotEmpty)
+                          ? '$startFormatted - $endFormatted'
+                          : '';
+                      return Tab(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(meal.name),
+                            if (timeRange.isNotEmpty)
+                              Text(
+                                timeRange,
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.normal,
+                                ),
+                              ),
+                          ],
+                        ),
+                      );
+                    }).toList(),
                     labelColor: Colors.white,
                     unselectedLabelColor: Colors.white70,
                   ),
