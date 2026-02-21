@@ -68,8 +68,8 @@ def convert_food_entry_to_item(location_id: str, entry: dict) -> dict:
     return {
         "name": entry["foodItem"],
         "recipe_id": generate_recipe_id(location_id, entry["foodItem"]),
-        "allergens": [],  # To be populated manually later
-        "properties": [],  # To be populated manually later
+        "allergens": entry["allergens"],  # To be populated manually later
+        "properties": entry["properties"],  # To be populated manually later
         "nutrition": nutrition,
     }
 

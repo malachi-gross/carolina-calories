@@ -421,9 +421,39 @@ class _MenuState extends State<Menu> with TickerProviderStateMixin {
       onTap: () => FocusScope.of(context).unfocus(),
       child: Scaffold(
         appBar: AppBar(
-          title: Text(
-            '${widget.locationName} Menu',
-            style: const TextStyle(fontWeight: FontWeight.bold),
+          title: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '${widget.locationName} Menu',
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(width: 4),
+              GestureDetector(
+                onTap: () {
+                  showDialog(
+                    context: context,
+                    builder: (context) => AlertDialog(
+                      title: const Text('Disclaimer'),
+                      content: const Text(
+                        'Nutritional information may not be fully accurate. Please use it as a general guide rather than an exact measurement.',
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: const Text('OK'),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+                child: Icon(
+                  Icons.info_outline,
+                  size: 18,
+                  color: Colors.white.withValues(alpha: 0.8),
+                ),
+              ),
+            ],
           ),
           actions: widget.isStatic
               ? null
@@ -543,10 +573,10 @@ class _MenuState extends State<Menu> with TickerProviderStateMixin {
                     tabs: _dailyMenu!.mealtimes.map((meal) {
                       final startFormatted = _formatTimeString(meal.startTime);
                       final endFormatted = _formatTimeString(meal.endTime);
-                      final timeRange = (startFormatted.isNotEmpty &&
-                              endFormatted.isNotEmpty)
-                          ? '$startFormatted - $endFormatted'
-                          : '';
+                      final timeRange =
+                          (startFormatted.isNotEmpty && endFormatted.isNotEmpty)
+                              ? '$startFormatted - $endFormatted'
+                              : '';
                       return Tab(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
