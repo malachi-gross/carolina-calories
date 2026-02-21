@@ -87,7 +87,7 @@ class GoalsSection extends StatelessWidget {
             const SizedBox(height: 16),
             AppTextField(
               controller: targetWeightController,
-              label: 'Target Weight (Optional)',
+              label: 'Target Weight',
               icon: Icons.monitor_weight_outlined,
               suffix: 'lbs',
               keyboardType: TextInputType.number,
@@ -112,7 +112,7 @@ class GoalsSection extends StatelessWidget {
             const SizedBox(height: 16),
             AppTextField(
               controller: targetWeeksController,
-              label: 'Target Timeframe (Optional)',
+              label: 'Target Timeframe',
               icon: Icons.calendar_today_outlined,
               suffix: 'weeks',
               keyboardType: TextInputType.number,
