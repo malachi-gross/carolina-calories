@@ -14,11 +14,13 @@ import '../select/widgets/detailed_nutrients_card.dart';
 class NutritionInfo extends StatefulWidget {
   final FoodItem foodItem;
   final Map<String, dynamic>? nutritionTargets;
+  final DateTime? selectedDate;
 
   const NutritionInfo({
     super.key,
     required this.foodItem,
     required this.nutritionTargets,
+    this.selectedDate,
   });
 
   @override
@@ -37,6 +39,14 @@ class _NutritionInfoState extends State<NutritionInfo> {
 
   final ScrollController _scrollController = ScrollController();
   bool _showTitle = false;
+
+  bool get _isFutureDate {
+    if (widget.selectedDate == null) return false;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final selected = DateTime(widget.selectedDate!.year, widget.selectedDate!.month, widget.selectedDate!.day);
+    return selected.isAfter(today);
+  }
 
   @override
   void initState() {
@@ -371,7 +381,7 @@ class _NutritionInfoState extends State<NutritionInfo> {
           : FloatingActionButton.extended(
               onPressed: _addToDaily,
               label: Text(
-                  'Add ${(multiplier % 1 == 0) ? multiplier.toInt().toString() : multiplier.toStringAsFixed(1)} serving${multiplier != 1.0 ? 's' : ''} to Daily Log'),
+                  '${_isFutureDate ? 'Plan' : 'Log'} ${(multiplier % 1 == 0) ? multiplier.toInt().toString() : multiplier.toStringAsFixed(1)} serving${multiplier != 1.0 ? 's' : ''}'),
               icon: const Icon(Icons.add),
               backgroundColor: AppTheme.carolinaBlue,
             ),

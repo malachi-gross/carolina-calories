@@ -47,6 +47,13 @@ class _MenuState extends State<Menu> with TickerProviderStateMixin {
         selectedDate.day == now.day;
   }
 
+  bool get _isSelectedDateFuture {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final selected = DateTime(selectedDate.year, selectedDate.month, selectedDate.day);
+    return selected.isAfter(today);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -201,23 +208,8 @@ class _MenuState extends State<Menu> with TickerProviderStateMixin {
       'nutritionTargets': widget.nutritionTargets,
     };
 
-    if (_isSelectedDateToday) {
-      // Today: add to food log AND meal planner
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (_) => MainShell(
-            navigationArgs: {
-              'foodEntries': entries,
-              'plannerMealTime': _getCurrentMealTimeName(),
-              'showMenuReturn': true,
-              'lastMenuParams': lastMenuParams,
-            },
-          ),
-        ),
-      );
-    } else {
-      // Non-today: add to meal planner
+    if (_isSelectedDateFuture) {
+      // Future: add to meal planner only
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
@@ -226,6 +218,21 @@ class _MenuState extends State<Menu> with TickerProviderStateMixin {
               'plannerEntries': entries,
               'plannerDate': DateFormat('yyyy-MM-dd').format(selectedDate),
               'plannerMealTime': _getCurrentMealTimeName(),
+              'showMenuReturn': true,
+              'lastMenuParams': lastMenuParams,
+            },
+          ),
+        ),
+      );
+    } else {
+      // Today or past: add to food log only
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => MainShell(
+            navigationArgs: {
+              'foodLogEntries': entries,
+              'foodLogDate': selectedDate,
               'showMenuReturn': true,
               'lastMenuParams': lastMenuParams,
             },
@@ -247,6 +254,7 @@ class _MenuState extends State<Menu> with TickerProviderStateMixin {
         builder: (_) => NutritionInfo(
           foodItem: item,
           nutritionTargets: widget.nutritionTargets,
+          selectedDate: selectedDate,
         ),
       ),
     );
@@ -260,23 +268,8 @@ class _MenuState extends State<Menu> with TickerProviderStateMixin {
         'nutritionTargets': widget.nutritionTargets,
       };
 
-      if (_isSelectedDateToday) {
-        // Today: add to food log AND meal planner
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (_) => MainShell(
-              navigationArgs: {
-                'foodEntries': result,
-                'plannerMealTime': _getCurrentMealTimeName(),
-                'showMenuReturn': true,
-                'lastMenuParams': lastMenuParams,
-              },
-            ),
-          ),
-        );
-      } else {
-        // Non-today: add to meal planner only
+      if (_isSelectedDateFuture) {
+        // Future: add to meal planner only
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
@@ -285,6 +278,21 @@ class _MenuState extends State<Menu> with TickerProviderStateMixin {
                 'plannerEntries': result,
                 'plannerDate': DateFormat('yyyy-MM-dd').format(selectedDate),
                 'plannerMealTime': _getCurrentMealTimeName(),
+                'showMenuReturn': true,
+                'lastMenuParams': lastMenuParams,
+              },
+            ),
+          ),
+        );
+      } else {
+        // Today or past: add to food log only
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) => MainShell(
+              navigationArgs: {
+                'foodLogEntries': result,
+                'foodLogDate': selectedDate,
                 'showMenuReturn': true,
                 'lastMenuParams': lastMenuParams,
               },
@@ -308,23 +316,8 @@ class _MenuState extends State<Menu> with TickerProviderStateMixin {
             'nutritionTargets': widget.nutritionTargets,
           };
 
-          if (_isSelectedDateToday) {
-            // Today: add to food log AND meal planner
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(
-                builder: (_) => MainShell(
-                  navigationArgs: {
-                    'foodEntries': entries,
-                    'plannerMealTime': _getCurrentMealTimeName(),
-                    'showMenuReturn': true,
-                    'lastMenuParams': lastMenuParams,
-                  },
-                ),
-              ),
-            );
-          } else {
-            // Non-today: add to meal planner only
+          if (_isSelectedDateFuture) {
+            // Future: add to meal planner only
             Navigator.pushReplacement(
               context,
               MaterialPageRoute(
@@ -333,6 +326,21 @@ class _MenuState extends State<Menu> with TickerProviderStateMixin {
                     'plannerEntries': entries,
                     'plannerDate': DateFormat('yyyy-MM-dd').format(selectedDate),
                     'plannerMealTime': _getCurrentMealTimeName(),
+                    'showMenuReturn': true,
+                    'lastMenuParams': lastMenuParams,
+                  },
+                ),
+              ),
+            );
+          } else {
+            // Today or past: add to food log only
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (_) => MainShell(
+                  navigationArgs: {
+                    'foodLogEntries': entries,
+                    'foodLogDate': selectedDate,
                     'showMenuReturn': true,
                     'lastMenuParams': lastMenuParams,
                   },
@@ -521,7 +529,7 @@ class _MenuState extends State<Menu> with TickerProviderStateMixin {
                         const Icon(Icons.add),
                         const SizedBox(width: 8),
                         Text(
-                          'Add ${_selectedItems.length} items',
+                          '${_isSelectedDateFuture ? 'Plan' : 'Log'} ${_selectedItems.length} item${_selectedItems.length > 1 ? 's' : ''}',
                           style: const TextStyle(
                               fontSize: 16, fontWeight: FontWeight.w500),
                         ),

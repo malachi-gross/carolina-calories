@@ -10,11 +10,19 @@ import 'empty_food_log.dart';
 class FoodLog extends StatefulWidget {
   final Map<String, dynamic>? nutritionTargets;
   final bool isWeightGain;
+  final DailyLog dailyLog;
+  final DateTime date;
+  final bool isToday;
+  final VoidCallback? onLogUpdated;
 
   const FoodLog({
     super.key,
     required this.nutritionTargets,
     required this.isWeightGain,
+    required this.dailyLog,
+    required this.date,
+    required this.isToday,
+    this.onLogUpdated,
   });
 
   @override
@@ -22,17 +30,11 @@ class FoodLog extends StatefulWidget {
 }
 
 class _FoodLogState extends State<FoodLog> {
-  DailyLog? _dailyLog;
-
   Future<void> _quickAdd(FoodEntry entry) async {
     try {
       final foodLogService = context.read<FoodLogService>();
-      await foodLogService.quickAdd(entry);
-
-      // Update local state from service
-      setState(() {
-        _dailyLog = foodLogService.todayLog;
-      });
+      await foodLogService.quickAddForDate(entry, widget.date);
+      widget.onLogUpdated?.call();
     } catch (e) {
       if (!mounted) return;
       showErrorMessage('Failed to add item', context);
@@ -42,12 +44,8 @@ class _FoodLogState extends State<FoodLog> {
   Future<void> _removeEntry(FoodEntry entry) async {
     try {
       final foodLogService = context.read<FoodLogService>();
-      await foodLogService.removeEntry(entry);
-
-      // Update local state from service
-      setState(() {
-        _dailyLog = foodLogService.todayLog;
-      });
+      await foodLogService.removeEntryForDate(entry, widget.date);
+      widget.onLogUpdated?.call();
     } catch (e) {
       if (!mounted) return;
       showErrorMessage('Failed to remove item', context);
@@ -57,12 +55,8 @@ class _FoodLogState extends State<FoodLog> {
   Future<void> _deleteEntry(FoodEntry entry) async {
     try {
       final foodLogService = context.read<FoodLogService>();
-      await foodLogService.deleteEntry(entry);
-
-      // Update local state from service
-      setState(() {
-        _dailyLog = foodLogService.todayLog;
-      });
+      await foodLogService.deleteEntryForDate(entry, widget.date);
+      widget.onLogUpdated?.call();
     } catch (e) {
       if (!mounted) return;
       showErrorMessage('Failed to delete item', context);
@@ -95,9 +89,8 @@ class _FoodLogState extends State<FoodLog> {
 
   @override
   Widget build(BuildContext context) {
-    // Watch the service for real-time updates
-    final foodLogService = context.watch<FoodLogService>();
-    _dailyLog = foodLogService.todayLog;
+    final dailyLog = widget.dailyLog;
+    final headerText = widget.isToday ? "Today's Food" : 'Food Log';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -108,16 +101,16 @@ class _FoodLogState extends State<FoodLog> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Today\'s Food',
+                headerText,
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                   color: Colors.grey[800],
                 ),
               ),
-              if (_dailyLog?.entries.isNotEmpty ?? false)
+              if (dailyLog.entries.isNotEmpty)
                 Text(
-                  '${_dailyLog!.entries.length} items',
+                  '${dailyLog.entries.length} items',
                   style: TextStyle(
                     fontSize: 14,
                     color: Colors.grey[600],
@@ -126,16 +119,16 @@ class _FoodLogState extends State<FoodLog> {
             ],
           ),
         ),
-        if (_dailyLog?.entries.isEmpty ?? true)
-          const EmptyFoodLog()
+        if (dailyLog.entries.isEmpty)
+          EmptyFoodLog(isToday: widget.isToday)
         else
           ListView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            itemCount: _dailyLog!.entries.length,
+            itemCount: dailyLog.entries.length,
             padding: const EdgeInsets.symmetric(vertical: 8),
             itemBuilder: (context, index) {
-              final entry = _dailyLog!.entries[index];
+              final entry = dailyLog.entries[index];
               return Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Dismissible(
@@ -160,7 +153,7 @@ class _FoodLogState extends State<FoodLog> {
                   child: EntryCard(
                     entry: entry,
                     nutritionTargets: widget.nutritionTargets,
-                    isToday: true,
+                    isToday: widget.isToday,
                     onRemove: _removeEntry,
                     onAdd: _quickAdd,
                   ),

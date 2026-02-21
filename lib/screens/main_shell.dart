@@ -99,24 +99,60 @@ class _MainShellState extends State<MainShell> {
       return;
     }
 
-    // Handle food log entries (today)
-    if (args.containsKey('foodEntries')) {
+    // Handle food log entries for specific dates (today or past)
+    if (args.containsKey('foodLogEntries')) {
       final foodLogService = context.read<FoodLogService>();
-      final mealPlanService = context.read<MealPlanService>();
-      final entries = args['foodEntries'] as List<FoodEntry>;
+      final entries = args['foodLogEntries'] as List<FoodEntry>;
+      final date = args['foodLogDate'] as DateTime;
 
-      // Add to food log
       for (final entry in entries) {
-        await foodLogService.addEntry(entry);
+        await foodLogService.addEntryForDate(entry, date);
       }
 
-      // Also add to meal planner for today if mealTime is provided
-      if (args.containsKey('plannerMealTime')) {
-        final todayStr = _getTodayDateString();
-        final mealTime = args['plannerMealTime'] as String;
-        for (final entry in entries) {
-          await mealPlanService.addMeal(todayStr, mealTime, entry);
-        }
+      // Stay on Today tab (index 0)
+      setState(() => _currentIndex = 0);
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Added ${entries.length} item${entries.length > 1 ? 's' : ''} to ${_formatDateForFoodLog(date)}',
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+                color: Colors.white,
+              ),
+            ),
+            backgroundColor: AppTheme.navyBlue,
+            duration: const Duration(seconds: 3),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        );
+      }
+
+      if (args['showMenuReturn'] == true &&
+          args['lastMenuParams'] != null &&
+          mounted) {
+        Future.delayed(const Duration(milliseconds: 300), () {
+          if (mounted) {
+            _showReturnToMenuDialog(args['lastMenuParams']);
+          }
+        });
+      }
+      return;
+    }
+
+    // Handle food log entries (legacy - today only, no meal planner)
+    if (args.containsKey('foodEntries')) {
+      final foodLogService = context.read<FoodLogService>();
+      final entries = args['foodEntries'] as List<FoodEntry>;
+
+      // Add to food log only
+      for (final entry in entries) {
+        await foodLogService.addEntry(entry);
       }
 
       if (args['showMenuReturn'] == true &&
@@ -129,11 +165,6 @@ class _MainShellState extends State<MainShell> {
         });
       }
     }
-  }
-
-  String _getTodayDateString() {
-    final now = DateTime.now();
-    return '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
   }
 
   String _formatDateForDisplay(String dateStr) {
@@ -150,6 +181,36 @@ class _MainShellState extends State<MainShell> {
         date.month == tomorrow.month &&
         date.day == tomorrow.day) {
       return 'Tomorrow';
+    }
+
+    final weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    final months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec'
+    ];
+    return '${weekdays[date.weekday - 1]}, ${months[date.month - 1]} ${date.day}';
+  }
+
+  String _formatDateForFoodLog(DateTime date) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final yesterday = today.subtract(const Duration(days: 1));
+    final targetDate = DateTime(date.year, date.month, date.day);
+
+    if (targetDate == today) {
+      return 'Today';
+    } else if (targetDate == yesterday) {
+      return 'Yesterday';
     }
 
     final weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];

@@ -269,6 +269,167 @@ class FoodLogService extends ChangeNotifier {
     }
   }
 
+  // ==================== Date-aware methods for any date ====================
+
+  /// Get the weeklyLogs index for a given date (0 = today, 1 = yesterday, etc.)
+  /// Returns -1 if outside the weekly cache range
+  int _getWeeklyLogIndex(DateTime date) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final targetDate = DateTime(date.year, date.month, date.day);
+    final index = today.difference(targetDate).inDays;
+    if (index < 0 || index >= _weeklyLogs.length) return -1;
+    return index;
+  }
+
+  /// Add a food entry for a specific date
+  Future<void> addEntryForDate(FoodEntry entry, DateTime date) async {
+    if (_auth.currentUser == null) return;
+
+    _pendingWrites++;
+    try {
+      final dateStr = DateFormat('yyyy-MM-dd').format(date);
+      final logRef = _firestore
+          .collection('users')
+          .doc(_auth.currentUser!.uid)
+          .collection('logs')
+          .doc(dateStr);
+
+      final index = _getWeeklyLogIndex(date);
+      DailyLog log;
+
+      if (index >= 0) {
+        // Within weekly cache
+        log = _weeklyLogs[index];
+        log.addEntry(entry);
+        if (index == 0) _todayLog = log;
+        notifyListeners();
+      } else {
+        // Outside weekly cache - fetch, modify, save
+        log = await getLogForDate(date);
+        log.addEntry(entry);
+      }
+
+      await logRef.set(log.toJson());
+    } catch (e) {
+      debugPrint('Error adding entry for date: $e');
+      rethrow;
+    } finally {
+      _pendingWrites--;
+    }
+  }
+
+  /// Quick add for a specific date - increase multiplier by 0.5
+  Future<void> quickAddForDate(FoodEntry entry, DateTime date) async {
+    if (_auth.currentUser == null) return;
+
+    _pendingWrites++;
+    try {
+      final dateStr = DateFormat('yyyy-MM-dd').format(date);
+      final index = _getWeeklyLogIndex(date);
+      DailyLog log;
+
+      if (index >= 0) {
+        // Within weekly cache
+        log = _weeklyLogs[index];
+        log.increaseMultiplier(entry);
+        if (index == 0) _todayLog = log;
+        notifyListeners();
+      } else {
+        // Outside weekly cache - fetch, modify, save
+        log = await getLogForDate(date);
+        log.increaseMultiplier(entry);
+      }
+
+      await _firestore
+          .collection('users')
+          .doc(_auth.currentUser!.uid)
+          .collection('logs')
+          .doc(dateStr)
+          .set(log.toJson());
+    } catch (e) {
+      debugPrint('Error quick adding for date: $e');
+      rethrow;
+    } finally {
+      _pendingWrites--;
+    }
+  }
+
+  /// Remove entry for a specific date - decrease multiplier by 0.5
+  Future<void> removeEntryForDate(FoodEntry entry, DateTime date) async {
+    if (_auth.currentUser == null) return;
+
+    _pendingWrites++;
+    try {
+      final dateStr = DateFormat('yyyy-MM-dd').format(date);
+      final index = _getWeeklyLogIndex(date);
+      DailyLog log;
+
+      if (index >= 0) {
+        // Within weekly cache
+        log = _weeklyLogs[index];
+        log.decreaseMultiplier(entry);
+        if (index == 0) _todayLog = log;
+        notifyListeners();
+      } else {
+        // Outside weekly cache - fetch, modify, save
+        log = await getLogForDate(date);
+        log.decreaseMultiplier(entry);
+      }
+
+      await _firestore
+          .collection('users')
+          .doc(_auth.currentUser!.uid)
+          .collection('logs')
+          .doc(dateStr)
+          .set(log.toJson());
+    } catch (e) {
+      debugPrint('Error removing entry for date: $e');
+      rethrow;
+    } finally {
+      _pendingWrites--;
+    }
+  }
+
+  /// Delete entry completely for a specific date
+  Future<void> deleteEntryForDate(FoodEntry entry, DateTime date) async {
+    if (_auth.currentUser == null) return;
+
+    _pendingWrites++;
+    try {
+      final dateStr = DateFormat('yyyy-MM-dd').format(date);
+      final index = _getWeeklyLogIndex(date);
+      DailyLog log;
+
+      if (index >= 0) {
+        // Within weekly cache
+        log = _weeklyLogs[index];
+      } else {
+        // Outside weekly cache - fetch first
+        log = await getLogForDate(date);
+      }
+
+      final entryIndex = log.entries.indexOf(entry);
+      if (entryIndex != -1) {
+        log.removeEntry(entryIndex);
+        if (index == 0) _todayLog = log;
+        if (index >= 0) notifyListeners();
+
+        await _firestore
+            .collection('users')
+            .doc(_auth.currentUser!.uid)
+            .collection('logs')
+            .doc(dateStr)
+            .set(log.toJson());
+      }
+    } catch (e) {
+      debugPrint('Error deleting entry for date: $e');
+      rethrow;
+    } finally {
+      _pendingWrites--;
+    }
+  }
+
   /// Refresh all data
   Future<void> refresh() async {
     _isLoading = true;
