@@ -1,10 +1,15 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../screens/authentication/login.dart';
 import '../../screens/authentication/register.dart';
+import '../../services/favorites_service.dart';
+import '../../services/food_log_service.dart';
+import '../../services/meal_plan_service.dart';
+import '../../services/user_service.dart';
 import 'error_message.dart';
 
 Future<void> deleteUser(BuildContext context) async {
@@ -16,21 +21,55 @@ Future<void> deleteUser(BuildContext context) async {
     final uid = user?.uid;
     if (user == null || uid == null) return;
 
-    try {
-      await user.delete();
-    } on FirebaseAuthException catch (e) {
-      if (!context.mounted) return;
-      showErrorMessage(e.code, context);
-      return;
+    // Show loading dialog for immediate feedback
+    if (context.mounted) {
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => const Center(child: CircularProgressIndicator()),
+      );
     }
 
-    await FirebaseFirestore.instance.collection('users').doc(uid).delete();
+    try {
+      // 1. Stop all listeners and clear service state first
+      // This prevents "permission denied" errors when the user is signed out
+      if (context.mounted) {
+        context.read<UserService>().clear();
+        context.read<FoodLogService>().clear();
+        context.read<FavoritesService>().clear();
+        context.read<MealPlanService>().clear();
+      }
 
-    final prefs = await SharedPreferences.getInstance();
-    prefs.setBool('isLoggedIn', false);
+      // 2. Delete user's Firestore document while still authenticated
+      // This is important because rules require an authenticated user to be the owner
+      try {
+        await FirebaseFirestore.instance.collection('users').doc(uid).delete();
+      } catch (e) {
+        debugPrint('Error deleting user Firestore document: $e');
+        // Continue even if Firestore deletion fails, as Auth deletion is the priority
+      }
 
-    if (!context.mounted) return;
-    _navigateToRegister(context);
+      // 3. Delete the Firebase Auth user
+      await user.delete();
+
+      // 4. Clean up local preferences
+      final prefs = await SharedPreferences.getInstance();
+      prefs.setBool('isLoggedIn', false);
+
+      if (!context.mounted) return;
+
+      // Close loading dialog before navigating
+      Navigator.pop(context);
+      _navigateToRegister(context);
+    } on FirebaseAuthException catch (e) {
+      if (!context.mounted) return;
+      Navigator.pop(context); // Close loading dialog
+      showErrorMessage(e.code, context);
+    } catch (e) {
+      if (!context.mounted) return;
+      Navigator.pop(context); // Close loading dialog
+      showErrorMessage('', context);
+    }
   } catch (e) {
     if (!context.mounted) return;
     showErrorMessage('', context);

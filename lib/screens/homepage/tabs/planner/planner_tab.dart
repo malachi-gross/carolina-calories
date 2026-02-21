@@ -267,10 +267,11 @@ class _PlannerTabState extends State<PlannerTab> {
                         return ListView(
                           padding: const EdgeInsets.fromLTRB(16, 0, 16, 90),
                           children: [
-                            DailySummaryCard(
-                              totals: totals,
-                              targets: nutritionTargets!,
-                            ),
+                            if (nutritionTargets != null)
+                              DailySummaryCard(
+                                totals: totals,
+                                targets: nutritionTargets,
+                              ),
                             ...mealsForDay.map((mealTime) {
                               final meals =
                                   mealPlanService.getMeals(dateStr, mealTime);

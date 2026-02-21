@@ -471,7 +471,7 @@ class HealthInsights extends StatelessWidget {
       return "Set goals to track progress";
     }
 
-    final calorieGoal = nutritionTargets!['calories'] ?? 2000;
+    final calorieGoal = nutritionTargets?['calories'] ?? 2000;
     final avgCalories = _calculateAverageCalories();
     final weekProgress = (avgCalories / calorieGoal * 100).round();
 

@@ -279,6 +279,17 @@ class FavoritesService extends ChangeNotifier {
     _menuCache.clear();
     await loadFavorites();
   }
+
+  /// Clear all favorites and cache
+  void clear() {
+    _menuFavorites.clear();
+    _manualFavorites.clear();
+    _menuCache.clear();
+    _pendingMenuFetches.clear();
+    _isLoadingAvailability.clear();
+    _isLoading = true;
+    notifyListeners();
+  }
 }
 
 /// Data class for menu cache

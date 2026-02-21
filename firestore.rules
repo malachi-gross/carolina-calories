@@ -1,0 +1,76 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper: Check if user is authenticated
+    function isAuth() {
+      return request.auth != null;
+    }
+
+    // Helper: Check if user is accessing their own data
+    function isOwner(userId) {
+      return isAuth() && request.auth.uid == userId;
+    }
+
+    // ===== USERS COLLECTION =====
+    match /users/{userId} {
+      // Users can only read/write their own profile
+      allow read, write: if isOwner(userId);
+
+      // ===== LOGS SUBCOLLECTION =====
+      // Food log entries by date (e.g., "2024-01-15")
+      match /logs/{logDate} {
+        allow read, write: if isOwner(userId);
+      }
+
+      // ===== MEAL_PLANS SUBCOLLECTION =====
+      // Weekly meal plans by week start date
+      match /meal_plans/{weekStart} {
+        allow read, write: if isOwner(userId);
+      }
+
+      // ===== MENU_FAVORITES SUBCOLLECTION =====
+      // Favorited items from dining hall menus
+      match /menu_favorites/{foodItem} {
+        allow read, write: if isOwner(userId);
+      }
+
+      // ===== MANUAL_FAVORITES SUBCOLLECTION =====
+      // Manually entered favorite foods
+      match /manual_favorites/{foodItem} {
+        allow read, write: if isOwner(userId);
+      }
+
+      // ===== FAVORITE_STATIONS SUBCOLLECTION =====
+      // Favorite dining stations per location
+      match /favorite_stations/{locationId} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    // ===== LOCATIONS COLLECTION =====
+    // Public menu data - read-only for authenticated users
+    match /locations/{locationId} {
+      allow read: if isAuth();
+      allow write: if false;
+
+      // Daily menus (e.g., "2024-01-15")
+      match /daily_menus/{date} {
+        allow read: if isAuth();
+        allow write: if false;
+      }
+
+      // Static menus (for chain restaurants)
+      match /static_menu/{doc} {
+        allow read: if isAuth();
+        allow write: if false;
+      }
+    }
+
+    // Deny all other access
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

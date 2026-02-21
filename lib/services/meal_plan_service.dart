@@ -312,4 +312,13 @@ class MealPlanService extends ChangeNotifier {
   List<FoodEntry> getMeals(String date, String mealTime) {
     return _weeklyPlan[date]?[mealTime] ?? [];
   }
+
+  /// Clear all meal plan data
+  void clear() {
+    _weeklyPlan.clear();
+    _selectedWeekStart = DateTime.now();
+    _isLoading = false;
+    _hasPendingLocalChanges = false;
+    notifyListeners();
+  }
 }

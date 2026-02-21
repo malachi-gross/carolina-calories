@@ -445,4 +445,18 @@ class FoodLogService extends ChangeNotifier {
     _todayLogSubscription?.cancel();
     super.dispose();
   }
+
+  /// Clear all log data and cancel subscriptions
+  void clear() {
+    _todayLogSubscription?.cancel();
+    _todayLogSubscription = null;
+    _todayLog = DailyLog();
+    _weeklyLogs.clear();
+    _monthlyLogs.clear();
+    _isLoading = false;
+    _isLoadingMonthly = false;
+    _isInitialized = false;
+    _pendingWrites = 0;
+    notifyListeners();
+  }
 }

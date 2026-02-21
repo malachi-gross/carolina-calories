@@ -152,4 +152,19 @@ class UserService extends ChangeNotifier {
     _userSubscription?.cancel();
     super.dispose();
   }
+
+  /// Clear all user data and cancel subscriptions
+  void clear() {
+    _userSubscription?.cancel();
+    _userSubscription = null;
+    _userName = '';
+    _email = '';
+    _phoneNumber = '';
+    _goal = '';
+    _isWeightGain = false;
+    _nutritionTargets = null;
+    _isLoading = false;
+    _isInitialized = false;
+    notifyListeners();
+  }
 }
