@@ -115,6 +115,23 @@ class GoalsStep extends StatelessWidget {
                   },
                 ),
               ],
+              const SizedBox(height: 24),
+              const Text(
+                "We'll calculate your nutrition targets",
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF13294B),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                "Don't worry, you can always change them later",
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey[600],
+                ),
+              ),
             ],
           ),
         ),

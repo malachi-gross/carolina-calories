@@ -57,7 +57,7 @@ class _ManualEntryState extends State<ManualEntry> {
   // Initialize Gemini
   final apiKey = dotenv.env['GEMINI_API_KEY']!;
   late final model = GenerativeModel(
-    model: 'gemini-1.5-flash',
+    model: 'gemini-2.5-flash',
     apiKey: apiKey,
   );
 
