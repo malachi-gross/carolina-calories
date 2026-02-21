@@ -894,3 +894,62 @@ def populate_all_menus(req: https_fn.Request) -> https_fn.Response:
         status=200,
         mimetype="application/json"
     )
+
+
+# ==========================================
+# SCHEDULED FUNCTION: Cleanup Old Menus
+# Deletes non-static menus older than 7 days
+# ==========================================
+@scheduler_fn.on_schedule(
+    schedule="0 3 * * *",  # Daily at 3am ET
+    timezone=scheduler_fn.Timezone("America/New_York"),
+    memory=options.MemoryOption.MB_256,
+    timeout_sec=300
+)
+def cleanup_old_menus(event: scheduler_fn.ScheduledEvent) -> None:
+    """
+    Deletes menu data older than 7 days to keep the database clean.
+    Removes both daily_menus documents and their corresponding menu_metadata.
+    """
+    from firebase_admin import firestore
+    db = firestore.client()
+
+    cutoff_date = (datetime.now(timezone.utc).date() - timedelta(days=7)).strftime("%Y-%m-%d")
+
+    results = {"deleted_menus": 0, "deleted_metadata": 0, "errors": []}
+
+    logger.info(f"Starting cleanup of menus older than {cutoff_date}")
+
+    # Delete old daily_menus from each location
+    for location_id in DINING_LOCATIONS:
+        try:
+            menus_ref = db.collection("locations").document(location_id).collection("daily_menus")
+
+            # Query for documents where the document ID (date) is less than cutoff
+            old_menus = menus_ref.where("date", "<", cutoff_date).stream()
+
+            for menu_doc in old_menus:
+                try:
+                    menu_date = menu_doc.id
+
+                    # Delete the daily menu document
+                    menu_doc.reference.delete()
+                    results["deleted_menus"] += 1
+
+                    # Delete corresponding metadata
+                    metadata_ref = db.collection("menu_metadata").document(f"{location_id}_{menu_date}")
+                    if metadata_ref.get().exists:
+                        metadata_ref.delete()
+                        results["deleted_metadata"] += 1
+
+                    logger.info(f"Deleted menu for {location_id} on {menu_date}")
+
+                except Exception as e:
+                    results["errors"].append(f"{location_id}_{menu_doc.id}: {str(e)}")
+                    logger.error(f"Error deleting {location_id}_{menu_doc.id}: {e}")
+
+        except Exception as e:
+            results["errors"].append(f"{location_id}: {str(e)}")
+            logger.error(f"Error querying menus for {location_id}: {e}")
+
+    logger.info(f"Cleanup complete: {results}")
