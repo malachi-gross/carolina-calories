@@ -50,7 +50,8 @@ class _MenuState extends State<Menu> with TickerProviderStateMixin {
   bool get _isSelectedDateFuture {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final selected = DateTime(selectedDate.year, selectedDate.month, selectedDate.day);
+    final selected =
+        DateTime(selectedDate.year, selectedDate.month, selectedDate.day);
     return selected.isAfter(today);
   }
 
@@ -80,8 +81,8 @@ class _MenuState extends State<Menu> with TickerProviderStateMixin {
     final DateTime? picked = await showDatePicker(
       context: context,
       initialDate: selectedDate,
-      firstDate: DateTime.now().subtract(const Duration(days: 30)),
-      lastDate: DateTime.now().add(const Duration(days: 30)),
+      firstDate: DateTime.now().subtract(const Duration(days: 7)),
+      lastDate: DateTime.now().add(const Duration(days: 28)),
     );
 
     if (picked != null && picked != selectedDate) {
@@ -324,7 +325,8 @@ class _MenuState extends State<Menu> with TickerProviderStateMixin {
                 builder: (_) => MainShell(
                   navigationArgs: {
                     'plannerEntries': entries,
-                    'plannerDate': DateFormat('yyyy-MM-dd').format(selectedDate),
+                    'plannerDate':
+                        DateFormat('yyyy-MM-dd').format(selectedDate),
                     'plannerMealTime': _getCurrentMealTimeName(),
                     'showMenuReturn': true,
                     'lastMenuParams': lastMenuParams,
@@ -457,7 +459,8 @@ class _MenuState extends State<Menu> with TickerProviderStateMixin {
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-                            if (_dailyMenu != null && _dailyMenu!.wasRecentlyUpdated)
+                            if (_dailyMenu != null &&
+                                _dailyMenu!.wasRecentlyUpdated)
                               Padding(
                                 padding: const EdgeInsets.only(left: 8.0),
                                 child: Tooltip(
@@ -468,7 +471,8 @@ class _MenuState extends State<Menu> with TickerProviderStateMixin {
                                       vertical: 2,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: Colors.green.withValues(alpha: 0.8),
+                                      color:
+                                          Colors.green.withValues(alpha: 0.8),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: const Row(
