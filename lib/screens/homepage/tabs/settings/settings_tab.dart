@@ -361,7 +361,8 @@ class _SettingsTabState extends State<SettingsTab> {
         _heightController.text.isNotEmpty &&
         _ageController.text.isNotEmpty) {
       double weight = double.parse(_weightController.text);
-      double height = double.parse(_heightController.text);
+      double? height = parseHeightString(_heightController.text);
+      if (height == null) return;
       int age = int.parse(_ageController.text);
 
       final targets = _calculateNutritionTargets(weight, height, age);
