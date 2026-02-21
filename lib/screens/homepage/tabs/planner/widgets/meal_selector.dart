@@ -98,22 +98,10 @@ class _MealSelectorState extends State<MealSelector> {
       behavior: HitTestBehavior.translucent,
       child: Column(
         children: [
-          // Location Selector (horizontal scroll)
+          // Location Selector Button
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: SizedBox(
-              height: 44,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                itemCount: CampusLocations.allLocations.length,
-                itemBuilder: (context, index) {
-                  final location = CampusLocations.allLocations[index];
-                  final isSelected = _selectedLocation?.urlIdentifier ==
-                      location.urlIdentifier;
-                  return _buildLocationButton(location, isSelected);
-                },
-              ),
-            ),
+            child: _buildLocationSelectorButton(),
           ),
           const SizedBox(height: 16),
           // Search Bar
@@ -126,27 +114,74 @@ class _MealSelectorState extends State<MealSelector> {
     );
   }
 
-  Widget _buildLocationButton(LocationData location, bool isSelected) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 4),
-      child: ElevatedButton(
-        onPressed: () => _selectLocation(location),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: isSelected
-              ? Theme.of(context).primaryColor
-              : Colors.grey.shade100,
-          foregroundColor: isSelected ? Colors.white : Colors.grey.shade800,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+  Widget _buildLocationSelectorButton() {
+    return Material(
+      color: Colors.grey.shade100,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: _showLocationPicker,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppTheme.carolinaBlue.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(
+                  _selectedLocation?.icon ?? Icons.restaurant,
+                  size: 20,
+                  color: AppTheme.carolinaBlue,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _selectedLocation?.title ?? 'Select Location',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (_selectedLocation != null)
+                      Text(
+                        _selectedLocation!.location,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey.shade600,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.keyboard_arrow_down,
+                color: Colors.grey.shade600,
+              ),
+            ],
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         ),
-        child: Text(
-          location.title,
-          style: const TextStyle(
-            fontWeight: FontWeight.w600,
-          ),
-        ),
+      ),
+    );
+  }
+
+  void _showLocationPicker() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => _LocationPickerSheet(
+        selectedLocation: _selectedLocation,
+        onLocationSelected: (location) {
+          Navigator.pop(context);
+          _selectLocation(location);
+        },
       ),
     );
   }
@@ -348,6 +383,236 @@ class _MealSelectorState extends State<MealSelector> {
                   },
                 ))
             .toList(),
+      ),
+    );
+  }
+}
+
+/// Bottom sheet for selecting a dining location with search and grid layout
+class _LocationPickerSheet extends StatefulWidget {
+  final LocationData? selectedLocation;
+  final Function(LocationData) onLocationSelected;
+
+  const _LocationPickerSheet({
+    required this.selectedLocation,
+    required this.onLocationSelected,
+  });
+
+  @override
+  State<_LocationPickerSheet> createState() => _LocationPickerSheetState();
+}
+
+class _LocationPickerSheetState extends State<_LocationPickerSheet> {
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  List<LocationData> get _filteredLocations {
+    if (_searchQuery.isEmpty) {
+      return CampusLocations.allLocations;
+    }
+    final query = _searchQuery.toLowerCase();
+    return CampusLocations.allLocations.where((location) {
+      return location.title.toLowerCase().contains(query) ||
+          location.location.toLowerCase().contains(query);
+    }).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: MediaQuery.of(context).size.height * 0.7,
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      child: Column(
+        children: [
+          // Handle bar
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey[300],
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+          ),
+          // Title
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Text(
+              'Select Location',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          // Search bar
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.grey.shade100,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: TextField(
+                controller: _searchController,
+                onChanged: (value) {
+                  setState(() => _searchQuery = value);
+                },
+                decoration: InputDecoration(
+                  hintText: 'Search locations...',
+                  hintStyle: TextStyle(color: Colors.grey[400]),
+                  prefixIcon: const Icon(Icons.search, color: Colors.grey),
+                  suffixIcon: _searchQuery.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.clear, color: Colors.grey),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => _searchQuery = '');
+                          },
+                        )
+                      : null,
+                  border: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          // Grid of locations
+          Expanded(
+            child: _filteredLocations.isEmpty
+                ? Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.search_off,
+                          size: 48,
+                          color: Colors.grey[400],
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'No locations found',
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: Colors.grey[600],
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : GridView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 3,
+                      childAspectRatio: 0.9,
+                      crossAxisSpacing: 10,
+                      mainAxisSpacing: 10,
+                    ),
+                    itemCount: _filteredLocations.length,
+                    itemBuilder: (context, index) {
+                      final location = _filteredLocations[index];
+                      final isSelected = widget.selectedLocation
+                              ?.urlIdentifier ==
+                          location.urlIdentifier;
+                      return _LocationGridItem(
+                        location: location,
+                        isSelected: isSelected,
+                        onTap: () => widget.onLocationSelected(location),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LocationGridItem extends StatelessWidget {
+  final LocationData location;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _LocationGridItem({
+    required this.location,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: isSelected ? AppTheme.carolinaBlue : Colors.grey.shade100,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.all(8),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                location.icon,
+                size: 28,
+                color: isSelected ? Colors.white : AppTheme.carolinaBlue,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                location.title,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: isSelected ? Colors.white : Colors.grey.shade800,
+                ),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              if (location.isStatic) ...[
+                const SizedBox(height: 4),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 1,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? Colors.white.withValues(alpha: 0.2)
+                        : Colors.amber.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    'Static',
+                    style: TextStyle(
+                      fontSize: 8,
+                      fontWeight: FontWeight.w500,
+                      color: isSelected ? Colors.white70 : Colors.amber.shade700,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

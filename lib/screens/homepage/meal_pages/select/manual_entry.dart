@@ -6,10 +6,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:google_generative_ai/google_generative_ai.dart';
+import 'package:intl/intl.dart';
 import '../../../../models/food_entry.dart';
 import '../../../../config/app_theme.dart';
 import '../../../main_shell.dart';
 import '../../../../widgets/nutrition/multiplier_counter.dart';
+import 'widgets/date_meal_picker.dart';
 import 'widgets/image_source_picker.dart';
 import 'widgets/nutrition_form_fields.dart';
 
@@ -231,16 +233,42 @@ class _ManualEntryState extends State<ManualEntry> {
     }
   }
 
-  void _submitForm() {
-    if (_formKey.currentState!.validate()) {
-      final foodEntry = _createFoodEntry();
-      final foodEntries = [foodEntry];
+  Future<void> _submitForm() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    // Show date/meal picker
+    final result = await DateMealPicker.show(context);
+    if (result == null || !mounted) return;
+
+    final foodEntry = _createFoodEntry();
+    final foodEntries = [foodEntry];
+
+    if (result.isFutureDate) {
+      // Route to meal planner
+      final dateStr = DateFormat('yyyy-MM-dd').format(result.date);
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
           builder: (_) => MainShell(
             navigationArgs: {
-              'foodEntries': foodEntries,
+              'plannerEntries': foodEntries,
+              'plannerDate': dateStr,
+              'plannerMealTime': result.mealTime,
+              'showMenuReturn': false,
+              'lastMenuParams': '',
+            },
+          ),
+        ),
+      );
+    } else {
+      // Route to food log for today/past
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => MainShell(
+            navigationArgs: {
+              'foodLogEntries': foodEntries,
+              'foodLogDate': result.date,
               'showMenuReturn': false,
               'lastMenuParams': '',
             },

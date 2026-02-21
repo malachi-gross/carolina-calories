@@ -6,8 +6,10 @@ import 'package:carolina_calories/models/food_entry.dart';
 import 'package:carolina_calories/config/app_theme.dart';
 import 'package:carolina_calories/services/favorites_service.dart';
 import 'package:carolina_calories/services/food_log_service.dart';
+import 'package:carolina_calories/services/meal_plan_service.dart';
 
 import '../../../../utils/void_methods/error_message.dart';
+import 'widgets/date_meal_picker.dart';
 
 class FavoritesPage extends StatefulWidget {
   final Map<String, dynamic>? nutritionTargets;
@@ -31,16 +33,62 @@ class _FavoritesPageState extends State<FavoritesPage> {
   }
 
   Future<void> _addManualFavoriteToLog(FoodEntry entry) async {
-    try {
-      final foodLogService = context.read<FoodLogService>();
-      await foodLogService.addEntry(entry);
+    // Show date/meal picker
+    final result = await DateMealPicker.show(context);
+    if (result == null || !mounted) return;
 
-      if (!mounted) return;
-      showSuccessMessage('added-entry', context);
+    try {
+      if (result.isFutureDate) {
+        // Add to meal planner
+        final mealPlanService = context.read<MealPlanService>();
+        final dateStr = DateFormat('yyyy-MM-dd').format(result.date);
+        await mealPlanService.addMeal(dateStr, result.mealTime!, entry);
+
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Added to ${result.mealTime} on ${_formatDateForDisplay(result.date)}',
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+                color: Colors.white,
+              ),
+            ),
+            backgroundColor: AppTheme.carolinaBlue,
+            duration: const Duration(seconds: 2),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      } else {
+        // Add to food log for the selected date
+        final foodLogService = context.read<FoodLogService>();
+        await foodLogService.addEntryForDate(entry, result.date);
+
+        if (!mounted) return;
+        showSuccessMessage('added-entry', context);
+      }
     } catch (e) {
       if (!mounted) return;
       showErrorMessage('entry-add-failed', context);
     }
+  }
+
+  String _formatDateForDisplay(DateTime date) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final tomorrow = today.add(const Duration(days: 1));
+    final targetDate = DateTime(date.year, date.month, date.day);
+
+    if (targetDate == today) {
+      return 'Today';
+    } else if (targetDate == tomorrow) {
+      return 'Tomorrow';
+    }
+    return DateFormat('E, MMM d').format(date);
   }
 
   @override
