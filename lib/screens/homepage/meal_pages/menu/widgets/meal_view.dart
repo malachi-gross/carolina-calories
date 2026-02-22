@@ -72,7 +72,6 @@ class _MealViewState extends State<MealView> {
 
   @override
   Widget build(BuildContext context) {
-    // Sort stations with favorites first
     final sortedStations =
         widget.stationFavoritesService.sortStations(widget.meal.stations);
 
@@ -117,8 +116,13 @@ class _MealViewState extends State<MealView> {
                   itemBuilder: (context, index) {
                     final station = sortedStations[index];
                     final isExpanded = _expandedStations[station.name] ?? false;
+
                     final hasActiveFilters =
                         widget.filterState.hasActiveFilters;
+
+                    final shouldForceExpand =
+                        _searchQuery.isNotEmpty || hasActiveFilters;
+
                     final filteredItems = station.items
                         .where((item) =>
                             item.name.toLowerCase().contains(_searchQuery) &&
@@ -133,14 +137,15 @@ class _MealViewState extends State<MealView> {
                     final isFavorite =
                         widget.stationFavoritesService.isFavorite(station.name);
 
+                    final isOpen = isExpanded || shouldForceExpand;
+
                     return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         StationHeader(
                           stationName: station.name,
                           itemCount: filteredItems.length,
-                          isExpanded: isExpanded ||
-                              _searchQuery.isNotEmpty ||
-                              hasActiveFilters,
+                          isExpanded: isOpen,
                           isFavorite: isFavorite,
                           onTap: () {
                             setState(() {
@@ -152,15 +157,32 @@ class _MealViewState extends State<MealView> {
                                 .toggleFavorite(station.name);
                           },
                         ),
-                        if (isExpanded ||
-                            _searchQuery.isNotEmpty ||
-                            hasActiveFilters)
-                          ...filteredItems.map((item) {
-                            return FoodItemCard(
-                              item: item,
-                              isSelected: widget.selectedItems.contains(item),
-                              isMultiSelectMode: widget.isMultiSelectMode,
-                              onTap: () => widget.onItemSelected(item),
+                        if (isOpen)
+                          ...filteredItems.asMap().entries.map((entry) {
+                            final itemIndex = entry.key;
+                            final item = entry.value;
+
+                            return TweenAnimationBuilder<double>(
+                              key: ValueKey('${station.name}_${item.name}'),
+                              tween: Tween(begin: 0, end: 1),
+                              duration: Duration(
+                                  milliseconds: 250 + (itemIndex * 40)),
+                              curve: Curves.easeOutCubic,
+                              builder: (context, value, child) {
+                                return Opacity(
+                                  opacity: value,
+                                  child: Transform.translate(
+                                    offset: Offset(0, (1 - value) * 20),
+                                    child: child,
+                                  ),
+                                );
+                              },
+                              child: FoodItemCard(
+                                item: item,
+                                isSelected: widget.selectedItems.contains(item),
+                                isMultiSelectMode: widget.isMultiSelectMode,
+                                onTap: () => widget.onItemSelected(item),
+                              ),
                             );
                           }),
                       ],
