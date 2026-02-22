@@ -43,7 +43,9 @@ def create_static_menu_document(
 def convert_food_entry_to_item(location_id: str, entry: dict) -> dict:
     """Convert a FoodEntry-like dict to Firebase FoodItem format."""
     nutrition = {}
-
+    
+    if entry.get("servingSize"):
+        nutrition["serving_size"] = entry["servingSize"]
     if entry.get("calories"):
         nutrition["calories"] = entry["calories"]
     if entry.get("protein"):
@@ -68,8 +70,7 @@ def convert_food_entry_to_item(location_id: str, entry: dict) -> dict:
     return {
         "name": entry["foodItem"],
         "recipe_id": generate_recipe_id(location_id, entry["foodItem"]),
-        "allergens": entry["allergens"],  # To be populated manually later
-        "properties": entry["properties"],  # To be populated manually later
+        "allergens": entry["allergens"],
         "nutrition": nutrition,
     }
 
