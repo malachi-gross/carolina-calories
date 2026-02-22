@@ -76,7 +76,7 @@ class FoodItemCard extends StatelessWidget {
                         icon: Icons.local_fire_department,
                         value: '${nutrition.calories ?? 0}',
                         label: 'kcal',
-                        color: AppTheme.carolinaBlue,
+                        color: AppTheme.calories,
                       ),
                     ),
                     const SizedBox(width: 8),
