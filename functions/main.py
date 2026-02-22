@@ -462,7 +462,7 @@ def extract_tab_names(html: str) -> list:
     schedule="0 */3 * * *",  # Every 3 hours (Cloud Scheduler will override for specific tiers)
     timezone=scheduler_fn.Timezone("America/New_York"),
     memory=options.MemoryOption.MB_512,
-    timeout_sec=300
+    timeout_sec=540
 )
 def check_menu_freshness(event: scheduler_fn.ScheduledEvent) -> None:
     """
@@ -672,75 +672,136 @@ def _run_targeted_scrape(db, location_id: str, date: str, changes: list) -> bool
 # HTTP ENDPOINT: Manual Freshness Check
 # For testing and manual triggering
 # ==========================================
-@https_fn.on_request(timeout_sec=120, memory=256)
-def check_freshness_manual(req: https_fn.Request) -> https_fn.Response:
+@https_fn.on_request(timeout_sec=540, memory=512)
+def check_menu_freshness_http(req: https_fn.Request) -> https_fn.Response:
     """
-    Manual endpoint to check freshness for specific location/date.
-    Usage: ?location=chase&date=2025-02-21
+    HTTP callable function: checks menu freshness across all locations and relevant dates.
+    Returns a JSON summary of the results.
     """
     from firebase_admin import firestore
     db = firestore.client()
 
-    location_id = req.args.get("location")
-    date = req.args.get("date", datetime.now().strftime("%Y-%m-%d"))
-
-    if not location_id:
-        return https_fn.Response(
-            json.dumps({"error": "location parameter required"}),
-            status=400,
-            mimetype="application/json"
-        )
-
     try:
-        # Fetch current HTML
-        html = fetch_menu_html(location_id, date)
-        if not html:
-            return https_fn.Response(
-                json.dumps({"error": "Failed to fetch menu HTML"}),
-                status=500,
-                mimetype="application/json"
-            )
+        today = datetime.now(timezone.utc).date()
+        now_hour = datetime.now(timezone.utc).hour
+        day_of_week = today.weekday()  # 0=Monday, 6=Sunday
 
-        # Compute new hash
-        new_hash = compute_menu_hash(html)
-        new_tabs = extract_tab_names(html)
+        logger.info(f"Starting menu freshness check: today={today}, hour={now_hour}, weekday={day_of_week}")
 
-        # Get stored metadata
-        metadata_ref = db.collection("menu_metadata").document(f"{location_id}_{date}")
-        metadata_doc = metadata_ref.get()
+        # Determine dates to check
+        dates_to_check = [
+            today.strftime("%Y-%m-%d"),
+            (today + timedelta(days=1)).strftime("%Y-%m-%d")
+        ]
+        if 10 <= now_hour <= 12:
+            dates_to_check.extend([(today + timedelta(days=i)).strftime("%Y-%m-%d") for i in range(2, 8)])
+        if day_of_week in [0, 2, 6]:
+            dates_to_check.extend([(today + timedelta(days=i)).strftime("%Y-%m-%d") for i in range(8, MENU_LOOKAHEAD_DAYS + 1)])
 
-        result = {
-            "location_id": location_id,
-            "date": date,
-            "current_hash": new_hash,
-            "current_tabs": new_tabs,
-            "has_existing_metadata": metadata_doc.exists
-        }
+        dates_to_check = list(set(dates_to_check))
+        logger.info(f"Dates to check: {dates_to_check}")
 
-        if metadata_doc.exists:
-            old_data = metadata_doc.to_dict()
-            result["stored_hash"] = old_data.get("content_hash")
-            result["stored_tabs"] = old_data.get("tab_names", [])
-            result["last_checked_at"] = old_data.get("last_checked_at")
-            result["last_full_scrape"] = old_data.get("last_full_scrape")
-            result["version"] = old_data.get("version", 0)
-            result["hash_matches"] = old_data.get("content_hash") == new_hash
+        results = {"checked": 0, "changes_detected": 0, "scrapes_triggered": 0, "details": []}
 
-            if old_data.get("content_hash") != new_hash:
-                result["detected_changes"] = detect_changes(
-                    {"content_hash": old_data.get("content_hash")},
-                    {"content_hash": new_hash},
-                    old_data.get("tab_names", []),
-                    new_tabs
-                )
+        for date in dates_to_check:
+            for location_id in DINING_LOCATIONS:
+                entry = {"location_id": location_id, "date": date}
+                try:
+                    logger.info(f"Checking freshness for {location_id} on {date}")
 
+                    # Fetch HTML
+                    html = fetch_menu_html(location_id, date)
+                    if not html:
+                        logger.warning(f"Skipping {location_id} on {date} - failed to fetch HTML")
+                        entry["error"] = "Failed to fetch HTML"
+                        results["details"].append(entry)
+                        continue
+                    logger.debug(f"Fetched HTML for {location_id} ({len(html)} bytes)")
+
+                    # Compute hash and extract tabs
+                    new_hash = compute_menu_hash(html)
+                    new_tabs = extract_tab_names(html)
+                    entry["new_hash"] = new_hash
+                    entry["new_tabs"] = new_tabs
+
+                    # Fetch stored metadata
+                    metadata_ref = db.collection("menu_metadata").document(f"{location_id}_{date}")
+                    metadata_doc = metadata_ref.get()
+                    now_iso = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+                    if metadata_doc.exists:
+                        old_data = metadata_doc.to_dict()
+                        old_hash = old_data.get("content_hash", "")
+                        old_tabs = old_data.get("tab_names", [])
+
+                        entry["has_existing_metadata"] = True
+                        entry["old_hash"] = old_hash
+                        entry["old_tabs"] = old_tabs
+
+                        if old_hash != new_hash:
+                            logger.info(f"Change detected for {location_id} on {date}")
+                            results["changes_detected"] += 1
+
+                            changes = detect_changes(
+                                {"content_hash": old_hash},
+                                {"content_hash": new_hash},
+                                old_tabs,
+                                new_tabs
+                            )
+                            entry["detected_changes"] = changes
+
+                            # Update metadata and mark for pending scrape
+                            metadata_ref.update({
+                                "content_hash": new_hash,
+                                "tab_names": new_tabs,
+                                "last_checked_at": now_iso,
+                                "pending_scrape": True,
+                                "detected_changes": changes
+                            })
+
+                            # Run targeted scrape
+                            if _run_targeted_scrape(db, location_id, date, changes):
+                                results["scrapes_triggered"] += 1
+                        else:
+                            logger.info(f"No change detected for {location_id} on {date}")
+                            metadata_ref.update({"last_checked_at": now_iso})
+                            entry["hash_matches"] = True
+                    else:
+                        # First-time scrape
+                        logger.info(f"No metadata found for {location_id} on {date} - initial scrape")
+                        metadata_ref.set({
+                            "location_id": location_id,
+                            "date": date,
+                            "content_hash": new_hash,
+                            "tab_names": new_tabs,
+                            "last_checked_at": now_iso,
+                            "last_full_scrape": None,
+                            "version": 0,
+                            "pending_scrape": True
+                        })
+                        entry["has_existing_metadata"] = False
+                        entry["initial_scrape"] = True
+
+                        if _run_targeted_scrape(db, location_id, date, [{"change_type": "initial_scrape", "details": "First scrape"}]):
+                            results["scrapes_triggered"] += 1
+
+                    results["checked"] += 1
+                    results["details"].append(entry)
+
+                except Exception as e:
+                    logger.error(f"Error during freshness check for {location_id} on {date}: {e}", exc_info=True)
+                    entry["error"] = str(e)
+                    results["details"].append(entry)
+
+        logger.info(f"Menu freshness check complete: {results}")
         return https_fn.Response(
-            json.dumps(result, indent=2),
+            json.dumps(results, indent=2),
             status=200,
             mimetype="application/json"
         )
 
     except Exception as e:
+        logger.exception("Fatal error during menu freshness check")
         return https_fn.Response(
             json.dumps({"error": str(e)}),
             status=500,

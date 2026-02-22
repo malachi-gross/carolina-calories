@@ -36,7 +36,6 @@ MENUS = [
     ("chick-fil-a", "chick-fil-a_menu.json"),
     ("subway", "subway_menu.json"),
     ("bojangles", "bojangles_menu.json"),
-    ("alpaca-chicken", "alpaca-chicken_menu.json"),
 ]
 
 

@@ -104,7 +104,7 @@ class SelectArea extends StatelessWidget {
                   const SizedBox(height: 16),
                   LocationCard(
                     title: 'Lenoir Hall',
-                    subtitle: '8 locations',
+                    subtitle: '7 locations',
                     icon: Icons.restaurant,
                     onTap: () => _navigateToLocationSelection(
                       context,

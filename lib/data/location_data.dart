@@ -45,13 +45,6 @@ class CampusLocations {
       menuType: MenuType.static,
     ),
     LocationData(
-      'Alpaca Chicken',
-      'Lenoir Hall',
-      'alpaca-chicken',
-      Icons.fastfood,
-      menuType: MenuType.static,
-    ),
-    LocationData(
       'Mediterranean Deli',
       'Lenoir Hall',
       'mediterranean-deli',
