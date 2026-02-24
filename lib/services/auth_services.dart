@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:carolina_calories/utils/void_methods/error_message.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import '../screens/authentication/email_verification.dart';
 import '../screens/main_shell.dart';
@@ -44,9 +45,7 @@ class AuthService {
     }
   }
 
-  void googleAuthentication(
-    BuildContext context,
-  ) async {
+  void googleAuthentication(BuildContext context) async {
     try {
       final GoogleSignInAccount? googleUser = await GoogleSignIn().signIn();
 
@@ -67,6 +66,34 @@ class AuthService {
     } on FirebaseAuthException catch (e) {
       if (!context.mounted) return;
       showErrorMessage(e.code, context);
+    }
+  }
+
+  void appleAuthentication(BuildContext context) async {
+    try {
+      final appleCredential = await SignInWithApple.getAppleIDCredential(
+        scopes: [
+          AppleIDAuthorizationScopes.email,
+        ],
+      );
+
+      final oauthCredential = OAuthProvider("apple.com").credential(
+        idToken: appleCredential.identityToken,
+        accessToken: appleCredential.authorizationCode,
+      );
+
+      await FirebaseAuth.instance.signInWithCredential(oauthCredential);
+
+      if (!context.mounted) return;
+      handleAuthenticationSuccess(context);
+    } on FirebaseAuthException catch (e) {
+      if (!context.mounted) return;
+      print('Apple Sign-In error: $e');
+      showErrorMessage(e.code, context);
+    } catch (e) {
+      if (!context.mounted) return;
+      print('Apple Sign-In error: $e');
+      showErrorMessage('apple-sign-in-failed', context);
     }
   }
 

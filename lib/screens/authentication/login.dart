@@ -370,6 +370,20 @@ class _LoginState extends State<Login> with ResendCooldownMixin {
 
                       const SizedBox(width: 32),
 
+                      // Apple button
+                      GestureDetector(
+                        onTap: () {
+                          AuthService().appleAuthentication(context);
+                        },
+                        child: Image.asset(
+                          'assets/apple.png',
+                          width: 48,
+                          height: 48,
+                        ),
+                      ),
+
+                      const SizedBox(width: 32),
+
                       GestureDetector(
                         onTap: () {
                           _toggleAuthMethod();
