@@ -74,6 +74,7 @@ class AuthService {
       final appleCredential = await SignInWithApple.getAppleIDCredential(
         scopes: [
           AppleIDAuthorizationScopes.email,
+          AppleIDAuthorizationScopes.fullName,
         ],
       );
 
@@ -84,8 +85,17 @@ class AuthService {
 
       await FirebaseAuth.instance.signInWithCredential(oauthCredential);
 
+      // Capture name from Apple credential (only available on first sign-in)
+      String? fullName;
+      if (appleCredential.givenName != null ||
+          appleCredential.familyName != null) {
+        fullName =
+            '${appleCredential.givenName ?? ''} ${appleCredential.familyName ?? ''}'
+                .trim();
+      }
+
       if (!context.mounted) return;
-      handleAuthenticationSuccess(context);
+      handleAuthenticationSuccess(context, initialName: fullName);
     } on FirebaseAuthException catch (e) {
       if (!context.mounted) return;
       print('Apple Sign-In error: $e');
@@ -137,7 +147,8 @@ class AuthService {
     }
   }
 
-  void handleAuthenticationSuccess(BuildContext context) async {
+  void handleAuthenticationSuccess(BuildContext context,
+      {String? initialName}) async {
     showDialog(
       context: context,
       builder: (context) {
@@ -166,7 +177,7 @@ class AuthService {
       if (!context.mounted) return;
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (_) => const ProfileSetup()),
+        MaterialPageRoute(builder: (_) => ProfileSetup(initialName: initialName)),
         (route) => false,
       );
     } else if (await isAccountSetup()) {

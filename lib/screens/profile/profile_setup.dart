@@ -13,7 +13,9 @@ import 'widgets/goals_step.dart';
 import 'widgets/navigation_buttons.dart';
 
 class ProfileSetup extends StatefulWidget {
-  const ProfileSetup({super.key});
+  final String? initialName;
+
+  const ProfileSetup({super.key, this.initialName});
 
   @override
   State<ProfileSetup> createState() => _ProfileSetupState();
@@ -52,6 +54,14 @@ class _ProfileSetupState extends State<ProfileSetup> {
 
   bool _isLoading = false;
   int _currentStep = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialName != null && widget.initialName!.isNotEmpty) {
+      _nameController.text = widget.initialName!;
+    }
+  }
 
   @override
   void dispose() {
