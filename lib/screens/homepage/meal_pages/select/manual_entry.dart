@@ -1,18 +1,13 @@
-import 'dart:convert';
 import 'package:carolina_calories/utils/void_methods/error_message.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:google_generative_ai/google_generative_ai.dart';
 import 'package:intl/intl.dart';
 import '../../../../models/food_entry.dart';
 import '../../../../config/app_theme.dart';
 import '../../../main_shell.dart';
 import '../../../../widgets/nutrition/multiplier_counter.dart';
 import 'widgets/date_meal_picker.dart';
-import 'widgets/image_source_picker.dart';
 import 'widgets/nutrition_form_fields.dart';
 
 class ManualEntry extends StatefulWidget {
@@ -40,7 +35,6 @@ class _ManualEntryState extends State<ManualEntry> {
     'vitaminD': false,
     'potassium': false,
   };
-  bool _isAnalyzing = false;
   bool _isSavingToFavorites = false;
   bool _isStarred = false;
 
@@ -54,12 +48,6 @@ class _ManualEntryState extends State<ManualEntry> {
     'potassium': 4700,
   };
 
-  // Initialize Gemini
-  final apiKey = dotenv.env['GEMINI_API_KEY']!;
-  late final model = GenerativeModel(
-    model: 'gemini-2.5-flash',
-    apiKey: apiKey,
-  );
 
   @override
   void initState() {
@@ -167,71 +155,6 @@ class _ManualEntryState extends State<ManualEntry> {
     });
   }
 
-  Future<void> _analyzeNutritionLabel(ImageSource source) async {
-    final ImagePicker picker = ImagePicker();
-
-    try {
-      final XFile? image = await picker.pickImage(source: source);
-      if (image == null) return;
-
-      setState(() => _isAnalyzing = true);
-
-      final bytes = await image.readAsBytes();
-
-      const prompt = '''
-      Analyze this nutrition label image and extract the following values. Respond ONLY with the JSON object, no additional text or formatting:
-      {
-        "foodItem": "name of the food",
-        "calories": numeric value,
-        "protein": numeric value in grams,
-        "carbs": numeric value in grams,
-        "fat": numeric value in grams,
-        "cholesterol": numeric value in mg,
-        "fiber": numeric value in grams,
-        "sugar": numeric value in grams,
-        "calcium": numeric value in mg,
-        "iron": numeric value in mg,
-        "potassium": numeric value in mg,
-        "vitaminD": numeric value in mcg,
-        "sodium": numeric value in mg
-      }
-      Only include numeric values, no units. If a value is not found, use 0.
-      ''';
-
-      final List<Part> parts = [
-        DataPart('image/jpeg', bytes),
-        TextPart(prompt)
-      ];
-      final content = [Content.multi(parts)];
-      final response = await model.generateContent(content);
-
-      String cleanJson = response.text ?? '';
-      cleanJson = cleanJson.replaceAll('```json', '').replaceAll('```', '');
-      cleanJson = cleanJson.trim();
-
-      if (cleanJson.isEmpty) {
-        throw Exception('Empty response from Gemini');
-      }
-
-      final nutritionData = jsonDecode(cleanJson) as Map<String, dynamic>;
-
-      setState(() {
-        _foodItemController.text = nutritionData['foodItem'] ?? '';
-        for (var entry in _controllers.entries) {
-          final value = nutritionData[entry.key];
-          if (value != null) {
-            entry.value.text = value.toString();
-          }
-        }
-      });
-    } catch (e) {
-      if (!mounted) return;
-      showErrorMessage(
-          'Error analyzing nutrition label: ${e.toString()}', context);
-    } finally {
-      setState(() => _isAnalyzing = false);
-    }
-  }
 
   Future<void> _submitForm() async {
     if (!_formKey.currentState!.validate()) return;
@@ -299,16 +222,6 @@ class _ManualEntryState extends State<ManualEntry> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.photo_camera, color: Colors.white),
-            onPressed: _isAnalyzing
-                ? null
-                : () => ImageSourcePicker.show(
-                      context,
-                      onSourceSelected: _analyzeNutritionLabel,
-                    ),
-            tooltip: 'Scan nutrition label',
-          ),
-          IconButton(
             icon: Icon(
               _isStarred ? Icons.star : Icons.star_border,
               color: Colors.white,
@@ -363,8 +276,6 @@ class _ManualEntryState extends State<ManualEntry> {
               ),
             ),
           ),
-          if (_isAnalyzing)
-            const LoadingOverlay(message: 'Analyzing nutrition label...'),
           if (_isSavingToFavorites)
             const LoadingOverlay(message: 'Saving to favorites...'),
         ],
