@@ -28,22 +28,53 @@ service cloud.firestore {
 
       function validProfile(d) {
         return d.keys().hasOnly(['display_name', 'goals', 'height_cm', 'birth_year', 'sex',
-                                 'activity_level', 'onboarded', 'created_at', 'updated_at'])
+                                 'activity_level', 'intent', 'prefs', 'tdee', 'onboarded',
+                                 'created_at', 'updated_at'])
           && optional(d, 'display_name', d.display_name is string && d.display_name.size() <= 60)
           && optional(d, 'goals', validGoals(d.goals))
           && optional(d, 'height_cm', isNonNegative(d.height_cm) && d.height_cm < 300)
           && optional(d, 'birth_year', d.birth_year is int && d.birth_year > 1900 && d.birth_year < 2100)
+          && optional(d, 'sex', d.sex in ['male', 'female', 'other', 'unspecified'])
+          && optional(d, 'activity_level', d.activity_level in ['sedentary', 'light', 'moderate', 'active', 'very_active'])
+          && optional(d, 'intent', d.intent in ['browse', 'track', 'goal'])
+          && optional(d, 'prefs', validPrefs(d.prefs))
+          && optional(d, 'tdee', validTdee(d.tdee))
           && optional(d, 'onboarded', d.onboarded is bool);
       }
 
       function validGoals(g) {
         return g is map
-          && g.keys().hasOnly(['calories', 'protein_g', 'carbs_g', 'fat_g', 'weight_kg'])
+          && g.keys().hasOnly(['mode', 'calories', 'protein_g', 'carbs_g', 'fat_g', 'weight_kg', 'rate_kg_per_week'])
+          && optional(g, 'mode', g.mode in ['maintain', 'lose', 'gain', 'manual'])
           && optional(g, 'calories', isNonNegative(g.calories) && g.calories <= 10000)
           && optional(g, 'protein_g', isNonNegative(g.protein_g))
           && optional(g, 'carbs_g', isNonNegative(g.carbs_g))
           && optional(g, 'fat_g', isNonNegative(g.fat_g))
-          && optional(g, 'weight_kg', isNonNegative(g.weight_kg));
+          && optional(g, 'weight_kg', isNonNegative(g.weight_kg))
+          && optional(g, 'rate_kg_per_week', (g.rate_kg_per_week is int || g.rate_kg_per_week is float)
+                                            && g.rate_kg_per_week >= -1 && g.rate_kg_per_week <= 1);
+      }
+
+      function validPrefs(p) {
+        return p is map
+          && p.keys().hasOnly(['units', 'hide_calories', 'hide_weight', 'hide_goals', 'diet',
+                               'allergens', 'notify_favorites', 'location_hints'])
+          && optional(p, 'units', p.units in ['imperial', 'metric'])
+          && optional(p, 'hide_calories', p.hide_calories is bool)
+          && optional(p, 'hide_weight', p.hide_weight is bool)
+          && optional(p, 'hide_goals', p.hide_goals is bool)
+          && optional(p, 'diet', p.diet is list && p.diet.size() <= 10)
+          && optional(p, 'allergens', p.allergens is list && p.allergens.size() <= 20)
+          && optional(p, 'notify_favorites', p.notify_favorites is bool)
+          && optional(p, 'location_hints', p.location_hints is bool);
+      }
+
+      function validTdee(t) {
+        return t is map
+          && t.keys().hasOnly(['estimate', 'source', 'updated_at'])
+          && (t.estimate is int || t.estimate is float) && t.estimate >= 800 && t.estimate <= 6000
+          && optional(t, 'source', t.source in ['formula', 'adaptive'])
+          && optional(t, 'updated_at', t.updated_at is timestamp);
       }
 
       // A logged (or planned, when `planned` is true) food. Nutrition is a
@@ -54,7 +85,7 @@ service cloud.firestore {
 
         function validEntry(d) {
           return d.keys().hasOnly(['date', 'meal', 'name', 'servings', 'calories', 'nutrients',
-                                   'recipe_id', 'location', 'serving_size', 'planned', 'logged_at'])
+                                   'recipe_id', 'location', 'serving_size', 'planned', 'source', 'logged_at'])
             && isDate(d.date)
             && isShortString(d.meal, 40)
             && isShortString(d.name, 120)
@@ -64,12 +95,31 @@ service cloud.firestore {
             && optional(d, 'recipe_id', isShortString(d.recipe_id, 120))
             && optional(d, 'location', isShortString(d.location, 80))
             && optional(d, 'planned', d.planned is bool)
+            && optional(d, 'source', d.source in ['menu', 'static', 'custom', 'ai', 'quick'])
             && d.logged_at is timestamp;
         }
       }
 
       match /favorites/{favoriteId} {
-        allow read, write: if isOwner(uid);
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['name', 'recipe_id', 'location', 'source', 'added_at'])
+          && isShortString(request.resource.data.name, 120)
+          && optional(request.resource.data, 'recipe_id', isShortString(request.resource.data.recipe_id, 120));
+      }
+
+      // Totals per day, written by the on_entry_written function.
+      match /days/{day} {
+        allow read: if isOwner(uid);
+      }
+
+      // Push tokens for favorite alerts; the document id is the FCM token.
+      match /devices/{token} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && token.size() < 512
+          && request.resource.data.keys().hasOnly(['platform', 'updated_at'])
+          && request.resource.data.platform in ['ios', 'android'];
       }
 
       match /custom_foods/{foodId} {

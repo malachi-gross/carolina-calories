@@ -113,3 +113,47 @@ describe("weights", () => {
     await assertFails(setDoc(doc(alice(), "users/alice/weights/2026-12-05"), { kg: 900 }));
   });
 });
+
+describe("profile v4 fields", () => {
+  const full = {
+    display_name: "Alice", sex: "female", activity_level: "moderate", intent: "goal", birth_year: 2005, height_cm: 168,
+    goals: { mode: "lose", calories: 1900, protein_g: 120, rate_kg_per_week: -0.25, weight_kg: 60 },
+    prefs: { units: "imperial", hide_calories: false, hide_weight: true, hide_goals: false, diet: ["halal"], allergens: ["sesame"], notify_favorites: true, location_hints: false },
+    tdee: { estimate: 2240, source: "adaptive", updated_at: Timestamp.now() },
+    onboarded: true,
+  };
+  test("accepts a complete profile", async () => {
+    await assertSucceeds(setDoc(doc(alice(), "users/alice"), full));
+  });
+  test("rejects bad enums and ranges", async () => {
+    await assertFails(setDoc(doc(alice(), "users/alice"), { ...full, sex: "robot" }));
+    await assertFails(setDoc(doc(alice(), "users/alice"), { ...full, activity_level: "extreme" }));
+    await assertFails(setDoc(doc(alice(), "users/alice"), { ...full, goals: { ...full.goals, rate_kg_per_week: -3 } }));
+    await assertFails(setDoc(doc(alice(), "users/alice"), { ...full, goals: { ...full.goals, mode: "starve" } }));
+    await assertFails(setDoc(doc(alice(), "users/alice"), { ...full, prefs: { ...full.prefs, is_admin: true } }));
+    await assertFails(setDoc(doc(alice(), "users/alice"), { ...full, tdee: { estimate: 200 } }));
+  });
+});
+
+describe("days, devices, favorites", () => {
+  test("days are readable by the owner but only the server writes them", async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), "users/alice/days/2026-12-05"), { calories: 1 }));
+    await assertSucceeds(getDoc(doc(alice(), "users/alice/days/2026-12-05")));
+    await assertFails(getDoc(doc(bob(), "users/alice/days/2026-12-05")));
+    await assertFails(setDoc(doc(alice(), "users/alice/days/2026-12-05"), { calories: 0 }));
+  });
+  test("devices hold only a platform", async () => {
+    await assertSucceeds(setDoc(doc(alice(), "users/alice/devices/tok123"), { platform: "ios", updated_at: Timestamp.now() }));
+    await assertFails(setDoc(doc(alice(), "users/alice/devices/tok123"), { platform: "windows" }));
+    await assertFails(setDoc(doc(bob(), "users/alice/devices/tok999"), { platform: "ios" }));
+  });
+  test("favorites need a name", async () => {
+    await assertSucceeds(setDoc(doc(alice(), "users/alice/favorites/f1"), { name: "Waffle", recipe_id: "8260", added_at: Timestamp.now() }));
+    await assertFails(setDoc(doc(alice(), "users/alice/favorites/f2"), { recipe_id: "8260" }));
+    await assertFails(setDoc(doc(alice(), "users/alice/favorites/f3"), { name: "Waffle", secret: 1 }));
+  });
+  test("entries accept a known source only", async () => {
+    await assertSucceeds(setDoc(doc(alice(), "users/alice/entries/s1"), entry({ source: "menu" })));
+    await assertFails(setDoc(doc(alice(), "users/alice/entries/s2"), entry({ source: "hacker" })));
+  });
+});

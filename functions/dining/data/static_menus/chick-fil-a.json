@@ -2,6 +2,12 @@
  "slug": "chick-fil-a",
  "name": "Chick-fil-A",
  "venue": "Lenoir Hall",
+ "source": {
+  "name": "Legacy data, not yet re-verified against Chick-fil-A's official nutrition guide",
+  "url": null,
+  "as_of": null
+ },
+ "notes": "Values from the previous app's data. Re-verify before relying on them.",
  "sections": [
   {
    "name": "Breakfast",
@@ -1121,39 +1127,6 @@
      "allergens": [
       "milk",
       "soy"
-     ],
-     "tags": []
-    },
-    {
-     "id": "chick-fil-a-fruit-cup",
-     "name": "Fruit Cup",
-     "serving_size": null,
-     "calories": 70,
-     "nutrients": {
-      "protein_g": 1.0,
-      "carbs_g": 16.0,
-      "fiber_g": 2.0,
-      "sugars_g": 12.0
-     },
-     "allergens": [],
-     "tags": []
-    },
-    {
-     "id": "chick-fil-a-berry-parfait",
-     "name": "Berry Parfait",
-     "serving_size": null,
-     "calories": 270,
-     "nutrients": {
-      "protein_g": 13.0,
-      "carbs_g": 35.0,
-      "fat_g": 9.0,
-      "cholesterol_mg": 20.0,
-      "sodium_mg": 85.0,
-      "fiber_g": 1.0,
-      "sugars_g": 26.0
-     },
-     "allergens": [
-      "milk"
      ],
      "tags": []
     },

@@ -39,6 +39,9 @@ each run makes a few dozen requests.
 | `refresh_today` | 10:30am, 3:30pm ET | The same, for today only |
 | `cleanup_old_data` | 3:15am ET | Deletes menus and hours older than 14 days (recipes are kept) |
 | `estimate_nutrition` | Callable, needs auth + App Check | Photo and/or text → nutrition via Gemini; 20/user/day |
+| `on_entry_written` | Write to `users/{uid}/entries/*` | Recomputes `users/{uid}/days/{date}` totals from that day's entries |
+| `notify_favorites` | 7pm ET daily | Pushes "your favorite is on tomorrow" to users with `prefs.notify_favorites` |
+| `delete_account` | Callable, needs auth + App Check + sign-in in the last 10 min (guests exempt) | Deletes `users/{uid}` recursively, `ai_usage/{uid}`, then the auth user |
 
 Each sync writes a report to `sync_runs/`. An error-level `sync finished` log
 means something is wrong, for example "markup may have changed". Alert on it in
@@ -68,13 +71,25 @@ iron_mg potassium_mg vitamin_d_mcg`.
 Private user data (rules in `/firestore.rules` validate the shapes):
 
 ```
-users/{uid}                          display_name, goals{calories, protein_g, carbs_g, fat_g, weight_kg},
-                                     height_cm, birth_year, sex, activity_level, onboarded
-users/{uid}/entries/{id}             date, meal, name, servings, calories, nutrients{} (per serving),
-                                     recipe_id?, location?, serving_size?, planned?, logged_at
-users/{uid}/favorites/{id}
+users/{uid}                          display_name, birth_year, height_cm,
+                                     sex: male|female|other|unspecified,
+                                     activity_level: sedentary|light|moderate|active|very_active,
+                                     intent: browse|track|goal, onboarded,
+                                     goals{mode: maintain|lose|gain|manual, calories, protein_g, carbs_g,
+                                           fat_g, weight_kg (target), rate_kg_per_week (-1..1)},
+                                     prefs{units: imperial|metric, hide_calories, hide_weight, hide_goals,
+                                           diet[], allergens[], notify_favorites, location_hints},
+                                     tdee{estimate, source: formula|adaptive, updated_at}
+users/{uid}/entries/{id}             date, meal, name, servings, calories, nutrients{} (per serving;
+                                     a missing key means unknown, not 0), recipe_id?, location?,
+                                     serving_size?, planned?, source?: menu|static|custom|ai|quick, logged_at
+users/{uid}/days/{yyyy-mm-dd}        server-written totals of eaten entries: calories, nutrients{},
+                                     partial[] (nutrients some entries didn't report), meals{name: kcal},
+                                     entries, planned, updated_at
+users/{uid}/favorites/{id}           name, recipe_id?, location?, source?, added_at
 users/{uid}/custom_foods/{id}        name, calories, ...
 users/{uid}/weights/{yyyy-mm-dd}     kg, logged_at
+users/{uid}/devices/{fcm token}      platform: ios|android, updated_at
 ```
 
 Planned meals are `entries` with `planned: true`. Server-only collections:

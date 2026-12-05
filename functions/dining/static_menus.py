@@ -59,6 +59,8 @@ def sync_static_menus(store: Store, now: datetime, data_dir: Path = DATA_DIR) ->
                 "location_name": menu["name"],
                 "venue": menu.get("venue", ""),
                 "sections": sections,
+                "source": menu.get("source"),
+                "notes": menu.get("notes"),
                 "content_hash": digest,
                 "updated_at": now,
             },

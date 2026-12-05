@@ -4,16 +4,20 @@
     refresh_today     10:30am and 3:30pm ET: re-check today's menus only
     cleanup_old_data  daily 3:15am ET: delete menus/hours past retention
     estimate_nutrition  callable (auth + App Check): Gemini nutrition estimate
+    on_entry_written  users/{uid}/entries/* trigger: recompute users/{uid}/days/{date}
+    notify_favorites  daily 7pm ET: push "your favorite is on tomorrow" alerts
+    delete_account    callable (auth + App Check + recent sign-in): delete all user data
 """
 
 from __future__ import annotations
 
 import logging
+import time
 from datetime import datetime, timedelta
 
 import firebase_admin
-from firebase_admin import firestore
-from firebase_functions import https_fn, options, scheduler_fn
+from firebase_admin import auth, firestore, messaging
+from firebase_functions import firestore_fn, https_fn, options, scheduler_fn
 from firebase_functions.params import IntParam, SecretParam, StringParam
 
 from ai import estimate as ai
@@ -21,6 +25,7 @@ from dining import config
 from dining.client import DiningClient
 from dining.store import FirestoreStore
 from dining.sync import run_sync
+from users import account, days, favorites
 
 firebase_admin.initialize_app()
 logging.getLogger().setLevel(logging.INFO)
@@ -110,3 +115,49 @@ def estimate_nutrition(req: https_fn.CallableRequest) -> dict:
     except Exception:
         logging.exception("nutrition estimate failed")
         raise https_fn.HttpsError(https_fn.FunctionsErrorCode.INTERNAL, "Couldn't analyze that. Try another photo.")
+
+
+@firestore_fn.on_document_written(document="users/{uid}/entries/{entryId}", memory=options.MemoryOption.MB_256)
+def on_entry_written(event: firestore_fn.Event[firestore_fn.Change[firestore_fn.DocumentSnapshot | None]]) -> None:
+    before = event.data.before.to_dict() if event.data.before is not None else None
+    after = event.data.after.to_dict() if event.data.after is not None else None
+    db = firestore.client()
+    for day in days.dates_affected(before, after):
+        days.recompute_day(db, event.params["uid"], day)
+
+
+def _send_push(tokens: list[str], title: str, body: str, data: dict[str, str]) -> list[str]:
+    response = messaging.send_each_for_multicast(
+        messaging.MulticastMessage(tokens=tokens, notification=messaging.Notification(title=title, body=body), data=data)
+    )
+    bad = []
+    for token, r in zip(tokens, response.responses):
+        if not r.success and isinstance(r.exception, (messaging.UnregisteredError, messaging.SenderIdMismatchError)):
+            bad.append(token)
+    return bad
+
+
+@scheduler_fn.on_schedule(
+    schedule="0 19 * * *",
+    timezone=scheduler_fn.Timezone("America/New_York"),
+    memory=options.MemoryOption.MB_256,
+    timeout_sec=540,
+    max_instances=1,
+)
+def notify_favorites(event: scheduler_fn.ScheduledEvent) -> None:
+    tomorrow = (datetime.now(config.TZ).date() + timedelta(days=1)).isoformat()
+    stats = favorites.notify_all(firestore.client(), tomorrow, _send_push)
+    logging.info("favorite alerts for %s: %s", tomorrow, stats)
+
+
+@https_fn.on_call(enforce_app_check=True, memory=options.MemoryOption.MB_256, timeout_sec=120)
+def delete_account(req: https_fn.CallableRequest) -> dict:
+    if req.auth is None:
+        raise https_fn.HttpsError(https_fn.FunctionsErrorCode.UNAUTHENTICATED, "Sign in first.")
+    if not account.is_recent_login(req.auth.token, time.time()):
+        raise https_fn.HttpsError(https_fn.FunctionsErrorCode.FAILED_PRECONDITION, "requires-recent-login")
+    uid = req.auth.uid
+    account.delete_user_data(firestore.client(), uid)
+    auth.delete_user(uid)
+    logging.info("deleted account %s", uid)
+    return {"deleted": True}
