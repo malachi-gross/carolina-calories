@@ -9,6 +9,8 @@ import '../../design/type.dart';
 Future<void> showQuickAdd(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
+    // Above the tab bar, not inside the shell.
+    useRootNavigator: true,
     builder: (context) {
       final c = context.cc;
       const options = [

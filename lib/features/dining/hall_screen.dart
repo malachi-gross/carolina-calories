@@ -6,12 +6,14 @@ import '../../data/providers.dart';
 import '../../design/components.dart';
 import '../../design/tokens.dart';
 import '../../design/type.dart';
-import '../../domain/food/dietary.dart';
+import '../../domain/food/meals.dart';
 import '../../domain/time/day_key.dart';
+import '../log/log_actions.dart';
 import 'dining_providers.dart';
+import 'item_sheet.dart';
+import 'menu_body.dart';
 
-/// A hall's menu for today. Logging, planning and the full item sheet are
-/// built in the Dining step; this proves the data path and the components.
+/// A hall's menu for today, meal picked by the clock.
 class HallScreen extends ConsumerStatefulWidget {
   const HallScreen({super.key, required this.slug});
   final String slug;
@@ -29,12 +31,12 @@ class _HallScreenState extends ConsumerState<HallScreen> {
     final day = ref.watch(todayProvider).valueOrNull ?? DayKey.today();
     final now = ref.watch(nowProvider).valueOrNull ?? DateTime.now();
     final menu = ref.watch(menuProvider((widget.slug, day)));
-    final prefs = ref.watch(prefsProvider);
     final hall = ref
         .watch(hallsProvider)
         .valueOrNull
         ?.where((h) => h.slug == widget.slug)
         .firstOrNull;
+    final name = hall?.name ?? menu.valueOrNull?.locationName ?? '';
 
     return Scaffold(
       appBar: AppBar(
@@ -42,7 +44,7 @@ class _HallScreenState extends ConsumerState<HallScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              hall?.name ?? menu.valueOrNull?.locationName ?? '',
+              name,
               style: CcType.headline.copyWith(fontSize: 26, color: c.ink),
             ),
             if (hall != null)
@@ -70,11 +72,19 @@ class _HallScreenState extends ConsumerState<HallScreen> {
               body: 'This hall is closed today.',
             );
           }
-          final auto = _autoMeal(m, now);
-          final index = (_meal ?? auto).clamp(0, m.meals.length - 1);
+          final index = (_meal ?? autoMealIndex(m.meals, now)).clamp(
+            0,
+            m.meals.length - 1,
+          );
           final meal = m.meals[index];
-          return CustomScrollView(
-            slivers: [
+          return MenuBody(
+            key: ValueKey('${m.location}-$index'),
+            groups: [
+              for (final s in meal.stations) (name: s.name, items: s.items),
+            ],
+            place: LogPlace(location: m.location, locationName: name),
+            targets: hallTargets(m.meals, index, now),
+            header: [
               if (m.meals.length > 1)
                 SliverToBoxAdapter(
                   child: Padding(
@@ -91,97 +101,57 @@ class _HallScreenState extends ConsumerState<HallScreen> {
                     ),
                   ),
                 ),
-              if (meal.stations.isEmpty)
-                const SliverToBoxAdapter(
-                  child: EmptyState(
-                    title: 'No menu posted',
-                    body: 'This spot is open but doesn’t publish its menu.',
+              if (!m.complete)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      Space.lg + 4,
+                      Space.md,
+                      Space.lg,
+                      0,
+                    ),
+                    child: Text(
+                      'Some nutrition is still loading from Carolina Dining.',
+                      style: CcType.caption.copyWith(color: c.inkMuted),
+                    ),
                   ),
                 ),
-              for (final station in meal.stations)
-                SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: Space.lg),
-                  sliver: SliverList.list(
-                    children: [
-                      SectionLabel(
-                        station.name,
-                        bullet: true,
-                        trailing: '${station.items.length} items',
-                      ),
-                      CcCard(
-                        children: [
-                          for (final item in station.items)
-                            ItemRow(
-                              name: item.name,
-                              calories: item.calories,
-                              proteinG: item.proteinG,
-                              tags: item.tags,
-                              allergenHits: allergenHits(
-                                item.allergens,
-                                prefs.avoid,
-                              ),
-                              hideCalories: prefs.hideCalories,
-                              onTap: () => _peek(context, item),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              const SliverToBoxAdapter(child: SizedBox(height: Space.xxxl)),
             ],
           );
         },
       ),
     );
   }
+}
 
-  int _autoMeal(Menu m, DateTime now) {
-    for (var i = 0; i < m.meals.length; i++) {
-      if (m.meals[i].isOnAt(now)) return i;
-    }
-    for (var i = 0; i < m.meals.length; i++) {
-      final s = m.meals[i].startsAt;
-      if (s != null && s.isAfter(now)) return i;
-    }
-    return m.meals.length - 1;
+/// The meal on now, else the next one, else the last.
+int autoMealIndex(List<Meal> meals, DateTime now) {
+  for (var i = 0; i < meals.length; i++) {
+    if (meals[i].isOnAt(now)) return i;
   }
+  for (var i = 0; i < meals.length; i++) {
+    final s = meals[i].startsAt;
+    if (s != null && s.isAfter(now)) return i;
+  }
+  return meals.length - 1;
+}
 
-  void _peek(BuildContext context, MenuItem item) {
-    final c = context.cc;
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (_) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            Space.gutter,
-            0,
-            Space.gutter,
-            Space.xl,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(item.name, style: CcType.headline.copyWith(color: c.ink)),
-              if (item.servingSize != null) ...[
-                const SizedBox(height: Space.xs),
-                Text(
-                  item.servingSize!,
-                  style: CcType.callout.copyWith(color: c.inkMuted),
-                ),
-              ],
-              const SizedBox(height: Space.lg),
-              MacroChips(
-                calories: item.calories,
-                proteinG: item.proteinG,
-                carbsG: item.carbsG,
-                fatG: item.fatG,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+/// Log into whatever meal is on now; plan into the selected meal when it's
+/// still ahead, otherwise the hall's next meal today.
+LogTargets hallTargets(List<Meal> meals, int selected, DateTime now) {
+  final current = meals.where((m) => m.isOnAt(now)).firstOrNull;
+  final logSlot = slotForLogging(current?.name, now);
+  Meal? plan;
+  final sel = meals[selected];
+  if (sel.startsAt != null && sel.startsAt!.isAfter(now)) {
+    plan = sel;
+  } else {
+    plan = meals
+        .where((m) => m.startsAt != null && m.startsAt!.isAfter(now))
+        .firstOrNull;
   }
+  final planSlot = plan == null
+      ? null
+      : slotForLogging(plan.name, plan.startsAt!);
+  return LogTargets(logSlot: logSlot, planSlot: planSlot);
 }

@@ -18,7 +18,6 @@ dependencies:
   firebase_crashlytics: ^6.0.1
   firebase_messaging: ^17.0.1
   google_sign_in: ^7.2.0
-  sign_in_with_apple: ^7.0.1
 
   # App
   flutter_riverpod: ^2.6.1
@@ -29,6 +28,7 @@ dependencies:
   intl: ^0.20.3
   timezone: ^0.11.2
   shared_preferences: ^2.5.5
+  geolocator: ^14.1.2
 
 dev_dependencies:
   flutter_test:

@@ -1,0 +1,157 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+
+import '../../data/models/dining.dart';
+import '../../data/providers.dart';
+import '../../design/components.dart';
+import '../../design/tokens.dart';
+import '../../design/type.dart';
+import '../../domain/food/meals.dart';
+import '../log/log_actions.dart';
+import 'dining_providers.dart';
+import 'item_sheet.dart';
+import 'menu_body.dart';
+
+/// A chain's published menu (Subway, Bojangles, Chick-fil-A), with where the
+/// numbers come from.
+class ChainScreen extends ConsumerWidget {
+  const ChainScreen({super.key, required this.slug});
+  final String slug;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.cc;
+    final now = ref.watch(nowProvider).valueOrNull ?? DateTime.now();
+    final menus = ref.watch(staticMenusProvider);
+    final menu = menus.valueOrNull
+        ?.where((m) => m.location == slug)
+        .firstOrNull;
+
+    return Scaffold(
+      appBar: AppBar(
+        toolbarHeight: 72,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              menu?.locationName ?? '',
+              style: CcType.headline.copyWith(fontSize: 26, color: c.ink),
+            ),
+            if (menu != null && menu.venue.isNotEmpty)
+              Text(
+                menu.venue,
+                style: CcType.caption.copyWith(color: c.inkMuted),
+              ),
+          ],
+        ),
+      ),
+      body: menus.when(
+        loading: () => const Center(child: DiamondLoader()),
+        error: (e, _) => EmptyState(title: 'Menu didn’t load', body: '$e'),
+        data: (_) {
+          if (menu == null) {
+            return const EmptyState(title: 'Menu not found');
+          }
+          return MenuBody(
+            groups: [
+              for (final s in menu.sections) (name: s.name, items: s.items),
+            ],
+            place: LogPlace(
+              location: menu.location,
+              locationName: menu.locationName,
+              source: 'static',
+            ),
+            targets: LogTargets(
+              logSlot: MealSlot.at(now),
+              planSlot: nextSlotAfter(now),
+            ),
+            header: [
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    Space.lg,
+                    Space.sm,
+                    Space.lg,
+                    0,
+                  ),
+                  child: ChainSourceCard(menu: menu),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// True when the chain's numbers were checked against its official data.
+bool isVerified(StaticMenu m) =>
+    m.source?.url != null && m.source?.asOf != null;
+
+/// "Oct 2026" from "2026-10".
+String? formatAsOf(String? asOf) {
+  if (asOf == null) return null;
+  final parts = asOf.split('-');
+  final y = int.tryParse(parts.first);
+  final mo = parts.length > 1 ? int.tryParse(parts[1]) : null;
+  if (y == null) return asOf;
+  if (mo == null) return '$y';
+  return DateFormat('MMM y').format(DateTime(y, mo));
+}
+
+class ChainSourceCard extends StatelessWidget {
+  const ChainSourceCard({super.key, required this.menu});
+  final StaticMenu menu;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cc;
+    final verified = isVerified(menu);
+    final asOf = formatAsOf(menu.source?.asOf);
+    return Container(
+      padding: const EdgeInsets.all(Space.lg),
+      decoration: BoxDecoration(
+        color: verified ? c.surface : c.warning.withValues(alpha: 0.07),
+        borderRadius: Corners.mdAll,
+        border: Border.all(
+          color: verified ? c.line : c.warning.withValues(alpha: 0.4),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Diamond(color: verified ? c.open : c.warning, size: 10),
+              const SizedBox(width: Space.sm),
+              Expanded(
+                child: Text(
+                  verified
+                      ? 'Official nutrition${asOf == null ? '' : ' · as of $asOf'}'
+                      : 'Unverified nutrition',
+                  style: CcType.subtitle.copyWith(
+                    fontSize: 15,
+                    color: verified ? c.ink : c.warning,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (menu.source?.name case final name?) ...[
+            const SizedBox(height: Space.xs),
+            Text(
+              'Source: $name',
+              style: CcType.caption.copyWith(color: c.inkMuted),
+            ),
+          ],
+          if (menu.notes case final notes? when notes.isNotEmpty) ...[
+            const SizedBox(height: Space.sm),
+            Text(notes, style: CcType.caption.copyWith(color: c.inkMuted)),
+          ],
+        ],
+      ),
+    );
+  }
+}

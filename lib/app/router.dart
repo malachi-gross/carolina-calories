@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../data/providers.dart';
+import '../features/dining/chain_screen.dart';
 import '../features/dining/dining_screen.dart';
 import '../features/dining/hall_screen.dart';
 import '../features/gallery/gallery_screen.dart';
 import '../features/me/me_screen.dart';
+import '../features/onboarding/onboarding_flow.dart';
 import '../features/onboarding/splash_screen.dart';
 import '../features/onboarding/welcome_screen.dart';
 import '../features/progress/progress_screen.dart';
@@ -16,12 +18,14 @@ import 'shell.dart';
 abstract final class Routes {
   static const splash = '/splash';
   static const welcome = '/welcome';
+  static const onboarding = '/welcome/start';
   static const dining = '/dining';
   static const today = '/today';
   static const progress = '/progress';
   static const me = '/me';
   static const gallery = '/me/gallery';
   static String hall(String slug) => '/dining/hall/$slug';
+  static String chain(String slug) => '/dining/chain/$slug';
 }
 
 /// Where the app should be, given auth and profile state. Pure, so it can be
@@ -36,8 +40,10 @@ String? redirectFor({
   if (authLoading || !signedIn || profileLoading) {
     return location == Routes.splash ? null : Routes.splash;
   }
-  if (!onboarded) return location == Routes.welcome ? null : Routes.welcome;
-  if (location == Routes.splash || location == Routes.welcome) {
+  final inWelcome =
+      location == Routes.welcome || location.startsWith('${Routes.welcome}/');
+  if (!onboarded) return inWelcome ? null : Routes.welcome;
+  if (location == Routes.splash || inWelcome) {
     return Routes.dining;
   }
   return null;
@@ -66,7 +72,13 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     routes: [
       GoRoute(path: Routes.splash, builder: (_, _) => const SplashScreen()),
-      GoRoute(path: Routes.welcome, builder: (_, _) => const WelcomeScreen()),
+      GoRoute(
+        path: Routes.welcome,
+        builder: (_, _) => const WelcomeScreen(),
+        routes: [
+          GoRoute(path: 'start', builder: (_, _) => const OnboardingFlow()),
+        ],
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(shell: shell),
         branches: [
@@ -80,6 +92,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: 'hall/:slug',
                     builder: (_, s) =>
                         HallScreen(slug: s.pathParameters['slug']!),
+                  ),
+                  GoRoute(
+                    path: 'chain/:slug',
+                    builder: (_, s) =>
+                        ChainScreen(slug: s.pathParameters['slug']!),
                   ),
                 ],
               ),

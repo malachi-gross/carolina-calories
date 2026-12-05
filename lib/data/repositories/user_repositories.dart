@@ -69,17 +69,32 @@ class EntriesRepository {
     return ref.id;
   }
 
-  Future<void> addAll(Iterable<Entry> entries) async {
+  /// Writes [entries] in one batch. The ids (for Undo) come back at once:
+  /// Firestore applies the write locally straight away, and [synced]
+  /// completes only when the server confirms, which never happens offline.
+  /// Callers must not wait on it to update the UI.
+  ({List<String> ids, Future<void> synced}) addAll(Iterable<Entry> entries) {
     final batch = _db.batch();
+    final ids = <String>[];
     for (final e in entries) {
-      batch.set(_col.doc(), _toDoc(e));
+      final ref = _col.doc();
+      ids.add(ref.id);
+      batch.set(ref, _toDoc(e));
     }
-    await batch.commit();
+    return (ids: ids, synced: batch.commit());
   }
 
   Future<void> update(Entry e) => _col.doc(e.id).set(_toDoc(e));
 
   Future<void> delete(String id) => _col.doc(id).delete();
+
+  Future<void> deleteAll(Iterable<String> ids) async {
+    final batch = _db.batch();
+    for (final id in ids) {
+      batch.delete(_col.doc(id));
+    }
+    await batch.commit();
+  }
 
   /// Turns a planned entry into an eaten one, timestamped now.
   Future<void> markEaten(String id) =>

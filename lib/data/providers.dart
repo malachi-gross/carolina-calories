@@ -3,9 +3,12 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/time/day_key.dart';
+import 'auth_service.dart';
+import 'device_services.dart';
 import 'models/user.dart';
 import 'repositories/dining_repository.dart';
 import 'repositories/user_repositories.dart';
@@ -101,3 +104,47 @@ final profileProvider = StreamProvider<UserProfile?>((ref) {
 final prefsProvider = Provider<Prefs>(
   (ref) => ref.watch(profileProvider).valueOrNull?.prefs ?? const Prefs(),
 );
+
+// ---- Services ----------------------------------------------------------------
+final authServiceProvider = Provider(
+  (ref) => AuthService(ref.watch(firebaseAuthProvider)),
+);
+
+final notificationsServiceProvider = Provider<NotificationsService>(
+  (ref) => FirebaseNotificationsService(
+    ref.watch(firestoreProvider),
+    FirebaseMessaging.instance,
+  ),
+);
+
+final locationServiceProvider = Provider<LocationService>(
+  (_) => GeolocatorLocationService(),
+);
+
+// ---- The person's food ---------------------------------------------------------
+/// Today's entries, eaten and planned.
+final todayEntriesProvider = StreamProvider<List<Entry>>((ref) {
+  if (ref.watch(uidProvider) == null) return Stream.value(const []);
+  final day = ref.watch(todayProvider).valueOrNull ?? DayKey.today();
+  return ref.watch(entriesRepositoryProvider).watchDay(day);
+});
+
+/// Recipe ids eaten in the last two days (today included), so picks rotate.
+final recentRecipeIdsProvider = StreamProvider<Set<String>>((ref) {
+  if (ref.watch(uidProvider) == null) return Stream.value(const {});
+  final day = ref.watch(todayProvider).valueOrNull ?? DayKey.today();
+  return ref
+      .watch(entriesRepositoryProvider)
+      .watchRange(day.addDays(-2), day)
+      .map(
+        (es) => {
+          for (final e in es)
+            if (!e.planned && e.recipeId != null) e.recipeId!,
+        },
+      );
+});
+
+final favoritesProvider = StreamProvider<List<Favorite>>((ref) {
+  if (ref.watch(uidProvider) == null) return Stream.value(const []);
+  return ref.watch(favoritesRepositoryProvider).watch();
+});

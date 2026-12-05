@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
-import '../../data/models/user.dart';
-import '../../data/providers.dart';
+import '../../app/router.dart';
 import '../../design/components.dart';
 import '../../design/tokens.dart';
 import '../../design/type.dart';
+import '../auth/save_data_sheet.dart';
 
-/// The brand moment. "Get started" begins as a guest; full onboarding
-/// (intent, body stats, diet, notifications) and Apple/Google/email sign-in
-/// arrive in the onboarding step.
+/// The brand moment. "Get started" begins onboarding as a guest; "I already
+/// have an account" signs in.
 class WelcomeScreen extends ConsumerStatefulWidget {
   const WelcomeScreen({super.key});
 
@@ -18,24 +18,6 @@ class WelcomeScreen extends ConsumerStatefulWidget {
 }
 
 class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
-  bool _busy = false;
-
-  Future<void> _start() async {
-    setState(() => _busy = true);
-    try {
-      await ref
-          .read(profileRepositoryProvider)
-          .save(const UserProfile(intent: 'browse', onboarded: true));
-    } catch (e) {
-      if (mounted) {
-        setState(() => _busy = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Couldn't save. Check your connection. ($e)")),
-        );
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     const ground = Color(0xFF0E2042);
@@ -88,15 +70,19 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                       foregroundColor: const Color(0xFF0B1B33),
                       minimumSize: const Size.fromHeight(56),
                     ),
-                    onPressed: _busy ? null : _start,
-                    child: _busy
-                        ? const SizedBox(
-                            height: 22,
-                            child: DiamondLoader(size: 22),
-                          )
-                        : const Text('Get started'),
+                    onPressed: () => context.go(Routes.onboarding),
+                    child: const Text('Get started'),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 4),
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                    onPressed: () => showSaveDataSheet(context, signIn: true),
+                    child: const Text('I already have an account'),
+                  ),
+                  const SizedBox(height: 8),
                   Text(
                     'Try it first, no account needed. Not affiliated with '
                     'UNC-Chapel Hill.',

@@ -51,3 +51,23 @@ double mealBudget({
   final total = open.fold<double>(0, (a, s) => a + s.share);
   return remainingKcal * meal.share / total;
 }
+
+/// The slot to log into right now. A hall's current meal wins ("Late Lunch"
+/// at 4:30 is still lunch); a café's generic "Open" falls back to the clock.
+MealSlot slotForLogging(String? hallMeal, DateTime now) {
+  if (hallMeal != null) {
+    final s = MealSlot.fromName(hallMeal);
+    if (s != MealSlot.snack || hallMeal.toLowerCase().contains('snack')) {
+      return s;
+    }
+  }
+  return MealSlot.at(now);
+}
+
+/// The next main meal after [now] today, for "Plan for Dinner" at places
+/// with no meal schedule (chains). Null after dinner.
+MealSlot? nextSlotAfter(DateTime now) => switch (MealSlot.at(now)) {
+  MealSlot.breakfast => MealSlot.lunch,
+  MealSlot.lunch => MealSlot.dinner,
+  _ => null,
+};

@@ -1,8 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/models/dining.dart';
+import '../../data/models/user.dart';
 import '../../data/providers.dart';
 import '../../domain/dining/hours.dart';
+import '../../domain/dining/places.dart';
+import '../../domain/food/meals.dart';
 import '../../domain/picks/smart_picks.dart';
 import '../../domain/time/day_key.dart';
 
@@ -136,13 +141,59 @@ final hallsProvider = Provider<AsyncValue<List<HallSummary>>>((ref) {
   return AsyncData(buildHalls(hours.value, menus.value!, now));
 });
 
-/// Picks across halls that are open (or open later) for their current meal.
-/// Budget-aware ranking arrives with goals; until then it ranks by protein
-/// and balance.
+final staticMenusProvider = StreamProvider<List<StaticMenu>>(
+  (ref) => ref
+      .watch(diningRepositoryProvider)
+      .watchStaticMenus()
+      .map(
+        (ms) => ms..sort((a, b) => a.locationName.compareTo(b.locationName)),
+      ),
+);
+
+/// The meal picks are for: the first open hall's current meal, else the
+/// clock.
+MealSlot picksSlot(List<HallSummary> halls, DateTime now) {
+  for (final h in halls) {
+    if (h.state.status.index > 1) continue;
+    final name = h.state.current?.name;
+    if (name != null && name.toLowerCase() != 'open') {
+      return slotForLogging(name, now);
+    }
+  }
+  return MealSlot.at(now);
+}
+
+/// Calories left for [slot]: today's target minus what's been eaten, shared
+/// among the meals still to come. Null when there's no calorie target or
+/// calories are hidden (picks then rank by protein and balance).
+double? picksBudget({
+  required UserProfile? profile,
+  required List<Entry> today,
+  required MealSlot slot,
+}) {
+  final goal = profile?.goals?.calories;
+  if (goal == null || goal <= 0 || (profile?.prefs.hideCalories ?? false)) {
+    return null;
+  }
+  final eaten = today.where((e) => !e.planned).toList();
+  final kcal = eaten.fold<double>(0, (a, e) => a + e.totalCalories);
+  return mealBudget(
+    remainingKcal: goal - kcal,
+    meal: slot,
+    alreadyEaten: {for (final e in eaten) MealSlot.fromName(e.meal)},
+  );
+}
+
+/// Picks across halls that are open (or open later) for their current
+/// meal, fitted to what's left of today's budget.
 final picksProvider = Provider<SmartPicks>((ref) {
   final halls = ref.watch(hallsProvider).valueOrNull ?? const [];
   final now = ref.watch(nowProvider).valueOrNull ?? DateTime.now();
   final prefs = ref.watch(prefsProvider);
+  final profile = ref.watch(profileProvider).valueOrNull;
+  final today = ref.watch(todayEntriesProvider).valueOrNull ?? const [];
+  final favs = ref.watch(favoritesProvider).valueOrNull ?? const [];
+  final recent = ref.watch(recentRecipeIdsProvider).valueOrNull ?? const {};
   final candidates = <PickCandidate>[];
   for (final h in halls) {
     if (h.state.status == HallStatus.closed) continue;
@@ -174,6 +225,38 @@ final picksProvider = Provider<SmartPicks>((ref) {
       diets: prefs.diets,
       avoid: prefs.avoid,
       hideCalories: prefs.hideCalories,
+      favoriteIds: {for (final f in favs) f.recipeId ?? f.id},
+      favoriteNames: {for (final f in favs) nameKey(f.name)},
+      recentIds: recent,
+    ),
+    mealBudgetKcal: picksBudget(
+      profile: profile,
+      today: today,
+      slot: picksSlot(halls, now),
     ),
   );
+});
+
+/// The dining building the person is standing in, when they turned on
+/// location hints. Checked when Dining opens and every two minutes after.
+final herePlaceProvider = StreamProvider<CampusPlace?>((ref) {
+  if (!ref.watch(prefsProvider.select((p) => p.locationHints))) {
+    return Stream.value(null);
+  }
+  final location = ref.watch(locationServiceProvider);
+  final controller = StreamController<CampusPlace?>();
+  Future<void> check() async {
+    final pos = await location.current();
+    if (!controller.isClosed) {
+      controller.add(pos == null ? null : placeAt(pos.lat, pos.lng));
+    }
+  }
+
+  unawaited(check());
+  final timer = Timer.periodic(const Duration(minutes: 2), (_) => check());
+  ref.onDispose(() {
+    timer.cancel();
+    controller.close();
+  });
+  return controller.stream;
 });

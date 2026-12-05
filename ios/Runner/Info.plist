@@ -54,6 +54,8 @@
 	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>Camera access is required for scanning nutrition labels</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Carolina Calories uses your location only while the app is open, to pin the menu of the dining hall you’re in.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Photo library required for selecting nutrition label image</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>

@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +8,7 @@ import '../../data/providers.dart';
 import '../../design/components.dart';
 import '../../design/tokens.dart';
 import '../../design/type.dart';
+import '../auth/save_data_sheet.dart';
 
 class MeScreen extends ConsumerWidget {
   const MeScreen({super.key});
@@ -21,22 +23,57 @@ class MeScreen extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
         children: [
           const SectionLabel('Account'),
-          CcCard(
-            children: [
-              ListTile(
-                title: Text(
-                  user?.isAnonymous ?? true
-                      ? 'Guest'
-                      : (user?.email ?? 'Signed in'),
-                  style: CcType.subtitle.copyWith(color: c.ink),
+          if (user?.isAnonymous ?? true)
+            CcCard(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(Space.lg),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'You’re a guest',
+                        style: CcType.subtitle.copyWith(color: c.ink),
+                      ),
+                      const SizedBox(height: Space.xs),
+                      Text(
+                        'Save your data with Apple, Google or email to keep '
+                        'your log if you change phones.',
+                        style: CcType.callout.copyWith(color: c.inkMuted),
+                      ),
+                      const SizedBox(height: Space.md),
+                      FilledButton(
+                        key: const Key('save-your-data'),
+                        onPressed: () => showSaveDataSheet(context),
+                        child: const Text('Save your data'),
+                      ),
+                    ],
+                  ),
                 ),
-                subtitle: Text(
-                  'Saving your data with Apple, Google or email comes next.',
-                  style: CcType.caption.copyWith(color: c.inkMuted),
+              ],
+            )
+          else
+            CcCard(
+              children: [
+                ListTile(
+                  title: Text(
+                    user?.email ?? user?.displayName ?? 'Signed in',
+                    style: CcType.subtitle.copyWith(color: c.ink),
+                  ),
+                  subtitle: Text(
+                    'Signed in with ${_providers(user?.providerData)}',
+                    style: CcType.caption.copyWith(color: c.inkMuted),
+                  ),
                 ),
-              ),
-            ],
-          ),
+                ListTile(
+                  title: Text(
+                    'Sign out',
+                    style: CcType.subtitle.copyWith(color: c.ink),
+                  ),
+                  onTap: () => ref.read(authServiceProvider).signOut(),
+                ),
+              ],
+            ),
           const SectionLabel('Design'),
           CcCard(
             children: [
@@ -61,4 +98,16 @@ class MeScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+String _providers(List<UserInfo>? data) {
+  final names = {
+    for (final p in data ?? const <UserInfo>[])
+      switch (p.providerId) {
+        'apple.com' => 'Apple',
+        'google.com' => 'Google',
+        _ => 'email',
+      },
+  };
+  return names.isEmpty ? 'email' : names.join(' and ');
 }
