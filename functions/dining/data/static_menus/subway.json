@@ -1,0 +1,1636 @@
+{
+ "slug": "subway",
+ "name": "Subway",
+ "venue": "Chase Hall",
+ "sections": [
+  {
+   "name": "Sandwiches",
+   "items": [
+    {
+     "id": "subway-6-steak-philly",
+     "name": "6\" Steak Philly",
+     "serving_size": "192g",
+     "calories": 510,
+     "nutrients": {
+      "protein_g": 28.0,
+      "carbs_g": 43.0,
+      "fat_g": 25.0,
+      "cholesterol_mg": 85.0,
+      "sodium_mg": 1320.0,
+      "fiber_g": 2.0,
+      "sugars_g": 5.0
+     },
+     "allergens": [
+      "wheat",
+      "milk"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-6-chipotle-philly",
+     "name": "6\" Chipotle Philly",
+     "serving_size": "198g",
+     "calories": 490,
+     "nutrients": {
+      "protein_g": 30.0,
+      "carbs_g": 44.0,
+      "fat_g": 22.0,
+      "cholesterol_mg": 90.0,
+      "sodium_mg": 1440.0,
+      "fiber_g": 2.0,
+      "sugars_g": 4.0
+     },
+     "allergens": [
+      "wheat",
+      "milk",
+      "egg"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-6-cheesy-garlic-steak",
+     "name": "6\" Cheesy Garlic Steak",
+     "serving_size": "199g",
+     "calories": 510,
+     "nutrients": {
+      "protein_g": 26.0,
+      "carbs_g": 49.0,
+      "fat_g": 23.0,
+      "cholesterol_mg": 70.0,
+      "sodium_mg": 1190.0,
+      "fiber_g": 3.0,
+      "sugars_g": 5.0
+     },
+     "allergens": [
+      "wheat",
+      "milk"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-6-grilled-chicken",
+     "name": "6\" Grilled Chicken",
+     "serving_size": "247g",
+     "calories": 510,
+     "nutrients": {
+      "protein_g": 25.0,
+      "carbs_g": 43.0,
+      "fat_g": 24.0,
+      "cholesterol_mg": 85.0,
+      "sodium_mg": 830.0,
+      "fiber_g": 3.0,
+      "sugars_g": 5.0
+     },
+     "allergens": [
+      "wheat",
+      "soys"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-6-chicken-bacon-ranch",
+     "name": "6\" Chicken & Bacon Ranch",
+     "serving_size": "262g",
+     "calories": 580,
+     "nutrients": {
+      "protein_g": 25.0,
+      "carbs_g": 44.0,
+      "fat_g": 29.0,
+      "cholesterol_mg": 105.0,
+      "sodium_mg": 1230.0,
+      "fiber_g": 3.0,
+      "sugars_g": 5.0
+     },
+     "allergens": [
+      "wheat",
+      "soys",
+      "milk",
+      "egg"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-6-spicy-nacho-chicken",
+     "name": "6\" Spicy Nacho Chicken",
+     "serving_size": "203g",
+     "calories": 440,
+     "nutrients": {
+      "protein_g": 25.0,
+      "carbs_g": 49.0,
+      "fat_g": 17.0,
+      "cholesterol_mg": 65.0,
+      "sodium_mg": 1280.0,
+      "fiber_g": 3.0,
+      "sugars_g": 4.0
+     },
+     "allergens": [
+      "wheat",
+      "soys",
+      "milk"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-6-honey-mustard-bbq-chicken",
+     "name": "6\" Honey Mustard BBQ Chicken",
+     "serving_size": "273g",
+     "calories": 510,
+     "nutrients": {
+      "protein_g": 30.0,
+      "carbs_g": 53.0,
+      "fat_g": 20.0,
+      "cholesterol_mg": 85.0,
+      "sodium_mg": 1350.0,
+      "fiber_g": 3.0,
+      "sugars_g": 13.0
+     },
+     "allergens": [
+      "wheat",
+      "soys",
+      "egg"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-6-sweet-onion-teriyaki-chicken",
+     "name": "6\" Sweet Onion Teriyaki Chicken",
+     "serving_size": "256g",
+     "calories": 430,
+     "nutrients": {
+      "protein_g": 29.0,
+      "carbs_g": 55.0,
+      "fat_g": 11.0,
+      "cholesterol_mg": 70.0,
+      "sodium_mg": 1250.0,
+      "fiber_g": 4.0,
+      "sugars_g": 20.0
+     },
+     "allergens": [
+      "wheat",
+      "soys",
+      "sesame"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-6-b-m-t",
+     "name": "6\" B.M.T.®",
+     "serving_size": "240g",
+     "calories": 610,
+     "nutrients": {
+      "protein_g": 20.0,
+      "carbs_g": 44.0,
+      "fat_g": 36.0,
+      "cholesterol_mg": 80.0,
+      "sodium_mg": 1500.0,
+      "fiber_g": 3.0,
+      "sugars_g": 6.0
+     },
+     "allergens": [
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-6-spicy-italian",
+     "name": "6\" Spicy Italian",
+     "serving_size": "239g",
+     "calories": 680,
+     "nutrients": {
+      "protein_g": 20.0,
+      "carbs_g": 44.0,
+      "fat_g": 44.0,
+      "cholesterol_mg": 95.0,
+      "sodium_mg": 1690.0,
+      "fiber_g": 3.0,
+      "sugars_g": 6.0
+     },
+     "allergens": [
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-6-5-meat-italian",
+     "name": "6\" 5 Meat Italian",
+     "serving_size": "303g",
+     "calories": 680,
+     "nutrients": {
+      "protein_g": 20.0,
+      "carbs_g": 46.0,
+      "fat_g": 37.0,
+      "cholesterol_mg": 110.0,
+      "sodium_mg": 1940.0,
+      "fiber_g": 3.0,
+      "sugars_g": 7.0
+     },
+     "allergens": [
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-6-meatball-marinara",
+     "name": "6\" Meatball Marinara",
+     "serving_size": "239g",
+     "calories": 570,
+     "nutrients": {
+      "protein_g": 20.0,
+      "carbs_g": 53.0,
+      "fat_g": 28.0,
+      "cholesterol_mg": 60.0,
+      "sodium_mg": 1370.0,
+      "fiber_g": 5.0,
+      "sugars_g": 9.0
+     },
+     "allergens": [
+      "wheat",
+      "milk",
+      "soys"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-6-meatball-pepperoni",
+     "name": "6\" Meatball Pepperoni",
+     "serving_size": "268g",
+     "calories": 690,
+     "nutrients": {
+      "protein_g": 33.0,
+      "carbs_g": 56.0,
+      "fat_g": 38.0,
+      "cholesterol_mg": 85.0,
+      "sodium_mg": 1860.0,
+      "fiber_g": 5.0,
+      "sugars_g": 9.0
+     },
+     "allergens": [
+      "wheat",
+      "milk",
+      "soys"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-6-oven-roasted-turkey",
+     "name": "6\" Oven-Roasted Turkey",
+     "serving_size": "233g",
+     "calories": 480,
+     "nutrients": {
+      "protein_g": 23.0,
+      "carbs_g": 42.0,
+      "fat_g": 23.0,
+      "cholesterol_mg": 55.0,
+      "sodium_mg": 1150.0,
+      "fiber_g": 2.0,
+      "sugars_g": 5.0
+     },
+     "allergens": [
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-6-black-forest-ham",
+     "name": "6\" Black Forest Ham",
+     "serving_size": "233g",
+     "calories": 490,
+     "nutrients": {
+      "protein_g": 23.0,
+      "carbs_g": 44.0,
+      "fat_g": 23.0,
+      "cholesterol_mg": 60.0,
+      "sodium_mg": 1190.0,
+      "fiber_g": 2.0,
+      "sugars_g": 6.0
+     },
+     "allergens": [
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-6-roast-beef",
+     "name": "6\" Roast Beef",
+     "serving_size": "247g",
+     "calories": 500,
+     "nutrients": {
+      "protein_g": 24.0,
+      "carbs_g": 44.0,
+      "fat_g": 23.0,
+      "cholesterol_mg": 65.0,
+      "sodium_mg": 1120.0,
+      "fiber_g": 2.0,
+      "sugars_g": 6.0
+     },
+     "allergens": [
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-6-cold-cut-combo",
+     "name": "6\" Cold Cut Combo®",
+     "serving_size": "240g",
+     "calories": 530,
+     "nutrients": {
+      "protein_g": 21.0,
+      "carbs_g": 43.0,
+      "fat_g": 29.0,
+      "cholesterol_mg": 75.0,
+      "sodium_mg": 1320.0,
+      "fiber_g": 2.0,
+      "sugars_g": 5.0
+     },
+     "allergens": [
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-6-tuna",
+     "name": "6\" Tuna",
+     "serving_size": "236g",
+     "calories": 570,
+     "nutrients": {
+      "protein_g": 20.0,
+      "carbs_g": 42.0,
+      "fat_g": 33.0,
+      "cholesterol_mg": 60.0,
+      "sodium_mg": 950.0,
+      "fiber_g": 2.0,
+      "sugars_g": 5.0
+     },
+     "allergens": [
+      "wheat",
+      "egg",
+      "fish",
+      "soys"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-6-veggie-delite",
+     "name": "6\" Veggie Delite®",
+     "serving_size": "191g",
+     "calories": 320,
+     "nutrients": {
+      "protein_g": 10.0,
+      "carbs_g": 41.0,
+      "fat_g": 10.0,
+      "cholesterol_mg": 20.0,
+      "sodium_mg": 600.0,
+      "fiber_g": 3.0,
+      "sugars_g": 5.0
+     },
+     "allergens": [
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-6-all-american-club",
+     "name": "6\" All American Club®",
+     "serving_size": "242g",
+     "calories": 540,
+     "nutrients": {
+      "protein_g": 27.0,
+      "carbs_g": 45.0,
+      "fat_g": 28.0,
+      "cholesterol_mg": 75.0,
+      "sodium_mg": 1520.0,
+      "fiber_g": 3.0,
+      "sugars_g": 6.0
+     },
+     "allergens": [
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-6-subway-club",
+     "name": "6\" Subway Club®",
+     "serving_size": "263g",
+     "calories": 500,
+     "nutrients": {
+      "protein_g": 31.0,
+      "carbs_g": 43.0,
+      "fat_g": 24.0,
+      "cholesterol_mg": 75.0,
+      "sodium_mg": 1520.0,
+      "fiber_g": 4.0,
+      "sugars_g": 8.0
+     },
+     "allergens": [
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-6-big-hot-pastrami",
+     "name": "6\" Big Hot Pastrami",
+     "serving_size": "232g",
+     "calories": 550,
+     "nutrients": {
+      "protein_g": 30.0,
+      "carbs_g": 44.0,
+      "fat_g": 30.0,
+      "cholesterol_mg": 90.0,
+      "sodium_mg": 2070.0,
+      "fiber_g": 3.0,
+      "sugars_g": 6.0
+     },
+     "allergens": [
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-6-b-l-t",
+     "name": "6\" B.L.T.",
+     "serving_size": "171g",
+     "calories": 480,
+     "nutrients": {
+      "protein_g": 15.0,
+      "carbs_g": 42.0,
+      "fat_g": 26.0,
+      "cholesterol_mg": 40.0,
+      "sodium_mg": 800.0,
+      "fiber_g": 2.0,
+      "sugars_g": 5.0
+     },
+     "allergens": [
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-6-buffalo-chicken",
+     "name": "6\" Buffalo Chicken",
+     "serving_size": "288g",
+     "calories": 510,
+     "nutrients": {
+      "protein_g": 25.0,
+      "carbs_g": 55.0,
+      "fat_g": 19.0,
+      "cholesterol_mg": 80.0,
+      "sodium_mg": 1780.0,
+      "fiber_g": 3.0,
+      "sugars_g": 7.0
+     },
+     "allergens": [
+      "wheat",
+      "soys"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-6-oven-roasted-turkey-ham",
+     "name": "6\" Oven-Roasted Turkey & Ham",
+     "serving_size": "233g",
+     "calories": 480,
+     "nutrients": {
+      "protein_g": 22.0,
+      "carbs_g": 41.0,
+      "fat_g": 23.0,
+      "cholesterol_mg": 55.0,
+      "sodium_mg": 1140.0,
+      "fiber_g": 2.0,
+      "sugars_g": 5.0
+     },
+     "allergens": [
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-6-pizza-sub",
+     "name": "6\" Pizza Sub",
+     "serving_size": "177g",
+     "calories": 490,
+     "nutrients": {
+      "protein_g": 20.0,
+      "carbs_g": 45.0,
+      "fat_g": 25.0,
+      "cholesterol_mg": 60.0,
+      "sodium_mg": 1340.0,
+      "fiber_g": 3.0,
+      "sugars_g": 7.0
+     },
+     "allergens": [
+      "wheat",
+      "milk"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-6-veggie-patty",
+     "name": "6\" Veggie Patty",
+     "serving_size": "263g",
+     "calories": 470,
+     "nutrients": {
+      "protein_g": 20.0,
+      "carbs_g": 58.0,
+      "fat_g": 19.0,
+      "cholesterol_mg": 20.0,
+      "sodium_mg": 1100.0,
+      "fiber_g": 8.0,
+      "sugars_g": 6.0
+     },
+     "allergens": [
+      "wheat",
+      "egg",
+      "milk",
+      "soys"
+     ],
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "Wraps",
+   "items": [
+    {
+     "id": "subway-steak-philly",
+     "name": "Steak Philly",
+     "serving_size": "295g",
+     "calories": 710,
+     "nutrients": {
+      "protein_g": 30.0,
+      "carbs_g": 58.0,
+      "fat_g": 32.0,
+      "cholesterol_mg": 140.0,
+      "sodium_mg": 1970.0,
+      "fiber_g": 4.0,
+      "sugars_g": 6.0
+     },
+     "allergens": [
+      "wheat",
+      "milk"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-chipotle-philly",
+     "name": "Chipotle Philly",
+     "serving_size": "300g",
+     "calories": 700,
+     "nutrients": {
+      "protein_g": 32.0,
+      "carbs_g": 57.0,
+      "fat_g": 35.0,
+      "cholesterol_mg": 145.0,
+      "sodium_mg": 2090.0,
+      "fiber_g": 4.0,
+      "sugars_g": 6.0
+     },
+     "allergens": [
+      "wheat",
+      "milk",
+      "egg"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-cheesy-garlic-steak",
+     "name": "Cheesy Garlic Steak",
+     "serving_size": "302g",
+     "calories": 710,
+     "nutrients": {
+      "protein_g": 30.0,
+      "carbs_g": 60.0,
+      "fat_g": 33.0,
+      "cholesterol_mg": 125.0,
+      "sodium_mg": 1840.0,
+      "fiber_g": 4.0,
+      "sugars_g": 7.0
+     },
+     "allergens": [
+      "wheat",
+      "milk"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-grilled-chicken",
+     "name": "Grilled Chicken",
+     "serving_size": "349g",
+     "calories": 680,
+     "nutrients": {
+      "protein_g": 48.0,
+      "carbs_g": 57.0,
+      "fat_g": 31.0,
+      "cholesterol_mg": 135.0,
+      "sodium_mg": 1240.0,
+      "fiber_g": 5.0,
+      "sugars_g": 7.0
+     },
+     "allergens": [
+      "wheat",
+      "soys"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-chicken-bacon-ranch",
+     "name": "Chicken & Bacon Ranch",
+     "serving_size": "367g",
+     "calories": 830,
+     "nutrients": {
+      "protein_g": 56.0,
+      "carbs_g": 56.0,
+      "fat_g": 42.0,
+      "cholesterol_mg": 170.0,
+      "sodium_mg": 1850.0,
+      "fiber_g": 5.0,
+      "sugars_g": 7.0
+     },
+     "allergens": [
+      "wheat",
+      "soys",
+      "milk",
+      "egg"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-spicy-nacho-chicken",
+     "name": "Spicy Nacho Chicken",
+     "serving_size": "294g",
+     "calories": 610,
+     "nutrients": {
+      "protein_g": 40.0,
+      "carbs_g": 58.0,
+      "fat_g": 24.0,
+      "cholesterol_mg": 115.0,
+      "sodium_mg": 1730.0,
+      "fiber_g": 5.0,
+      "sugars_g": 6.0
+     },
+     "allergens": [
+      "wheat",
+      "soys",
+      "milk"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-honey-mustard-bbq-chicken",
+     "name": "Honey Mustard BBQ Chicken",
+     "serving_size": "363g",
+     "calories": 680,
+     "nutrients": {
+      "protein_g": 46.0,
+      "carbs_g": 63.0,
+      "fat_g": 27.0,
+      "cholesterol_mg": 135.0,
+      "sodium_mg": 1800.0,
+      "fiber_g": 5.0,
+      "sugars_g": 15.0
+     },
+     "allergens": [
+      "wheat",
+      "soys",
+      "egg"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-sweet-onion-teriyaki-chicken",
+     "name": "Sweet Onion Teriyaki Chicken",
+     "serving_size": "360g",
+     "calories": 620,
+     "nutrients": {
+      "protein_g": 45.0,
+      "carbs_g": 76.0,
+      "fat_g": 16.0,
+      "cholesterol_mg": 120.0,
+      "sodium_mg": 1690.0,
+      "fiber_g": 6.0,
+      "sugars_g": 22.0
+     },
+     "allergens": [
+      "wheat",
+      "soys",
+      "sesame"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-b-m-t",
+     "name": "B.M.T.",
+     "serving_size": "310g",
+     "calories": 810,
+     "nutrients": {
+      "protein_g": 35.0,
+      "carbs_g": 58.0,
+      "fat_g": 47.0,
+      "cholesterol_mg": 125.0,
+      "sodium_mg": 2110.0,
+      "fiber_g": 5.0,
+      "sugars_g": 7.0
+     },
+     "allergens": [
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-spicy-italian",
+     "name": "Spicy Italian",
+     "serving_size": "318g",
+     "calories": 910,
+     "nutrients": {
+      "protein_g": 34.0,
+      "carbs_g": 58.0,
+      "fat_g": 58.0,
+      "cholesterol_mg": 145.0,
+      "sodium_mg": 2360.0,
+      "fiber_g": 5.0,
+      "sugars_g": 7.0
+     },
+     "allergens": [
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-5-meat-italian",
+     "name": "5 Meat Italian",
+     "serving_size": "450g",
+     "calories": 1010,
+     "nutrients": {
+      "protein_g": 39.0,
+      "carbs_g": 69.0,
+      "fat_g": 56.0,
+      "cholesterol_mg": 195.0,
+      "sodium_mg": 2670.0,
+      "fiber_g": 5.0,
+      "sugars_g": 9.0
+     },
+     "allergens": [
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-meatball-marinara",
+     "name": "Meatball Marinara",
+     "serving_size": "397g",
+     "calories": 890,
+     "nutrients": {
+      "protein_g": 40.0,
+      "carbs_g": 78.0,
+      "fat_g": 49.0,
+      "cholesterol_mg": 95.0,
+      "sodium_mg": 1950.0,
+      "fiber_g": 7.0,
+      "sugars_g": 13.0
+     },
+     "allergens": [
+      "wheat",
+      "milk",
+      "soys"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-meatball-pepperoni",
+     "name": "Meatball Pepperoni",
+     "serving_size": "433g",
+     "calories": 1060,
+     "nutrients": {
+      "protein_g": 47.0,
+      "carbs_g": 83.0,
+      "fat_g": 63.0,
+      "cholesterol_mg": 135.0,
+      "sodium_mg": 2730.0,
+      "fiber_g": 8.0,
+      "sugars_g": 14.0
+     },
+     "allergens": [
+      "wheat",
+      "milk",
+      "soys"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-oven-roasted-turkey",
+     "name": "Oven-Roasted Turkey",
+     "serving_size": "309g",
+     "calories": 610,
+     "nutrients": {
+      "protein_g": 38.0,
+      "carbs_g": 53.0,
+      "fat_g": 27.0,
+      "cholesterol_mg": 85.0,
+      "sodium_mg": 1660.0,
+      "fiber_g": 4.0,
+      "sugars_g": 6.0
+     },
+     "allergens": [
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-black-forest-ham",
+     "name": "Black Forest Ham",
+     "serving_size": "309g",
+     "calories": 630,
+     "nutrients": {
+      "protein_g": 36.0,
+      "carbs_g": 55.0,
+      "fat_g": 28.0,
+      "cholesterol_mg": 85.0,
+      "sodium_mg": 1740.0,
+      "fiber_g": 4.0,
+      "sugars_g": 7.0
+     },
+     "allergens": [
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-roast-beef",
+     "name": "Roast Beef",
+     "serving_size": "337g",
+     "calories": 660,
+     "nutrients": {
+      "protein_g": 48.0,
+      "carbs_g": 55.0,
+      "fat_g": 27.0,
+      "cholesterol_mg": 100.0,
+      "sodium_mg": 1600.0,
+      "fiber_g": 4.0,
+      "sugars_g": 7.0
+     },
+     "allergens": [
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-cold-cut-combo",
+     "name": "Cold Cut Combo",
+     "serving_size": "323g",
+     "calories": 720,
+     "nutrients": {
+      "protein_g": 32.0,
+      "carbs_g": 55.0,
+      "fat_g": 40.0,
+      "cholesterol_mg": 125.0,
+      "sodium_mg": 1990.0,
+      "fiber_g": 4.0,
+      "sugars_g": 6.0
+     },
+     "allergens": [
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-tuna",
+     "name": "Tuna",
+     "serving_size": "230g",
+     "calories": 900,
+     "nutrients": {
+      "protein_g": 36.0,
+      "carbs_g": 52.0,
+      "fat_g": 59.0,
+      "cholesterol_mg": 100.0,
+      "sodium_mg": 1310.0,
+      "fiber_g": 4.0,
+      "sugars_g": 6.0
+     },
+     "allergens": [
+      "wheat",
+      "egg",
+      "fish",
+      "soys"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-veggie-delite",
+     "name": "Veggie Delite",
+     "serving_size": "210g",
+     "calories": 400,
+     "nutrients": {
+      "protein_g": 15.0,
+      "carbs_g": 53.0,
+      "fat_g": 13.0,
+      "cholesterol_mg": 20.0,
+      "sodium_mg": 690.0,
+      "fiber_g": 4.0,
+      "sugars_g": 6.0
+     },
+     "allergens": [
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-all-american-club",
+     "name": "All American Club",
+     "serving_size": "333g",
+     "calories": 760,
+     "nutrients": {
+      "protein_g": 44.0,
+      "carbs_g": 57.0,
+      "fat_g": 39.0,
+      "cholesterol_mg": 120.0,
+      "sodium_mg": 2220.0,
+      "fiber_g": 5.0,
+      "sugars_g": 7.0
+     },
+     "allergens": [
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-subway-club",
+     "name": "Subway Club",
+     "serving_size": "374g",
+     "calories": 690,
+     "nutrients": {
+      "protein_g": 48.0,
+      "carbs_g": 58.0,
+      "fat_g": 30.0,
+      "cholesterol_mg": 125.0,
+      "sodium_mg": 2300.0,
+      "fiber_g": 6.0,
+      "sugars_g": 10.0
+     },
+     "allergens": [
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-baja-chicken",
+     "name": "Baja Chicken",
+     "serving_size": "184g",
+     "calories": 330,
+     "nutrients": {
+      "protein_g": 24.0,
+      "carbs_g": 30.0,
+      "fat_g": 13.0,
+      "cholesterol_mg": 70.0,
+      "sodium_mg": 750.0,
+      "fiber_g": 2.0,
+      "sugars_g": 2.0
+     },
+     "allergens": [],
+     "tags": []
+    },
+    {
+     "id": "subway-italian-trio",
+     "name": "Italian Trio",
+     "serving_size": "192g",
+     "calories": 480,
+     "nutrients": {
+      "protein_g": 22.0,
+      "carbs_g": 32.0,
+      "fat_g": 29.0,
+      "cholesterol_mg": 80.0,
+      "sodium_mg": 1580.0,
+      "fiber_g": 2.0,
+      "sugars_g": 3.0
+     },
+     "allergens": [],
+     "tags": []
+    },
+    {
+     "id": "subway-peppercorn-ranch-chicken",
+     "name": "Peppercorn Ranch Chicken",
+     "serving_size": "190g",
+     "calories": 330,
+     "nutrients": {
+      "protein_g": 24.0,
+      "carbs_g": 30.0,
+      "fat_g": 13.0,
+      "cholesterol_mg": 70.0,
+      "sodium_mg": 800.0,
+      "fiber_g": 2.0,
+      "sugars_g": 2.0
+     },
+     "allergens": [],
+     "tags": []
+    },
+    {
+     "id": "subway-turkey-ham",
+     "name": "Turkey & Ham",
+     "serving_size": "193g",
+     "calories": 320,
+     "nutrients": {
+      "protein_g": 21.0,
+      "carbs_g": 32.0,
+      "fat_g": 11.0,
+      "cholesterol_mg": 50.0,
+      "sodium_mg": 1260.0,
+      "fiber_g": 2.0,
+      "sugars_g": 3.0
+     },
+     "allergens": [],
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "Salads",
+   "items": [
+    {
+     "id": "subway-steak-philly",
+     "name": "Steak Philly",
+     "serving_size": "409g",
+     "calories": 450,
+     "nutrients": {
+      "protein_g": 26.0,
+      "carbs_g": 16.0,
+      "fat_g": 35.0,
+      "cholesterol_mg": 115.0,
+      "sodium_mg": 1080.0,
+      "fiber_g": 4.0,
+      "sugars_g": 6.0
+     },
+     "allergens": [
+      "milk"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-chipotle-philly",
+     "name": "Chipotle Philly",
+     "serving_size": "415g",
+     "calories": 400,
+     "nutrients": {
+      "protein_g": 25.0,
+      "carbs_g": 15.0,
+      "fat_g": 28.0,
+      "cholesterol_mg": 95.0,
+      "sodium_mg": 1260.0,
+      "fiber_g": 4.0,
+      "sugars_g": 5.0
+     },
+     "allergens": [
+      "milk",
+      "egg"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-cheesy-garlic-steak",
+     "name": "Cheesy Garlic Steak",
+     "serving_size": "434g",
+     "calories": 460,
+     "nutrients": {
+      "protein_g": 23.0,
+      "carbs_g": 21.0,
+      "fat_g": 32.0,
+      "cholesterol_mg": 80.0,
+      "sodium_mg": 1180.0,
+      "fiber_g": 5.0,
+      "sugars_g": 6.0
+     },
+     "allergens": [
+      "milk"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-grilled-chicken",
+     "name": "Grilled Chicken",
+     "serving_size": "415g",
+     "calories": 440,
+     "nutrients": {
+      "protein_g": 34.0,
+      "carbs_g": 15.0,
+      "fat_g": 29.0,
+      "cholesterol_mg": 110.0,
+      "sodium_mg": 1020.0,
+      "fiber_g": 5.0,
+      "sugars_g": 6.0
+     },
+     "allergens": [
+      "soys"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-chicken-bacon-ranch",
+     "name": "Chicken & Bacon Ranch",
+     "serving_size": "430g",
+     "calories": 490,
+     "nutrients": {
+      "protein_g": 35.0,
+      "carbs_g": 16.0,
+      "fat_g": 33.0,
+      "cholesterol_mg": 125.0,
+      "sodium_mg": 1220.0,
+      "fiber_g": 4.0,
+      "sugars_g": 6.0
+     },
+     "allergens": [
+      "soys",
+      "milk",
+      "egg"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-spicy-nacho-chicken",
+     "name": "Spicy Nacho Chicken",
+     "serving_size": "420g",
+     "calories": 320,
+     "nutrients": {
+      "protein_g": 20.0,
+      "carbs_g": 20.0,
+      "fat_g": 19.0,
+      "cholesterol_mg": 65.0,
+      "sodium_mg": 1220.0,
+      "fiber_g": 4.0,
+      "sugars_g": 5.0
+     },
+     "allergens": [
+      "soys",
+      "milk"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-honey-mustard-bbq-chicken",
+     "name": "Honey Mustard BBQ Chicken",
+     "serving_size": "454g",
+     "calories": 420,
+     "nutrients": {
+      "protein_g": 25.0,
+      "carbs_g": 24.0,
+      "fat_g": 24.0,
+      "cholesterol_mg": 90.0,
+      "sodium_mg": 1280.0,
+      "fiber_g": 4.0,
+      "sugars_g": 13.0
+     },
+     "allergens": [
+      "soys",
+      "egg"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-sweet-onion-teriyaki-chicken",
+     "name": "Sweet Onion Teriyaki Chicken",
+     "serving_size": "423g",
+     "calories": 300,
+     "nutrients": {
+      "protein_g": 22.0,
+      "carbs_g": 27.0,
+      "fat_g": 10.0,
+      "cholesterol_mg": 70.0,
+      "sodium_mg": 1100.0,
+      "fiber_g": 4.0,
+      "sugars_g": 18.0
+     },
+     "allergens": [
+      "soys",
+      "sesame",
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-b-m-t",
+     "name": "B.M.T.",
+     "serving_size": "407g",
+     "calories": 540,
+     "nutrients": {
+      "protein_g": 22.0,
+      "carbs_g": 16.0,
+      "fat_g": 46.0,
+      "cholesterol_mg": 90.0,
+      "sodium_mg": 1250.0,
+      "fiber_g": 4.0,
+      "sugars_g": 6.0
+     },
+     "allergens": [],
+     "tags": []
+    },
+    {
+     "id": "subway-spicy-italian",
+     "name": "Spicy Italian",
+     "serving_size": "407g",
+     "calories": 610,
+     "nutrients": {
+      "protein_g": 22.0,
+      "carbs_g": 16.0,
+      "fat_g": 54.0,
+      "cholesterol_mg": 100.0,
+      "sodium_mg": 1450.0,
+      "fiber_g": 4.0,
+      "sugars_g": 6.0
+     },
+     "allergens": [],
+     "tags": []
+    },
+    {
+     "id": "subway-5-meat-italian",
+     "name": "5 Meat Italian",
+     "serving_size": "471g",
+     "calories": 610,
+     "nutrients": {
+      "protein_g": 35.0,
+      "carbs_g": 18.0,
+      "fat_g": 47.0,
+      "cholesterol_mg": 120.0,
+      "sodium_mg": 1690.0,
+      "fiber_g": 4.0,
+      "sugars_g": 7.0
+     },
+     "allergens": [],
+     "tags": []
+    },
+    {
+     "id": "subway-meatball-marinara",
+     "name": "Meatball Marinara",
+     "serving_size": "484g",
+     "calories": 530,
+     "nutrients": {
+      "protein_g": 23.0,
+      "carbs_g": 28.0,
+      "fat_g": 39.0,
+      "cholesterol_mg": 60.0,
+      "sodium_mg": 1360.0,
+      "fiber_g": 6.0,
+      "sugars_g": 11.0
+     },
+     "allergens": [
+      "milk",
+      "soys",
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-meatball-pepperoni",
+     "name": "Meatball Pepperoni",
+     "serving_size": "502g",
+     "calories": 610,
+     "nutrients": {
+      "protein_g": 20.0,
+      "carbs_g": 29.0,
+      "fat_g": 47.0,
+      "cholesterol_mg": 80.0,
+      "sodium_mg": 1650.0,
+      "fiber_g": 6.0,
+      "sugars_g": 11.0
+     },
+     "allergens": [
+      "milk",
+      "soys",
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-oven-roasted-turkey",
+     "name": "Oven-Roasted Turkey",
+     "serving_size": "400g",
+     "calories": 410,
+     "nutrients": {
+      "protein_g": 21.0,
+      "carbs_g": 14.0,
+      "fat_g": 33.0,
+      "cholesterol_mg": 65.0,
+      "sodium_mg": 910.0,
+      "fiber_g": 3.0,
+      "sugars_g": 6.0
+     },
+     "allergens": [],
+     "tags": []
+    },
+    {
+     "id": "subway-black-forest-ham",
+     "name": "Black Forest Ham",
+     "serving_size": "400g",
+     "calories": 420,
+     "nutrients": {
+      "protein_g": 20.0,
+      "carbs_g": 16.0,
+      "fat_g": 33.0,
+      "cholesterol_mg": 65.0,
+      "sodium_mg": 950.0,
+      "fiber_g": 3.0,
+      "sugars_g": 7.0
+     },
+     "allergens": [],
+     "tags": []
+    },
+    {
+     "id": "subway-roast-beef",
+     "name": "Roast Beef",
+     "serving_size": "415g",
+     "calories": 440,
+     "nutrients": {
+      "protein_g": 26.0,
+      "carbs_g": 16.0,
+      "fat_g": 33.0,
+      "cholesterol_mg": 80.0,
+      "sodium_mg": 880.0,
+      "fiber_g": 3.0,
+      "sugars_g": 7.0
+     },
+     "allergens": [],
+     "tags": []
+    },
+    {
+     "id": "subway-cold-cut-combo",
+     "name": "Cold Cut Combo",
+     "serving_size": "408g",
+     "calories": 470,
+     "nutrients": {
+      "protein_g": 20.0,
+      "carbs_g": 15.0,
+      "fat_g": 39.0,
+      "cholesterol_mg": 85.0,
+      "sodium_mg": 1150.0,
+      "fiber_g": 3.0,
+      "sugars_g": 6.0
+     },
+     "allergens": [],
+     "tags": []
+    },
+    {
+     "id": "subway-tuna",
+     "name": "Tuna",
+     "serving_size": "390g",
+     "calories": 410,
+     "nutrients": {
+      "protein_g": 20.0,
+      "carbs_g": 14.0,
+      "fat_g": 33.0,
+      "cholesterol_mg": 60.0,
+      "sodium_mg": 950.0,
+      "fiber_g": 3.0,
+      "sugars_g": 5.0
+     },
+     "allergens": [
+      "egg",
+      "fish",
+      "soys"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-veggie-delite",
+     "name": "Veggie Delite",
+     "serving_size": "316g",
+     "calories": 150,
+     "nutrients": {
+      "protein_g": 10.0,
+      "carbs_g": 13.0,
+      "fat_g": 5.0,
+      "cholesterol_mg": 20.0,
+      "sodium_mg": 320.0,
+      "fiber_g": 3.0,
+      "sugars_g": 5.0
+     },
+     "allergens": [],
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "Desserts & Sides",
+   "items": [
+    {
+     "id": "subway-chocolate-chip-cookie",
+     "name": "Chocolate Chip Cookie",
+     "serving_size": "45g",
+     "calories": 210,
+     "nutrients": {
+      "protein_g": 2.0,
+      "carbs_g": 30.0,
+      "fat_g": 10.0,
+      "cholesterol_mg": 10.0,
+      "sodium_mg": 120.0,
+      "fiber_g": 1.0,
+      "sugars_g": 18.0
+     },
+     "allergens": [
+      "wheat",
+      "egg",
+      "milk",
+      "soys"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-double-chocolate-cookie",
+     "name": "Double Chocolate Cookie",
+     "serving_size": "45g",
+     "calories": 210,
+     "nutrients": {
+      "protein_g": 2.0,
+      "carbs_g": 29.0,
+      "fat_g": 9.0,
+      "cholesterol_mg": 15.0,
+      "sodium_mg": 125.0,
+      "fiber_g": 1.0,
+      "sugars_g": 20.0
+     },
+     "allergens": [
+      "wheat",
+      "egg",
+      "milk",
+      "soys"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-oatmeal-raisin-cookie",
+     "name": "Oatmeal Raisin Cookie",
+     "serving_size": "45g",
+     "calories": 200,
+     "nutrients": {
+      "protein_g": 2.0,
+      "carbs_g": 30.0,
+      "fat_g": 8.0,
+      "cholesterol_mg": 15.0,
+      "sodium_mg": 110.0,
+      "fiber_g": 1.0,
+      "sugars_g": 16.0
+     },
+     "allergens": [
+      "wheat",
+      "egg",
+      "milk",
+      "soys"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-naturally-flavored-raspberry-cheesecake-cookie",
+     "name": "Naturally Flavored Raspberry Cheesecake Cookie",
+     "serving_size": "45g",
+     "calories": 210,
+     "nutrients": {
+      "protein_g": 2.0,
+      "carbs_g": 29.0,
+      "fat_g": 9.0,
+      "cholesterol_mg": 15.0,
+      "sodium_mg": 115.0,
+      "sugars_g": 16.0
+     },
+     "allergens": [
+      "wheat",
+      "egg",
+      "milk",
+      "soys"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-white-chip-macadamia-nut-cookie",
+     "name": "White Chip Macadamia Nut Cookie",
+     "serving_size": "45g",
+     "calories": 210,
+     "nutrients": {
+      "protein_g": 2.0,
+      "carbs_g": 28.0,
+      "fat_g": 10.0,
+      "cholesterol_mg": 15.0,
+      "sodium_mg": 125.0,
+      "fiber_g": 1.0,
+      "sugars_g": 17.0
+     },
+     "allergens": [
+      "wheat",
+      "egg",
+      "milk",
+      "soys",
+      "tree-nuts"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-applesauce",
+     "name": "Applesauce",
+     "serving_size": "90g",
+     "calories": 70,
+     "nutrients": {
+      "carbs_g": 16.0,
+      "fiber_g": 1.0,
+      "sugars_g": 13.0
+     },
+     "allergens": [],
+     "tags": []
+    },
+    {
+     "id": "subway-hash-browns",
+     "name": "Hash Browns",
+     "serving_size": "108g",
+     "calories": 190,
+     "nutrients": {
+      "protein_g": 3.0,
+      "carbs_g": 24.0,
+      "fat_g": 9.0,
+      "sodium_mg": 600.0,
+      "fiber_g": 3.0,
+      "sugars_g": 1.0
+     },
+     "allergens": [],
+     "tags": []
+    },
+    {
+     "id": "subway-cookie-footlong-chocolate-chip",
+     "name": "Cookie, Footlong Chocolate Chip",
+     "serving_size": "181g",
+     "calories": 690,
+     "nutrients": {
+      "protein_g": 14.0,
+      "carbs_g": 101.0,
+      "fat_g": 28.0,
+      "cholesterol_mg": 61.0,
+      "sodium_mg": 1330.0,
+      "fiber_g": 4.0,
+      "sugars_g": 50.0
+     },
+     "allergens": [
+      "wheat",
+      "egg",
+      "milk",
+      "soys"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-broccoli-cheddar",
+     "name": "Broccoli Cheddar",
+     "serving_size": "227g",
+     "calories": 200,
+     "nutrients": {
+      "protein_g": 9.0,
+      "carbs_g": 16.0,
+      "fat_g": 13.0,
+      "cholesterol_mg": 45.0,
+      "sodium_mg": 960.0,
+      "fiber_g": 2.0,
+      "sugars_g": 5.0
+     },
+     "allergens": [
+      "milk",
+      "soys",
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-chicken-noodle",
+     "name": "Chicken Noodle",
+     "serving_size": "227g",
+     "calories": 70,
+     "nutrients": {
+      "protein_g": 7.0,
+      "carbs_g": 15.0,
+      "fat_g": 3.0,
+      "cholesterol_mg": 15.0,
+      "sodium_mg": 1160.0,
+      "fiber_g": 1.0,
+      "sugars_g": 2.0
+     },
+     "allergens": [
+      "egg",
+      "soys",
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "subway-loaded-baked-potato-with-bacon",
+     "name": "Loaded Baked Potato with Bacon",
+     "serving_size": "227g",
+     "calories": 200,
+     "nutrients": {
+      "protein_g": 9.0,
+      "carbs_g": 14.0,
+      "fat_g": 10.0,
+      "cholesterol_mg": 15.0,
+      "sodium_mg": 910.0,
+      "fiber_g": 2.0,
+      "sugars_g": 3.0
+     },
+     "allergens": [
+      "milk",
+      "soys",
+      "wheat"
+     ],
+     "tags": []
+    }
+   ]
+  }
+ ]
+}

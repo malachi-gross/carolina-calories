@@ -1,0 +1,1592 @@
+{
+ "slug": "bojangles",
+ "name": "Bojangles",
+ "venue": "Carolina Union",
+ "sections": [
+  {
+   "name": "Biscuits",
+   "items": [
+    {
+     "id": "bojangles-plain-biscuit",
+     "name": "Plain Biscuit",
+     "serving_size": "1",
+     "calories": 310,
+     "nutrients": {
+      "protein_g": 6.0,
+      "carbs_g": 37.0,
+      "fat_g": 15.0,
+      "sodium_mg": 780.0,
+      "fiber_g": 1.0,
+      "sugars_g": 4.0
+     },
+     "allergens": [
+      "milk",
+      "soy",
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-bacon-egg-cheese-biscuit",
+     "name": "Bacon, Egg & Cheese Biscuit",
+     "serving_size": "1",
+     "calories": 510,
+     "nutrients": {
+      "protein_g": 28.0,
+      "carbs_g": 40.0,
+      "fat_g": 27.0,
+      "cholesterol_mg": 215.0,
+      "sodium_mg": 1750.0,
+      "sugars_g": 5.0
+     },
+     "allergens": [
+      "egg",
+      "milk",
+      "soy",
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-sausage-biscuit",
+     "name": "Sausage Biscuit",
+     "serving_size": "1",
+     "calories": 470,
+     "nutrients": {
+      "protein_g": 15.0,
+      "carbs_g": 38.0,
+      "fat_g": 28.0,
+      "cholesterol_mg": 40.0,
+      "sodium_mg": 1160.0,
+      "fiber_g": 1.0,
+      "sugars_g": 4.0
+     },
+     "allergens": [
+      "milk",
+      "soy",
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-sausage-egg-biscuit",
+     "name": "Sausage & Egg Biscuit",
+     "serving_size": "1",
+     "calories": 550,
+     "nutrients": {
+      "protein_g": 21.0,
+      "carbs_g": 38.0,
+      "fat_g": 34.0,
+      "cholesterol_mg": 215.0,
+      "sodium_mg": 1320.0,
+      "fiber_g": 1.0,
+      "sugars_g": 4.0
+     },
+     "allergens": [
+      "egg",
+      "milk",
+      "soy",
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-country-ham-biscuit",
+     "name": "Country Ham Biscuit",
+     "serving_size": "1",
+     "calories": 380,
+     "nutrients": {
+      "protein_g": 14.0,
+      "carbs_g": 38.0,
+      "fat_g": 20.0,
+      "cholesterol_mg": 35.0,
+      "sodium_mg": 1570.0,
+      "fiber_g": 1.0,
+      "sugars_g": 4.0
+     },
+     "allergens": [
+      "milk",
+      "soy",
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-country-ham-egg-biscuit",
+     "name": "Country Ham & Egg Biscuit",
+     "serving_size": "1",
+     "calories": 460,
+     "nutrients": {
+      "protein_g": 20.0,
+      "carbs_g": 38.0,
+      "fat_g": 25.0,
+      "cholesterol_mg": 205.0,
+      "sodium_mg": 1730.0,
+      "fiber_g": 1.0,
+      "sugars_g": 4.0
+     },
+     "allergens": [
+      "egg",
+      "milk",
+      "soy",
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-cajun-filet-biscuit",
+     "name": "Cajun Filet Biscuit®",
+     "serving_size": "1",
+     "calories": 570,
+     "nutrients": {
+      "protein_g": 23.0,
+      "carbs_g": 57.0,
+      "fat_g": 27.0,
+      "cholesterol_mg": 50.0,
+      "sodium_mg": 1720.0,
+      "fiber_g": 1.0,
+      "sugars_g": 4.0
+     },
+     "allergens": [
+      "milk",
+      "soy",
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-bo-s-chicken-biscuit",
+     "name": "Bo’s Chicken Biscuit",
+     "serving_size": "1",
+     "calories": 570,
+     "nutrients": {
+      "protein_g": 23.0,
+      "carbs_g": 57.0,
+      "fat_g": 27.0,
+      "cholesterol_mg": 50.0,
+      "sodium_mg": 1720.0,
+      "fiber_g": 1.0,
+      "sugars_g": 4.0
+     },
+     "allergens": [
+      "milk",
+      "soy",
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-steak-biscuit",
+     "name": "Steak Biscuit",
+     "serving_size": "1",
+     "calories": 620,
+     "nutrients": {
+      "protein_g": 16.0,
+      "carbs_g": 48.0,
+      "fat_g": 40.0,
+      "cholesterol_mg": 55.0,
+      "sodium_mg": 1400.0,
+      "fiber_g": 1.0,
+      "sugars_g": 4.0
+     },
+     "allergens": [
+      "milk",
+      "soy",
+      "wheat"
+     ],
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "Sandwiches",
+   "items": [
+    {
+     "id": "bojangles-bo-s-chicken-sandwich",
+     "name": "Bo’s Chicken Sandwich",
+     "serving_size": "1",
+     "calories": 670,
+     "nutrients": {
+      "protein_g": 31.0,
+      "carbs_g": 95.0,
+      "fat_g": 36.0,
+      "cholesterol_mg": 95.0,
+      "sodium_mg": 1730.0,
+      "sugars_g": 8.0
+     },
+     "allergens": [
+      "egg",
+      "milk",
+      "soy",
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-grilled-chicken-club-sandwich",
+     "name": "Grilled Chicken Club Sandwich",
+     "serving_size": "1",
+     "calories": 690,
+     "nutrients": {
+      "protein_g": 46.0,
+      "carbs_g": 39.0,
+      "fat_g": 39.0,
+      "cholesterol_mg": 125.0,
+      "sodium_mg": 2130.0,
+      "fiber_g": 1.0,
+      "sugars_g": 8.0
+     },
+     "allergens": [
+      "egg",
+      "milk",
+      "soy",
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-grilled-chicken-sandwich",
+     "name": "Grilled Chicken Sandwich",
+     "serving_size": "1",
+     "calories": 570,
+     "nutrients": {
+      "protein_g": 29.0,
+      "carbs_g": 36.0,
+      "fat_g": 33.0,
+      "cholesterol_mg": 85.0,
+      "sodium_mg": 1350.0,
+      "fiber_g": 1.0,
+      "sugars_g": 6.0
+     },
+     "allergens": [
+      "milk",
+      "soy",
+      "wheat"
+     ],
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "Salads",
+   "items": [
+    {
+     "id": "bojangles-garden-salad",
+     "name": "Garden Salad",
+     "serving_size": "1",
+     "calories": 170,
+     "nutrients": {
+      "protein_g": 14.0,
+      "carbs_g": 6.0,
+      "fat_g": 10.0,
+      "sodium_mg": 70.0,
+      "fiber_g": 2.0,
+      "sugars_g": 2.0
+     },
+     "allergens": [
+      "milk"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-grilled-chicken-salad",
+     "name": "Grilled Chicken Salad",
+     "serving_size": "1",
+     "calories": 360,
+     "nutrients": {
+      "protein_g": 40.0,
+      "carbs_g": 9.0,
+      "fat_g": 17.0,
+      "cholesterol_mg": 76.0,
+      "sodium_mg": 1180.0,
+      "fiber_g": 2.0,
+      "sugars_g": 2.0
+     },
+     "allergens": [
+      "milk"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-chicken-supremes-salad",
+     "name": "Chicken Supremes™ Salad",
+     "serving_size": "1",
+     "calories": 420,
+     "nutrients": {
+      "protein_g": 29.0,
+      "carbs_g": 23.0,
+      "fat_g": 22.0,
+      "cholesterol_mg": 50.0,
+      "sodium_mg": 530.0,
+      "fiber_g": 2.0,
+      "sugars_g": 2.0
+     },
+     "allergens": [
+      "milk"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-bo-bites-salad",
+     "name": "Bo Bites™ Salad",
+     "serving_size": "1",
+     "calories": 430,
+     "nutrients": {
+      "protein_g": 33.0,
+      "carbs_g": 21.0,
+      "fat_g": 24.0,
+      "cholesterol_mg": 70.0,
+      "sodium_mg": 700.0,
+      "fiber_g": 3.0,
+      "sugars_g": 3.0
+     },
+     "allergens": [
+      "milk"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-bo-s-house-salad",
+     "name": "Bo’s House Salad",
+     "serving_size": "1",
+     "calories": 780,
+     "nutrients": {
+      "protein_g": 49.0,
+      "carbs_g": 27.0,
+      "fat_g": 54.0,
+      "cholesterol_mg": 120.0,
+      "sodium_mg": 1790.0,
+      "fiber_g": 1.0,
+      "sugars_g": 6.0
+     },
+     "allergens": [
+      "egg",
+      "milk",
+      "soy"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-garden-salad",
+     "name": "Garden Salad",
+     "serving_size": "1",
+     "calories": 260,
+     "nutrients": {
+      "protein_g": 13.0,
+      "carbs_g": 11.0,
+      "fat_g": 19.0,
+      "sodium_mg": 430.0,
+      "fiber_g": 1.0,
+      "sugars_g": 5.0
+     },
+     "allergens": [
+      "egg",
+      "milk",
+      "soy",
+      "tree-nuts",
+      "peanuts",
+      "fish",
+      "shellfish",
+      "wheat"
+     ],
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "Sweets",
+   "items": [
+    {
+     "id": "bojangles-bo-berry-biscuit",
+     "name": "Bo-Berry Biscuit®",
+     "serving_size": "1",
+     "calories": 370,
+     "nutrients": {
+      "protein_g": 5.0,
+      "carbs_g": 49.0,
+      "fat_g": 17.0,
+      "sodium_mg": 720.0,
+      "fiber_g": 1.0,
+      "sugars_g": 18.0
+     },
+     "allergens": [
+      "egg",
+      "milk",
+      "soy",
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-cinnamon-biscuit",
+     "name": "Cinnamon Biscuit",
+     "serving_size": "1",
+     "calories": 490,
+     "nutrients": {
+      "protein_g": 6.0,
+      "carbs_g": 57.0,
+      "fat_g": 27.0,
+      "sodium_mg": 910.0,
+      "fiber_g": 1.0,
+      "sugars_g": 21.0
+     },
+     "allergens": [
+      "egg",
+      "milk",
+      "soy",
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-cinnamon-twist",
+     "name": "Cinnamon Twist",
+     "serving_size": "1",
+     "calories": 380,
+     "nutrients": {
+      "protein_g": 3.0,
+      "carbs_g": 38.0,
+      "fat_g": 24.0,
+      "sodium_mg": 300.0,
+      "fiber_g": 1.0,
+      "sugars_g": 15.0
+     },
+     "allergens": [
+      "milk",
+      "soy",
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-sweet-potato-pie",
+     "name": "Sweet Potato Pie",
+     "serving_size": "1",
+     "calories": 350,
+     "nutrients": {
+      "protein_g": 3.0,
+      "carbs_g": 41.0,
+      "fat_g": 20.0,
+      "cholesterol_mg": 10.0,
+      "sodium_mg": 100.0,
+      "fiber_g": 1.0,
+      "sugars_g": 18.0
+     },
+     "allergens": [
+      "egg",
+      "milk",
+      "wheat"
+     ],
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "Kids Meal",
+   "items": [
+    {
+     "id": "bojangles-2-piece-supremes",
+     "name": "2 Piece Supremes",
+     "serving_size": "1",
+     "calories": 580,
+     "nutrients": {
+      "protein_g": 23.0,
+      "carbs_g": 59.0,
+      "fat_g": 28.0,
+      "cholesterol_mg": 50.0,
+      "sodium_mg": 1740.0,
+      "fiber_g": 2.0,
+      "sugars_g": 6.0
+     },
+     "allergens": [
+      "milk",
+      "soy",
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-bo-s-chicken-tenders-2-pc",
+     "name": "Bo’s Chicken Tenders 2 pc",
+     "serving_size": "2 pc",
+     "calories": 720,
+     "nutrients": {
+      "protein_g": 36.0,
+      "carbs_g": 76.0,
+      "fat_g": 29.0,
+      "cholesterol_mg": 82.0,
+      "sodium_mg": 2390.0,
+      "fiber_g": 1.0,
+      "sugars_g": 7.0
+     },
+     "allergens": [
+      "milk",
+      "soy",
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-chicken-leg",
+     "name": "Chicken Leg",
+     "serving_size": "1",
+     "calories": 520,
+     "nutrients": {
+      "protein_g": 16.0,
+      "carbs_g": 50.0,
+      "fat_g": 29.0,
+      "cholesterol_mg": 55.0,
+      "sodium_mg": 1650.0,
+      "fiber_g": 3.0,
+      "sugars_g": 6.0
+     },
+     "allergens": [
+      "milk",
+      "soy",
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-mac-n-cheese",
+     "name": "Mac 'N Cheese",
+     "serving_size": "1",
+     "calories": 610,
+     "nutrients": {
+      "protein_g": 15.0,
+      "carbs_g": 63.0,
+      "fat_g": 33.0,
+      "cholesterol_mg": 20.0,
+      "sodium_mg": 2120.0,
+      "fiber_g": 3.0,
+      "sugars_g": 9.0
+     },
+     "allergens": [
+      "milk",
+      "soy",
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-bo-bites-4-pc",
+     "name": "Bo Bites™ 4 pc",
+     "serving_size": "4 pc",
+     "calories": 550,
+     "nutrients": {
+      "protein_g": 23.0,
+      "carbs_g": 54.0,
+      "fat_g": 27.0,
+      "cholesterol_mg": 56.0,
+      "sodium_mg": 1790.0,
+      "fiber_g": 4.0,
+      "sugars_g": 7.0
+     },
+     "allergens": [
+      "egg",
+      "milk",
+      "soy",
+      "wheat"
+     ],
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "Chicken",
+   "items": [
+    {
+     "id": "bojangles-breast",
+     "name": "Breast",
+     "serving_size": "1 pc",
+     "calories": 540,
+     "nutrients": {
+      "protein_g": 41.0,
+      "carbs_g": 24.0,
+      "fat_g": 29.0,
+      "cholesterol_mg": 130.0,
+      "sodium_mg": 580.0,
+      "fiber_g": 1.0
+     },
+     "allergens": [
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-leg",
+     "name": "Leg",
+     "serving_size": "1 pc",
+     "calories": 190,
+     "nutrients": {
+      "protein_g": 10.0,
+      "carbs_g": 8.0,
+      "fat_g": 13.0,
+      "cholesterol_mg": 55.0,
+      "sodium_mg": 370.0
+     },
+     "allergens": [
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-thigh",
+     "name": "Thigh",
+     "serving_size": "1 pc",
+     "calories": 240,
+     "nutrients": {
+      "protein_g": 21.0,
+      "carbs_g": 14.0,
+      "fat_g": 10.0,
+      "cholesterol_mg": 100.0,
+      "sodium_mg": 600.0,
+      "fiber_g": 1.0
+     },
+     "allergens": [
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-wing",
+     "name": "Wing",
+     "serving_size": "1 pc",
+     "calories": 150,
+     "nutrients": {
+      "protein_g": 10.0,
+      "carbs_g": 8.0,
+      "fat_g": 8.0,
+      "cholesterol_mg": 30.0,
+      "sodium_mg": 300.0
+     },
+     "allergens": [
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-supremes-4-pc",
+     "name": "Supremes 4 pc",
+     "serving_size": "4 pc",
+     "calories": 500,
+     "nutrients": {
+      "protein_g": 32.0,
+      "carbs_g": 33.0,
+      "fat_g": 25.0,
+      "cholesterol_mg": 100.0,
+      "sodium_mg": 920.0
+     },
+     "allergens": [
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-bo-s-chicken-tenders-3-pc",
+     "name": "Bo’s Chicken Tenders 3 pc",
+     "serving_size": "3 pc",
+     "calories": 310,
+     "nutrients": {
+      "protein_g": 36.0,
+      "carbs_g": 17.0,
+      "fat_g": 10.0,
+      "cholesterol_mg": 105.0,
+      "sodium_mg": 1220.0,
+      "sugars_g": 1.0
+     },
+     "allergens": [
+      "soy",
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-bo-s-chicken-tenders-4-pc",
+     "name": "Bo’s Chicken Tenders 4 pc",
+     "serving_size": "4 pc",
+     "calories": 410,
+     "nutrients": {
+      "protein_g": 48.0,
+      "carbs_g": 23.0,
+      "fat_g": 14.0,
+      "cholesterol_mg": 145.0,
+      "sodium_mg": 1630.0,
+      "fiber_g": 1.0,
+      "sugars_g": 2.0
+     },
+     "allergens": [
+      "soy",
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-bo-s-chicken-tenders-5-pc",
+     "name": "Bo’s Chicken Tenders 5 pc",
+     "serving_size": "5 pc",
+     "calories": 510,
+     "nutrients": {
+      "protein_g": 60.0,
+      "carbs_g": 29.0,
+      "fat_g": 17.0,
+      "cholesterol_mg": 180.0,
+      "sodium_mg": 2040.0,
+      "fiber_g": 1.0,
+      "sugars_g": 2.0
+     },
+     "allergens": [
+      "soy",
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-bo-bites-4pc-ala-carte",
+     "name": "Bo Bites™ 4pc Ala Carte",
+     "serving_size": "4 pc",
+     "calories": 220,
+     "nutrients": {
+      "protein_g": 16.0,
+      "carbs_g": 12.0,
+      "fat_g": 12.0,
+      "cholesterol_mg": 56.0,
+      "sodium_mg": 510.0,
+      "sugars_g": 1.0
+     },
+     "allergens": [
+      "milk",
+      "soy",
+      "wheat",
+      "sesame"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-bo-bites-6pc-ala-carte",
+     "name": "Bo Bites™ 6pc Ala Carte",
+     "serving_size": "6 pc",
+     "calories": 320,
+     "nutrients": {
+      "protein_g": 24.0,
+      "carbs_g": 18.0,
+      "fat_g": 18.0,
+      "cholesterol_mg": 84.0,
+      "sodium_mg": 760.0,
+      "fiber_g": 1.0,
+      "sugars_g": 1.0
+     },
+     "allergens": [
+      "milk",
+      "soy",
+      "wheat",
+      "sesame"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-bo-bites-9pc-ala-carte",
+     "name": "Bo Bites™ 9pc Ala Carte",
+     "serving_size": "9 pc",
+     "calories": 480,
+     "nutrients": {
+      "protein_g": 36.0,
+      "carbs_g": 27.0,
+      "fat_g": 27.0,
+      "cholesterol_mg": 126.0,
+      "sodium_mg": 1140.0,
+      "fiber_g": 1.0,
+      "sugars_g": 1.0
+     },
+     "allergens": [
+      "milk",
+      "soy",
+      "wheat",
+      "sesame"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-bo-bites-12pc-ala-carte",
+     "name": "Bo Bites™ 12pc Ala Carte",
+     "serving_size": "12 pc",
+     "calories": 640,
+     "nutrients": {
+      "protein_g": 48.0,
+      "carbs_g": 36.0,
+      "fat_g": 36.0,
+      "cholesterol_mg": 168.0,
+      "sodium_mg": 1520.0,
+      "fiber_g": 1.0,
+      "sugars_g": 2.0
+     },
+     "allergens": [
+      "milk",
+      "soy",
+      "wheat",
+      "sesame"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-bo-bites-20pc-ala-carte",
+     "name": "Bo Bites™ 20pc Ala Carte",
+     "serving_size": "20 pc",
+     "calories": 1060,
+     "nutrients": {
+      "protein_g": 80.0,
+      "carbs_g": 60.0,
+      "fat_g": 60.0,
+      "cholesterol_mg": 280.0,
+      "sodium_mg": 2520.0,
+      "fiber_g": 2.0,
+      "sugars_g": 2.0
+     },
+     "allergens": [
+      "milk",
+      "soy",
+      "wheat",
+      "sesame"
+     ],
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "Fixins",
+   "items": [
+    {
+     "id": "bojangles-bo-tato-rounds-small",
+     "name": "Bo-Tato Rounds® Small",
+     "serving_size": "Small",
+     "calories": 260,
+     "nutrients": {
+      "protein_g": 2.0,
+      "carbs_g": 27.0,
+      "fat_g": 16.0,
+      "cholesterol_mg": 10.0,
+      "sodium_mg": 590.0,
+      "fiber_g": 2.0
+     },
+     "allergens": [],
+     "tags": []
+    },
+    {
+     "id": "bojangles-bo-tato-rounds-medium",
+     "name": "Bo-Tato Rounds® Medium",
+     "serving_size": "Medium",
+     "calories": 390,
+     "nutrients": {
+      "protein_g": 3.0,
+      "carbs_g": 40.0,
+      "fat_g": 24.0,
+      "cholesterol_mg": 15.0,
+      "sodium_mg": 880.0,
+      "fiber_g": 3.0
+     },
+     "allergens": [],
+     "tags": []
+    },
+    {
+     "id": "bojangles-bo-tato-rounds-picnic",
+     "name": "Bo-Tato Rounds® Picnic",
+     "serving_size": "Picnic",
+     "calories": 650,
+     "nutrients": {
+      "protein_g": 5.0,
+      "carbs_g": 67.0,
+      "fat_g": 40.0,
+      "cholesterol_mg": 25.0,
+      "sodium_mg": 1470.0,
+      "fiber_g": 4.0
+     },
+     "allergens": [],
+     "tags": []
+    },
+    {
+     "id": "bojangles-bojangles-cajun-pintos-individual",
+     "name": "Bojangles Cajun Pintos® Individual",
+     "serving_size": "Individual",
+     "calories": 130,
+     "nutrients": {
+      "protein_g": 7.0,
+      "carbs_g": 24.0,
+      "fat_g": 0.5,
+      "sodium_mg": 850.0,
+      "fiber_g": 7.0,
+      "sugars_g": 5.0
+     },
+     "allergens": [],
+     "tags": []
+    },
+    {
+     "id": "bojangles-bojangles-cajun-pintos-picnic",
+     "name": "Bojangles Cajun Pintos® Picnic",
+     "serving_size": "Picnic",
+     "calories": 420,
+     "nutrients": {
+      "protein_g": 22.0,
+      "carbs_g": 81.0,
+      "fat_g": 2.0,
+      "sodium_mg": 2810.0,
+      "fiber_g": 23.0,
+      "sugars_g": 16.0
+     },
+     "allergens": [],
+     "tags": []
+    },
+    {
+     "id": "bojangles-bojangles-dirty-rice-individual",
+     "name": "Bojangles’ Dirty Rice® Individual",
+     "serving_size": "Individual",
+     "calories": 170,
+     "nutrients": {
+      "protein_g": 5.0,
+      "carbs_g": 23.0,
+      "fat_g": 6.0,
+      "cholesterol_mg": 10.0,
+      "sodium_mg": 680.0,
+      "sugars_g": 1.0
+     },
+     "allergens": [
+      "soy",
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-bojangles-dirty-rice-picnic",
+     "name": "Bojangles’ Dirty Rice® Picnic",
+     "serving_size": "Picnic",
+     "calories": 530,
+     "nutrients": {
+      "protein_g": 15.0,
+      "carbs_g": 74.0,
+      "fat_g": 18.0,
+      "cholesterol_mg": 30.0,
+      "sodium_mg": 2130.0,
+      "sugars_g": 2.0
+     },
+     "allergens": [
+      "soy",
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-cole-slaw-individual",
+     "name": "Cole Slaw Individual",
+     "serving_size": "Individual",
+     "calories": 170,
+     "nutrients": {
+      "protein_g": 1.0,
+      "carbs_g": 20.0,
+      "fat_g": 11.0,
+      "cholesterol_mg": 5.0,
+      "sodium_mg": 240.0,
+      "fiber_g": 2.0,
+      "sugars_g": 17.0
+     },
+     "allergens": [
+      "egg"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-cole-slaw-picnic",
+     "name": "Cole Slaw Picnic",
+     "serving_size": "Picnic",
+     "calories": 580,
+     "nutrients": {
+      "protein_g": 4.0,
+      "carbs_g": 65.0,
+      "fat_g": 35.0,
+      "cholesterol_mg": 15.0,
+      "sodium_mg": 810.0,
+      "fiber_g": 6.0,
+      "sugars_g": 55.0
+     },
+     "allergens": [
+      "egg"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-green-beans-individual",
+     "name": "Green Beans Individual",
+     "serving_size": "Individual",
+     "calories": 20,
+     "nutrients": {
+      "protein_g": 1.0,
+      "carbs_g": 5.0,
+      "sodium_mg": 500.0,
+      "fiber_g": 2.0,
+      "sugars_g": 2.0
+     },
+     "allergens": [
+      "milk",
+      "soy"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-green-beans-picnic",
+     "name": "Green Beans Picnic",
+     "serving_size": "Picnic",
+     "calories": 70,
+     "nutrients": {
+      "protein_g": 4.0,
+      "carbs_g": 15.0,
+      "fat_g": 0.5,
+      "sodium_mg": 1580.0,
+      "fiber_g": 5.0,
+      "sugars_g": 7.0
+     },
+     "allergens": [
+      "milk",
+      "soy"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-macaroni-n-cheese-individual",
+     "name": "Macaroni 'N Cheese Individual",
+     "serving_size": "Individual",
+     "calories": 280,
+     "nutrients": {
+      "protein_g": 8.0,
+      "carbs_g": 21.0,
+      "fat_g": 18.0,
+      "cholesterol_mg": 20.0,
+      "sodium_mg": 830.0,
+      "fiber_g": 1.0,
+      "sugars_g": 3.0
+     },
+     "allergens": [
+      "milk",
+      "soy",
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-macaroni-n-cheese-picnic",
+     "name": "Macaroni 'N Cheese Picnic",
+     "serving_size": "Picnic",
+     "calories": 870,
+     "nutrients": {
+      "protein_g": 24.0,
+      "carbs_g": 64.0,
+      "fat_g": 54.0,
+      "cholesterol_mg": 60.0,
+      "sodium_mg": 2550.0,
+      "fiber_g": 3.0,
+      "sugars_g": 9.0
+     },
+     "allergens": [
+      "milk",
+      "soy",
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-baked-macaroni-n-cheese-individual",
+     "name": "Baked Macaroni 'N Cheese Individual",
+     "serving_size": "Individual",
+     "calories": 260,
+     "nutrients": {
+      "protein_g": 8.0,
+      "carbs_g": 21.0,
+      "fat_g": 16.0,
+      "cholesterol_mg": 20.0,
+      "sodium_mg": 830.0,
+      "fiber_g": 1.0,
+      "sugars_g": 3.0
+     },
+     "allergens": [
+      "milk",
+      "soy",
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-baked-macaroni-n-cheese-picnic",
+     "name": "Baked Macaroni 'N Cheese Picnic",
+     "serving_size": "Picnic",
+     "calories": 790,
+     "nutrients": {
+      "protein_g": 24.0,
+      "carbs_g": 64.0,
+      "fat_g": 48.0,
+      "cholesterol_mg": 60.0,
+      "sodium_mg": 2550.0,
+      "fiber_g": 3.0,
+      "sugars_g": 9.0
+     },
+     "allergens": [
+      "milk",
+      "soy",
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-mashed-potatoes-n-gravy-individual",
+     "name": "Mashed Potatoes 'N Gravy Individual",
+     "serving_size": "Individual",
+     "calories": 120,
+     "nutrients": {
+      "protein_g": 4.0,
+      "carbs_g": 18.0,
+      "fat_g": 3.0,
+      "cholesterol_mg": 5.0,
+      "sodium_mg": 630.0,
+      "fiber_g": 1.0,
+      "sugars_g": 2.0
+     },
+     "allergens": [
+      "milk",
+      "soy",
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-mashed-potatoes-n-gravy-picnic",
+     "name": "Mashed Potatoes 'N Gravy Picnic",
+     "serving_size": "Picnic",
+     "calories": 410,
+     "nutrients": {
+      "protein_g": 13.0,
+      "carbs_g": 69.0,
+      "fat_g": 9.0,
+      "cholesterol_mg": 15.0,
+      "sodium_mg": 2190.0,
+      "fiber_g": 4.0,
+      "sugars_g": 7.0
+     },
+     "allergens": [
+      "milk",
+      "soy",
+      "wheat"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-grits-individual",
+     "name": "Grits Individual",
+     "serving_size": "Individual",
+     "calories": 90,
+     "nutrients": {
+      "protein_g": 2.0,
+      "carbs_g": 21.0,
+      "sodium_mg": 5.0,
+      "fiber_g": 1.0
+     },
+     "allergens": [],
+     "tags": []
+    },
+    {
+     "id": "bojangles-grits-picnic",
+     "name": "Grits Picnic",
+     "serving_size": "Picnic",
+     "calories": 280,
+     "nutrients": {
+      "protein_g": 6.0,
+      "carbs_g": 62.0,
+      "fat_g": 1.0,
+      "sodium_mg": 15.0,
+      "fiber_g": 4.0
+     },
+     "allergens": [],
+     "tags": []
+    },
+    {
+     "id": "bojangles-seasoned-fries-small",
+     "name": "Seasoned Fries Small",
+     "serving_size": "Small",
+     "calories": 360,
+     "nutrients": {
+      "protein_g": 3.0,
+      "carbs_g": 39.0,
+      "fat_g": 21.0,
+      "cholesterol_mg": 15.0,
+      "sodium_mg": 320.0,
+      "fiber_g": 3.0
+     },
+     "allergens": [],
+     "tags": []
+    },
+    {
+     "id": "bojangles-seasoned-fries-medium",
+     "name": "Seasoned Fries Medium",
+     "serving_size": "Medium",
+     "calories": 450,
+     "nutrients": {
+      "protein_g": 4.0,
+      "carbs_g": 49.0,
+      "fat_g": 26.0,
+      "cholesterol_mg": 15.0,
+      "sodium_mg": 400.0,
+      "fiber_g": 4.0
+     },
+     "allergens": [],
+     "tags": []
+    },
+    {
+     "id": "bojangles-seasoned-fries-picnic",
+     "name": "Seasoned Fries Picnic",
+     "serving_size": "Picnic",
+     "calories": 670,
+     "nutrients": {
+      "protein_g": 6.0,
+      "carbs_g": 73.0,
+      "fat_g": 38.0,
+      "cholesterol_mg": 25.0,
+      "sodium_mg": 590.0,
+      "fiber_g": 5.0,
+      "sugars_g": 1.0
+     },
+     "allergens": [],
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "Bowls",
+   "items": [
+    {
+     "id": "bojangles-chicken-rice-bowl-w-o-biscuit",
+     "name": "Chicken Rice Bowl (w/o biscuit)",
+     "serving_size": "1 Bowl",
+     "calories": 780,
+     "nutrients": {
+      "protein_g": 48.0,
+      "carbs_g": 86.0,
+      "fat_g": 27.0,
+      "cholesterol_mg": 140.0,
+      "sodium_mg": 3550.0,
+      "fiber_g": 12.0,
+      "sugars_g": 11.0
+     },
+     "allergens": [
+      "milk",
+      "soy",
+      "wheat"
+     ],
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "Dipping Sauces",
+   "items": [
+    {
+     "id": "bojangles-bbq-sauce",
+     "name": "BBQ Sauce",
+     "serving_size": "2 oz",
+     "calories": 100,
+     "nutrients": {
+      "carbs_g": 25.0,
+      "sodium_mg": 450.0,
+      "fiber_g": 1.0,
+      "sugars_g": 21.0
+     },
+     "allergens": [],
+     "tags": []
+    },
+    {
+     "id": "bojangles-peach-honey-pepper-sauce",
+     "name": "Peach Honey Pepper Sauce",
+     "serving_size": "2 oz",
+     "calories": 110,
+     "nutrients": {
+      "carbs_g": 27.0,
+      "sodium_mg": 480.0,
+      "sugars_g": 25.0
+     },
+     "allergens": [],
+     "tags": []
+    },
+    {
+     "id": "bojangles-creamy-buffalo-sauce",
+     "name": "Creamy Buffalo Sauce",
+     "serving_size": "2 oz",
+     "calories": 170,
+     "nutrients": {
+      "carbs_g": 2.0,
+      "fat_g": 18.0,
+      "cholesterol_mg": 15.0
+     },
+     "allergens": [
+      "egg"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-honey-mustard-sauce",
+     "name": "Honey Mustard Sauce",
+     "serving_size": "2 oz",
+     "calories": 280,
+     "nutrients": {
+      "protein_g": 1.0,
+      "carbs_g": 13.0,
+      "fat_g": 25.0,
+      "cholesterol_mg": 15.0,
+      "sodium_mg": 410.0,
+      "sugars_g": 12.0
+     },
+     "allergens": [
+      "egg"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-housemade-ranch-sauce",
+     "name": "Housemade Ranch Sauce",
+     "serving_size": "2 oz",
+     "calories": 270,
+     "nutrients": {
+      "protein_g": 1.0,
+      "carbs_g": 4.0,
+      "fat_g": 28.0,
+      "cholesterol_mg": 25.0,
+      "sodium_mg": 450.0,
+      "sugars_g": 3.0
+     },
+     "allergens": [
+      "egg",
+      "milk"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-jalape-o-ranch-sauce",
+     "name": "Jalapeño Ranch Sauce",
+     "serving_size": "2 oz",
+     "calories": 220,
+     "nutrients": {
+      "protein_g": 1.0,
+      "carbs_g": 3.0,
+      "fat_g": 23.0,
+      "cholesterol_mg": 20.0,
+      "sugars_g": 2.0
+     },
+     "allergens": [
+      "egg",
+      "milk"
+     ],
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "Salad Dressings",
+   "items": [
+    {
+     "id": "bojangles-housemade-ranch-dressing",
+     "name": "Housemade Ranch Dressing",
+     "serving_size": "1.5 oz",
+     "calories": 200,
+     "nutrients": {
+      "protein_g": 1.0,
+      "carbs_g": 2.0,
+      "fat_g": 20.0,
+      "cholesterol_mg": 15.0,
+      "sodium_mg": 280.0,
+      "sugars_g": 1.0
+     },
+     "allergens": [
+      "egg",
+      "milk"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-ken-s-blue-cheese-dressing",
+     "name": "Ken’s Blue Cheese Dressing",
+     "serving_size": "1.5 oz",
+     "calories": 230,
+     "nutrients": {
+      "protein_g": 1.0,
+      "carbs_g": 2.0,
+      "fat_g": 24.0,
+      "cholesterol_mg": 20.0,
+      "sodium_mg": 320.0,
+      "sugars_g": 2.0
+     },
+     "allergens": [
+      "egg",
+      "milk"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-ken-s-fat-free-italian-dressing",
+     "name": "Ken’s Fat Free Italian Dressing",
+     "serving_size": "1.5 oz",
+     "calories": 15,
+     "nutrients": {
+      "carbs_g": 5.0,
+      "sodium_mg": 700.0,
+      "fiber_g": 1.0,
+      "sugars_g": 3.0
+     },
+     "allergens": [],
+     "tags": []
+    },
+    {
+     "id": "bojangles-ken-s-honey-dijon-dressing",
+     "name": "Ken’s Honey Dijon Dressing",
+     "serving_size": "1.5 oz",
+     "calories": 120,
+     "nutrients": {
+      "carbs_g": 14.0,
+      "fat_g": 7.0,
+      "cholesterol_mg": 15.0,
+      "sodium_mg": 390.0,
+      "sugars_g": 14.0
+     },
+     "allergens": [
+      "egg"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-ken-s-thousand-island",
+     "name": "Ken’s Thousand Island",
+     "serving_size": "1.5 oz",
+     "calories": 190,
+     "nutrients": {
+      "carbs_g": 6.0,
+      "fat_g": 18.0,
+      "cholesterol_mg": 20.0,
+      "sodium_mg": 350.0,
+      "sugars_g": 6.0
+     },
+     "allergens": [
+      "egg"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-ken-s-fat-free-ranch",
+     "name": "Ken’s Fat Free Ranch",
+     "serving_size": "1.5 oz",
+     "calories": 40,
+     "nutrients": {
+      "carbs_g": 11.0,
+      "sodium_mg": 540.0,
+      "fiber_g": 1.0,
+      "sugars_g": 4.0
+     },
+     "allergens": [
+      "egg"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-homestyle-cheese-garlic-croutons",
+     "name": "Homestyle Cheese Garlic Croutons",
+     "serving_size": "1/2 oz",
+     "calories": 60,
+     "nutrients": {
+      "protein_g": 1.0,
+      "carbs_g": 9.0,
+      "fat_g": 2.0,
+      "sodium_mg": 170.0,
+      "sugars_g": 1.0
+     },
+     "allergens": [
+      "milk",
+      "wheat"
+     ],
+     "tags": []
+    }
+   ]
+  },
+  {
+   "name": "Sweet Treats",
+   "items": [
+    {
+     "id": "bojangles-vanilla-milkshake",
+     "name": "Vanilla Milkshake",
+     "serving_size": "Regular",
+     "calories": 620,
+     "nutrients": {
+      "protein_g": 12.0,
+      "carbs_g": 86.0,
+      "fat_g": 26.0,
+      "cholesterol_mg": 100.0,
+      "sodium_mg": 560.0,
+      "sugars_g": 85.0
+     },
+     "allergens": [
+      "milk",
+      "egg",
+      "wheat",
+      "soy",
+      "tree-nuts",
+      "peanuts",
+      "fish",
+      "shellfish"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-chocolate-milkshake",
+     "name": "Chocolate Milkshake",
+     "serving_size": "Regular",
+     "calories": 680,
+     "nutrients": {
+      "protein_g": 14.0,
+      "carbs_g": 101.0,
+      "fat_g": 26.0,
+      "cholesterol_mg": 100.0,
+      "sodium_mg": 650.0,
+      "fiber_g": 2.0,
+      "sugars_g": 97.0
+     },
+     "allergens": [
+      "milk",
+      "egg",
+      "wheat",
+      "soy",
+      "tree-nuts",
+      "peanuts",
+      "fish",
+      "shellfish"
+     ],
+     "tags": []
+    },
+    {
+     "id": "bojangles-bo-berry-milkshake",
+     "name": "Bo-Berry Milkshake",
+     "serving_size": "Regular",
+     "calories": 610,
+     "nutrients": {
+      "protein_g": 12.0,
+      "carbs_g": 83.0,
+      "fat_g": 26.0,
+      "cholesterol_mg": 100.0,
+      "sodium_mg": 610.0,
+      "sugars_g": 82.0
+     },
+     "allergens": [
+      "milk",
+      "egg",
+      "wheat",
+      "soy",
+      "tree-nuts",
+      "peanuts",
+      "fish",
+      "shellfish"
+     ],
+     "tags": []
+    }
+   ]
+  }
+ ]
+}

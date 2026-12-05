@@ -1,0 +1,115 @@
+# Carolina Calories backend
+
+Firebase (Cloud Functions for Python 3.13 + Firestore). It syncs UNC dining menus
+and nutrition from dining.unc.edu, and estimates nutrition from photos with Gemini.
+
+## How the data is obtained
+
+dining.unc.edu has no API. Three server-rendered sources are used:
+
+| Source | What it gives |
+|---|---|
+| `/locations/` | Registry of every location, its venue, and whether it has a menu page or links off-site |
+| `admin-ajax.php?action=nmc_dining_whats_open_data` (POST `date`) | Open periods for every location on a day, as exact timestamps |
+| `/locations/{slug}/` (`?date=` for future days) | Meals, stations, items with allergen and diet tags |
+| `recipe.php?recipe={id}` | Full nutrition label and ingredients for one item |
+
+The site sits behind an AWS WAF rate limit. A few hundred quick requests get the IP
+blocked (HTTP 403) for several minutes. The client sends requests one at a time,
+3.5s apart, and stops the run at the first 403/429. Robots.txt disallows the
+`?date=` URLs. Lookahead is kept to one low-volume pass per day, and setting the
+`LOOKAHEAD_DAYS` param to `0` turns it off.
+
+Why it's cheap:
+
+- **Hours decide which pages to fetch.** A location with no hours that day is recorded as closed without a request. On a weekend that's about 6 pages instead of 29.
+- **Unchanged pages are skipped.** Each menu stores a content hash, and a page whose hash hasn't changed is never rewritten.
+- **Nutrition is fetched once per recipe.** It lives in `recipes/` and is refreshed every 30 days. Menus only hold summaries.
+
+Runs can stop early when rate-limited or out of time. Anything written stays.
+Menus missing some nutrition are saved with `complete: false`, and the next run
+reprocesses them. The first backfill therefore takes a few runs, and after that
+each run makes a few dozen requests.
+
+## Functions
+
+| Function | Trigger | Does |
+|---|---|---|
+| `sync_menus` | 5:30am ET daily | Locations, hours, and menus for today + `LOOKAHEAD_DAYS` (default 7) |
+| `refresh_today` | 10:30am, 3:30pm ET | The same, for today only |
+| `cleanup_old_data` | 3:15am ET | Deletes menus and hours older than 14 days (recipes are kept) |
+| `estimate_nutrition` | Callable, needs auth + App Check | Photo and/or text → nutrition via Gemini; 20/user/day |
+
+Each sync writes a report to `sync_runs/`. An error-level `sync finished` log
+means something is wrong, for example "markup may have changed". Alert on it in
+Cloud Logging.
+
+## Firestore schema
+
+Public collections can be read by signed-in users and are written only by functions.
+
+```
+locations/{slug}            name, venue, url, kind: "menu"|"external", active
+hours/{yyyy-mm-dd}          date, locations[{slug, name, venue, url, periods[{name, starts_at, ends_at}]}]
+menus/{slug}_{yyyy-mm-dd}   location, location_name, venue, date, closed, complete, content_hash,
+                            meals[{name, starts_at, ends_at,
+                                   stations[{name, items[{id, name, calories, protein_g, carbs_g,
+                                                          fat_g, serving_size, allergens[], tags[]}]}]}]
+recipes/{id}                name, source: "unc"|"static", serving_size, calories,
+                            nutrients{<canonical keys>}, ingredients, allergens[], tags[],
+                            search[] (word prefixes for array-contains), fetched_at
+static_menus/{slug}         chain menus (Chick-fil-A, Subway, Bojangles): sections[{name, items[...]}]
+```
+
+Canonical nutrient keys (see `dining/models.py`): `fat_g saturated_fat_g trans_fat_g
+cholesterol_mg sodium_mg carbs_g fiber_g sugars_g added_sugars_g protein_g calcium_mg
+iron_mg potassium_mg vitamin_d_mcg`.
+
+Private user data (rules in `/firestore.rules` validate the shapes):
+
+```
+users/{uid}                          display_name, goals{calories, protein_g, carbs_g, fat_g, weight_kg},
+                                     height_cm, birth_year, sex, activity_level, onboarded
+users/{uid}/entries/{id}             date, meal, name, servings, calories, nutrients{} (per serving),
+                                     recipe_id?, location?, serving_size?, planned?, logged_at
+users/{uid}/favorites/{id}
+users/{uid}/custom_foods/{id}        name, calories, ...
+users/{uid}/weights/{yyyy-mm-dd}     kg, logged_at
+```
+
+Planned meals are `entries` with `planned: true`. Server-only collections:
+`ai_usage/{uid}` and `sync_runs/`.
+
+## Static chain menus
+
+Edit `dining/data/static_menus/*.json`. The next sync publishes only the files
+whose content changed.
+
+## Development
+
+```bash
+cd functions
+python3.13 -m venv venv && venv/bin/pip install -r requirements-dev.txt
+venv/bin/python -m pytest                                    # unit tests (fixtures are real saved pages)
+venv/bin/python -m dining.cli sync --dry-run --days 0 --budget 120   # live site, in-memory store
+```
+
+Emulator tests: the Firestore store, plus the security rules (needs `npm install` in `firestore-tests/` first):
+
+```bash
+firebase emulators:exec --only firestore --project demo-carolina-calories "$PWD/functions/venv/bin/python -m pytest functions/tests"
+firebase emulators:exec --only firestore --project demo-carolina-calories "$(which node) --test firestore-tests/rules.test.js"
+```
+
+If the site changes its markup, save new pages into `tests/fixtures/` (gzipped),
+fix `dining/parse.py`, and the tests show exactly what broke.
+
+## Deploying
+
+```bash
+firebase functions:secrets:set GEMINI_API_KEY      # paste a NEW key restricted to the Generative Language API
+firebase deploy --only functions,firestore
+```
+
+Turn on App Check enforcement for Firestore and Functions in the console once the
+app ships with App Check.
