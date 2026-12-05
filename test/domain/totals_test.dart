@@ -36,6 +36,7 @@ void main() {
 
   test('empty', () {
     expect(sumTotals(const []).calories, 0);
-    expect(Totals.empty.proteinG, isNull);
+    expect(Totals.empty.proteinG, 0, reason: 'nothing eaten is a known zero');
+    expect(sumTotals(const []).fatG, 0);
   });
 }

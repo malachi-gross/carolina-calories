@@ -439,7 +439,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
         }),
       ),
       const SizedBox(height: Space.lg),
-      _Field(
+      NumberField(
         key: const Key('birthYear'),
         label: 'Year born',
         controller: _birthYear,
@@ -450,7 +450,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
         children: [
           if (_metric)
             Expanded(
-              child: _Field(
+              child: NumberField(
                 key: const Key('heightCm'),
                 label: 'Height',
                 suffix: 'cm',
@@ -460,7 +460,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
             )
           else ...[
             Expanded(
-              child: _Field(
+              child: NumberField(
                 key: const Key('feet'),
                 label: 'Height',
                 suffix: 'ft',
@@ -470,7 +470,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
             ),
             const SizedBox(width: Space.md),
             Expanded(
-              child: _Field(
+              child: NumberField(
                 key: const Key('inches'),
                 label: '',
                 suffix: 'in',
@@ -481,7 +481,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
           ],
           const SizedBox(width: Space.md),
           Expanded(
-            child: _Field(
+            child: NumberField(
               key: const Key('weight'),
               label: 'Weight',
               suffix: _metric ? 'kg' : 'lb',
@@ -514,7 +514,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
       CcCard(
         children: [
           for (final a in ActivityLevel.values)
-            _ActivityRow(
+            ActivityRow(
               level: a,
               selected: _activity == a,
               onTap: () => setState(() => _activity = a),
@@ -536,7 +536,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     return [
       _title(c, 'Your goal'),
       if (minor)
-        const _Note(
+        const NoteLine(
           key: Key('minor-note'),
           text:
               'Under 18, Carolina Calories sets maintenance targets only. '
@@ -723,7 +723,7 @@ class GoalSummary extends StatelessWidget {
           ),
           for (final n in notes) ...[
             const SizedBox(height: Space.sm),
-            _Note(text: n),
+            NoteLine(text: n),
           ],
         ],
       ),
@@ -731,8 +731,8 @@ class GoalSummary extends StatelessWidget {
   }
 }
 
-class _Note extends StatelessWidget {
-  const _Note({super.key, required this.text});
+class NoteLine extends StatelessWidget {
+  const NoteLine({super.key, required this.text});
   final String text;
 
   @override
@@ -871,8 +871,8 @@ class _Segmented extends StatelessWidget {
       MealTabs(meals: options, selected: selected, onSelected: onSelected);
 }
 
-class _Field extends StatelessWidget {
-  const _Field({
+class NumberField extends StatelessWidget {
+  const NumberField({
     super.key,
     required this.label,
     required this.controller,
@@ -942,8 +942,9 @@ class _Field extends StatelessWidget {
   }
 }
 
-class _ActivityRow extends StatelessWidget {
-  const _ActivityRow({
+class ActivityRow extends StatelessWidget {
+  const ActivityRow({
+    super.key,
     required this.level,
     required this.selected,
     required this.onTap,

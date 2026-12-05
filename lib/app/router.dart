@@ -7,6 +7,7 @@ import '../features/dining/chain_screen.dart';
 import '../features/dining/dining_screen.dart';
 import '../features/dining/hall_screen.dart';
 import '../features/gallery/gallery_screen.dart';
+import '../features/me/goals_editor.dart';
 import '../features/me/me_screen.dart';
 import '../features/onboarding/onboarding_flow.dart';
 import '../features/onboarding/splash_screen.dart';
@@ -24,6 +25,7 @@ abstract final class Routes {
   static const progress = '/progress';
   static const me = '/me';
   static const gallery = '/me/gallery';
+  static const goals = '/me/goals';
   static String hall(String slug) => '/dining/hall/$slug';
   static String chain(String slug) => '/dining/chain/$slug';
 }
@@ -127,6 +129,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'gallery',
                     builder: (_, _) => const GalleryScreen(),
+                  ),
+                  GoRoute(
+                    path: 'goals',
+                    builder: (_, _) => const GoalsEditor(),
                   ),
                 ],
               ),

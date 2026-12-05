@@ -171,7 +171,7 @@ class _ItemSheetState extends ConsumerState<ItemSheet> {
                   ),
                 ],
                 const SizedBox(height: Space.lg),
-                _Stepper(
+                ServingStepper(
                   servings: _servings,
                   onMinus: () => _step(-0.5),
                   onPlus: () => _step(0.5),
@@ -301,8 +301,9 @@ class _ItemSheetState extends ConsumerState<ItemSheet> {
   ];
 }
 
-class _Stepper extends StatelessWidget {
-  const _Stepper({
+class ServingStepper extends StatelessWidget {
+  const ServingStepper({
+    super.key,
     required this.servings,
     required this.onMinus,
     required this.onPlus,

@@ -3,11 +3,14 @@ import 'package:carolina_calories/design/theme.dart';
 import 'package:carolina_calories/domain/food/meals.dart';
 import 'package:carolina_calories/domain/nutrition/energy.dart';
 import 'package:carolina_calories/domain/nutrition/goals.dart';
+import 'package:carolina_calories/domain/time/day_key.dart';
 import 'package:carolina_calories/features/dining/chain_screen.dart';
 import 'package:carolina_calories/features/dining/item_sheet.dart';
 import 'package:carolina_calories/features/dining/menu_body.dart';
 import 'package:carolina_calories/features/log/log_actions.dart';
 import 'package:carolina_calories/features/onboarding/onboarding_flow.dart';
+import 'package:carolina_calories/features/progress/progress_screen.dart';
+import 'package:carolina_calories/features/today/today_screen.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -58,6 +61,74 @@ Future<void> shoot(
     ),
   );
   await t.pump(const Duration(seconds: 1));
+}
+
+final goldenDay = DayKey.of(DateTime(2026, 12, 5, 12));
+final goldenNow = goldenDay.start.add(const Duration(hours: 13));
+
+/// A day with breakfast and lunch eaten and dinner planned, plus three
+/// weeks of history steady at 2,400 kcal with flat weigh-ins.
+Future<FakeFirebaseFirestore> goldenDb() async {
+  final db = FakeFirebaseFirestore();
+  final user = db.collection('users').doc(uid);
+  await user.set({
+    'onboarded': true,
+    'intent': 'track',
+    'birth_year': 2000,
+    'height_cm': 178.0,
+    'sex': 'male',
+    'activity_level': 'light',
+    'goals': {
+      'mode': 'maintain',
+      'calories': 2800.0,
+      'protein_g': 150.0,
+      'carbs_g': 330.0,
+      'fat_g': 90.0,
+      'rate_kg_per_week': 0.0,
+    },
+    'tdee': {'estimate': 2800.0, 'source': 'formula'},
+  });
+  final entries = user.collection('entries');
+  Future<void> add(
+    String name,
+    String meal,
+    int hour,
+    double kcal,
+    double p, {
+    bool planned = false,
+    DayKey? day,
+  }) {
+    final d = day ?? goldenDay;
+    return entries.add({
+      'date': d.id,
+      'meal': meal,
+      'name': name,
+      'servings': 1,
+      'calories': kcal,
+      'nutrients': {'protein_g': p, 'carbs_g': kcal / 8, 'fat_g': kcal / 40},
+      'planned': planned,
+      'source': 'menu',
+      'location_name': 'Chase',
+      'logged_at': ts(d.start.add(Duration(hours: hour))),
+    });
+  }
+
+  await add('Steel-Cut Oatmeal', 'Breakfast', 8, 250, 8);
+  await add('Scrambled Eggs', 'Breakfast', 8, 180, 12);
+  await add('Asian Five-Spice Chicken Breast', 'Lunch', 12, 240, 36);
+  await add('Jasmine Rice', 'Lunch', 12, 200, 4);
+  await add('Flank Steak', 'Dinner', 18, 400, 40, planned: true);
+  for (var i = 1; i < 21; i++) {
+    await add('Day $i', 'Lunch', 12, 2400, 120, day: goldenDay.addDays(-i));
+  }
+  for (final ago in [0, 4, 8, 12, 16, 20]) {
+    final d = goldenDay.addDays(-ago);
+    await user.collection('weights').doc(d.id).set({
+      'kg': 80.0 + (ago % 8 == 0 ? 0.3 : -0.2),
+      'logged_at': ts(d.start),
+    });
+  }
+  return db;
 }
 
 void main() {
@@ -201,6 +272,44 @@ void main() {
         await expectLater(
           find.byType(Column).first,
           matchesGoldenFile('goldens/chain_source_$name.png'),
+        );
+      });
+      testWidgets('today: meter and entry rows', (t) async {
+        final db = await goldenDb();
+        await shoot(
+          t,
+          const Size(390, 1100),
+          theme,
+          const TodayScreen(),
+          overrides: fakeApp(db, now: goldenNow),
+        );
+        await t.pump(const Duration(seconds: 1));
+        await expectLater(
+          find.byType(TodayScreen),
+          matchesGoldenFile('goldens/today_$name.png'),
+        );
+      });
+
+      testWidgets('progress: check-in card', (t) async {
+        final db = await goldenDb();
+        await shoot(
+          t,
+          const Size(390, 1300),
+          theme,
+          const ProgressScreen(),
+          overrides: fakeApp(db, now: goldenNow),
+        );
+        for (var i = 0; i < 5; i++) {
+          await t.pump(const Duration(milliseconds: 200));
+        }
+        expect(find.byKey(const Key('checkin-card')), findsOneWidget);
+        await expectLater(
+          find.byKey(const Key('checkin-card')),
+          matchesGoldenFile('goldens/checkin_$name.png'),
+        );
+        await expectLater(
+          find.byType(ProgressScreen),
+          matchesGoldenFile('goldens/progress_$name.png'),
         );
       });
     });

@@ -36,12 +36,13 @@ class Totals {
   final Set<String> partial;
   final int count;
 
-  /// The total for [key], or null when no entry reported it.
-  double? operator [](String key) => nutrients[key];
+  /// The total for [key]. Nothing eaten is a known zero; a missing value among eaten items is
+  /// unknown (null, shown as "—").
+  double? operator [](String key) => nutrients[key] ?? (count == 0 ? 0 : null);
 
-  double? get proteinG => nutrients['protein_g'];
-  double? get carbsG => nutrients['carbs_g'];
-  double? get fatG => nutrients['fat_g'];
+  double? get proteinG => this['protein_g'];
+  double? get carbsG => this['carbs_g'];
+  double? get fatG => this['fat_g'];
 
   bool isPartial(String key) => partial.contains(key);
 }
