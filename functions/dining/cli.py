@@ -36,13 +36,23 @@ def main() -> None:
     if args.dry_run:
         store = MemoryStore()
     else:
-        import firebase_admin
-        from firebase_admin import firestore
+        import os
 
         from .store import FirestoreStore
 
-        firebase_admin.initialize_app(options={"projectId": args.project} if args.project else None)
-        store = FirestoreStore(firestore.client())
+        if os.environ.get("FIRESTORE_EMULATOR_HOST"):
+            # The emulator needs no credentials; skip the ADC lookup.
+            from google.auth.credentials import AnonymousCredentials
+            from google.cloud import firestore as gcf
+
+            client = gcf.Client(project=args.project or "demo-carolina-calories", credentials=AnonymousCredentials())
+        else:
+            import firebase_admin
+            from firebase_admin import firestore
+
+            firebase_admin.initialize_app(options={"projectId": args.project} if args.project else None)
+            client = firestore.client()
+        store = FirestoreStore(client)
 
     today = datetime.now(config.TZ).date()
     report = run_sync(DiningClient(time_budget_s=args.budget), store, today=today, lookahead_days=args.days, force=args.force)

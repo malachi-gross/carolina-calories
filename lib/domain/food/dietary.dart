@@ -1,0 +1,88 @@
+/// Diet tags and allergens as the backend stores them (dining.unc.edu class
+/// names and the chain menu JSON), with display labels.
+library;
+
+enum Diet {
+  vegan('vegan', 'Vegan'),
+  vegetarian('vegetarian', 'Vegetarian'),
+  halal('halal', 'Halal'),
+  madeWithoutGluten('made-without-gluten', 'Made without gluten'),
+  smartChoice('smart-choice', 'Smart choice'),
+  local('local', 'Local'),
+  organic('organic', 'Organic');
+
+  const Diet(this.key, this.label);
+  final String key;
+  final String label;
+
+  static Diet? fromKey(String key) {
+    for (final d in values) {
+      if (d.key == key) return d;
+    }
+    return null;
+  }
+
+  /// Diets a person can require (the rest are informational tags).
+  static const requirable = [vegan, vegetarian, halal, madeWithoutGluten];
+
+  /// True if an item with [tags] satisfies this diet. Vegan implies vegetarian.
+  bool satisfiedBy(Iterable<String> tags) {
+    final t = tags.toSet();
+    if (t.contains(key)) return true;
+    return this == vegetarian && t.contains(vegan.key);
+  }
+}
+
+enum Allergen {
+  milk('milk', 'Milk'),
+  egg('egg', 'Egg'),
+  wheat('wheat', 'Wheat'),
+  gluten('gluten', 'Gluten'),
+  soy('soy', 'Soy'),
+  sesame('sesame', 'Sesame'),
+  peanut('peanut', 'Peanut'),
+  treeNuts('tree_nuts', 'Tree nuts'),
+  fish('fish', 'Fish'),
+  shellfish('shellfish', 'Shellfish');
+
+  const Allergen(this.key, this.label);
+  final String key;
+  final String label;
+
+  static const _aliases = {
+    'soys': 'soy',
+    'tree-nuts': 'tree_nuts',
+    'treenuts': 'tree_nuts',
+    'peanuts': 'peanut',
+    'eggs': 'egg',
+    'dairy': 'milk',
+  };
+
+  static String normalize(String key) {
+    final k = key.trim().toLowerCase();
+    return _aliases[k] ?? k;
+  }
+
+  static Allergen? fromKey(String key) {
+    final k = normalize(key);
+    for (final a in values) {
+      if (a.key == k) return a;
+    }
+    return null;
+  }
+}
+
+/// Allergens from [avoid] that an item with [itemAllergens] contains.
+/// Avoiding gluten also flags wheat.
+List<Allergen> allergenHits(
+  Iterable<String> itemAllergens,
+  Iterable<Allergen> avoid,
+) {
+  final has = itemAllergens.map(Allergen.normalize).toSet();
+  return [
+    for (final a in avoid)
+      if (has.contains(a.key) ||
+          (a == Allergen.gluten && has.contains(Allergen.wheat.key)))
+        a,
+  ];
+}

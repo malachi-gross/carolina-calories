@@ -67,5 +67,4 @@ class DefaultFirebaseOptions {
     storageBucket: 'carolina-calories.firebasestorage.app',
     iosBundleId: 'com.carolinacalories',
   );
-
 }

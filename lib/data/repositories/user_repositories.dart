@@ -1,0 +1,181 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
+
+import '../../domain/time/day_key.dart';
+import '../firestore_x.dart';
+import '../models/user.dart';
+
+/// `users/{uid}`
+class ProfileRepository {
+  ProfileRepository(this._db, this.uid);
+  final FirebaseFirestore _db;
+  final String uid;
+
+  DocumentReference<Json> get _doc => _db.collection('users').doc(uid);
+
+  Stream<UserProfile?> watch() => _doc.snapshots().map(
+    (s) => s.exists ? UserProfile.fromJson(s.data()!) : null,
+  );
+
+  /// Writes the whole profile (merging, so server-only keys survive).
+  Future<void> save(UserProfile p) => _doc.set({
+    ...p.toJson(),
+    'updated_at': FieldValue.serverTimestamp(),
+  }, SetOptions(merge: true));
+
+  /// Partial update with dotted paths, e.g. `{'prefs.hide_calories': true}`.
+  Future<void> patch(Map<String, Object?> fields) => _doc.set(
+    _expand({...fields, 'updated_at': FieldValue.serverTimestamp()}),
+    SetOptions(merge: true),
+  );
+
+  static Map<String, Object?> _expand(Map<String, Object?> dotted) {
+    final out = <String, Object?>{};
+    dotted.forEach((k, v) {
+      final parts = k.split('.');
+      var m = out;
+      for (final p in parts.take(parts.length - 1)) {
+        m = (m[p] ??= <String, Object?>{}) as Map<String, Object?>;
+      }
+      m[parts.last] = v;
+    });
+    return out;
+  }
+}
+
+/// `users/{uid}/entries`: logged and planned food.
+class EntriesRepository {
+  EntriesRepository(this._db, this.uid);
+  final FirebaseFirestore _db;
+  final String uid;
+
+  CollectionReference<Json> get _col =>
+      _db.collection('users').doc(uid).collection('entries');
+
+  Stream<List<Entry>> watchDay(DayKey day) => _col
+      .where('date', isEqualTo: day.id)
+      .orderBy('logged_at')
+      .snapshots()
+      .map((q) => q.mapDocs(Entry.fromJson));
+
+  Stream<List<Entry>> watchRange(DayKey from, DayKey to) => _col
+      .where('date', isGreaterThanOrEqualTo: from.id)
+      .where('date', isLessThanOrEqualTo: to.id)
+      .snapshots()
+      .map((q) => q.mapDocs(Entry.fromJson));
+
+  Future<String> add(Entry e) async {
+    final ref = await _col.add(_toDoc(e));
+    return ref.id;
+  }
+
+  Future<void> addAll(Iterable<Entry> entries) async {
+    final batch = _db.batch();
+    for (final e in entries) {
+      batch.set(_col.doc(), _toDoc(e));
+    }
+    await batch.commit();
+  }
+
+  Future<void> update(Entry e) => _col.doc(e.id).set(_toDoc(e));
+
+  Future<void> delete(String id) => _col.doc(id).delete();
+
+  /// Turns a planned entry into an eaten one, timestamped now.
+  Future<void> markEaten(String id) =>
+      _col.doc(id).update({'planned': false, 'logged_at': Timestamp.now()});
+
+  static Json _toDoc(Entry e) => {
+    ...e.copyWith(loggedAt: e.loggedAt ?? DateTime.now()).toJson(),
+  };
+}
+
+/// `users/{uid}/days`: totals written by the on_entry_written function.
+class DaysRepository {
+  DaysRepository(this._db, this.uid);
+  final FirebaseFirestore _db;
+  final String uid;
+
+  Stream<List<DayTotals>> watchRange(DayKey from, DayKey to) => _db
+      .collection('users')
+      .doc(uid)
+      .collection('days')
+      .where(FieldPath.documentId, isGreaterThanOrEqualTo: from.id)
+      .where(FieldPath.documentId, isLessThanOrEqualTo: to.id)
+      .snapshots()
+      .map((q) => q.mapDocs(DayTotals.fromJson));
+}
+
+/// `users/{uid}/weights/{date}`: one weigh-in per day.
+class WeightsRepository {
+  WeightsRepository(this._db, this.uid);
+  final FirebaseFirestore _db;
+  final String uid;
+
+  CollectionReference<Json> get _col =>
+      _db.collection('users').doc(uid).collection('weights');
+
+  Stream<List<WeighIn>> watchSince(DayKey from) => _col
+      .where(FieldPath.documentId, isGreaterThanOrEqualTo: from.id)
+      .snapshots()
+      .map(
+        (q) =>
+            q.mapDocs(WeighIn.fromJson)..sort((a, b) => a.id.compareTo(b.id)),
+      );
+
+  Future<void> put(DayKey day, double kg) =>
+      _col.doc(day.id).set({'kg': kg, 'logged_at': Timestamp.now()});
+
+  Future<void> delete(DayKey day) => _col.doc(day.id).delete();
+}
+
+/// `users/{uid}/favorites`
+class FavoritesRepository {
+  FavoritesRepository(this._db, this.uid);
+  final FirebaseFirestore _db;
+  final String uid;
+
+  CollectionReference<Json> get _col =>
+      _db.collection('users').doc(uid).collection('favorites');
+
+  Stream<List<Favorite>> watch() =>
+      _col.snapshots().map((q) => q.mapDocs(Favorite.fromJson));
+
+  /// Keyed by recipe id when there is one, so favoriting twice is a no-op.
+  Future<void> add(Favorite f) {
+    final data = {...f.toJson(), 'added_at': Timestamp.now()};
+    return f.recipeId != null
+        ? _col.doc(f.recipeId).set(data)
+        : _col.add(data).then((_) {});
+  }
+
+  Future<void> remove(String id) => _col.doc(id).delete();
+}
+
+/// `users/{uid}/custom_foods`
+class CustomFoodsRepository {
+  CustomFoodsRepository(this._db, this.uid);
+  final FirebaseFirestore _db;
+  final String uid;
+
+  CollectionReference<Json> get _col =>
+      _db.collection('users').doc(uid).collection('custom_foods');
+
+  Stream<List<CustomFood>> watch() =>
+      _col.snapshots().map((q) => q.mapDocs(CustomFood.fromJson));
+
+  Future<void> add(CustomFood f) => _col.add(f.toJson());
+  Future<void> delete(String id) => _col.doc(id).delete();
+}
+
+/// Account-level server calls.
+class AccountRepository {
+  AccountRepository(this._functions);
+  final FirebaseFunctions _functions;
+
+  /// Deletes all of the user's data and the auth account. Throws a
+  /// [FirebaseFunctionsException] with message `requires-recent-login` when
+  /// the person must sign in again first.
+  Future<void> deleteAccount() =>
+      _functions.httpsCallable('delete_account').call<void>();
+}

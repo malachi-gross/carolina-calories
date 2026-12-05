@@ -98,7 +98,7 @@
      },
      "allergens": [
       "wheat",
-      "soys"
+      "soy"
      ],
      "tags": []
     },
@@ -121,7 +121,7 @@
      },
      "allergens": [
       "wheat",
-      "soys",
+      "soy",
       "milk",
       "egg"
      ],
@@ -253,7 +253,7 @@
      "allergens": [
       "wheat",
       "milk",
-      "soys"
+      "soy"
      ],
      "tags": []
     },
@@ -277,7 +277,7 @@
      "allergens": [
       "wheat",
       "milk",
-      "soys"
+      "soy"
      ],
      "tags": []
     },
@@ -390,7 +390,7 @@
       "wheat",
       "egg",
       "fish",
-      "soys"
+      "soy"
      ],
      "tags": []
     },
@@ -523,7 +523,7 @@
      },
      "allergens": [
       "wheat",
-      "soys"
+      "soy"
      ],
      "tags": []
     },
@@ -593,7 +593,7 @@
       "wheat",
       "egg",
       "milk",
-      "soys"
+      "soy"
      ],
      "tags": []
     }
@@ -898,7 +898,7 @@
      },
      "allergens": [
       "wheat",
-      "soys"
+      "soy"
      ],
      "tags": []
     },
@@ -921,7 +921,7 @@
      },
      "allergens": [
       "wheat",
-      "soys",
+      "soy",
       "milk",
       "egg"
      ],
@@ -1053,7 +1053,7 @@
      "allergens": [
       "wheat",
       "milk",
-      "soys"
+      "soy"
      ],
      "tags": []
     },
@@ -1077,7 +1077,7 @@
      "allergens": [
       "wheat",
       "milk",
-      "soys"
+      "soy"
      ],
      "tags": []
     },
@@ -1190,7 +1190,7 @@
       "wheat",
       "egg",
       "fish",
-      "soys"
+      "soy"
      ],
      "tags": []
     },
@@ -1553,7 +1553,7 @@
       "protein_g": 26
      },
      "allergens": [
-      "soys"
+      "soy"
      ],
      "tags": []
     },
@@ -1575,7 +1575,7 @@
       "protein_g": 30
      },
      "allergens": [
-      "soys",
+      "soy",
       "milk",
       "egg"
      ],
@@ -1821,7 +1821,7 @@
      "allergens": [
       "egg",
       "fish",
-      "soys"
+      "soy"
      ],
      "tags": []
     },
@@ -3911,7 +3911,7 @@
       "wheat",
       "egg",
       "milk",
-      "soys"
+      "soy"
      ],
      "tags": []
     },
@@ -3936,7 +3936,7 @@
       "wheat",
       "egg",
       "milk",
-      "soys"
+      "soy"
      ],
      "tags": []
     },
@@ -3961,7 +3961,7 @@
       "wheat",
       "egg",
       "milk",
-      "soys"
+      "soy"
      ],
      "tags": []
     },
@@ -3986,7 +3986,7 @@
       "wheat",
       "egg",
       "milk",
-      "soys"
+      "soy"
      ],
      "tags": []
     },
@@ -4011,8 +4011,8 @@
       "wheat",
       "egg",
       "milk",
-      "soys",
-      "tree-nuts"
+      "soy",
+      "tree_nuts"
      ],
      "tags": []
     },
@@ -4080,7 +4080,7 @@
      },
      "allergens": [
       "milk",
-      "soys",
+      "soy",
       "wheat"
      ],
      "tags": []
@@ -4104,7 +4104,7 @@
      },
      "allergens": [
       "egg",
-      "soys",
+      "soy",
       "wheat"
      ],
      "tags": []
@@ -4128,7 +4128,7 @@
      },
      "allergens": [
       "milk",
-      "soys",
+      "soy",
       "wheat"
      ],
      "tags": []

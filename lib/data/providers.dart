@@ -1,0 +1,103 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../domain/time/day_key.dart';
+import 'models/user.dart';
+import 'repositories/dining_repository.dart';
+import 'repositories/user_repositories.dart';
+
+// ---- Firebase instances (overridden in tests) -------------------------------
+final firebaseAuthProvider = Provider<FirebaseAuth>(
+  (_) => FirebaseAuth.instance,
+);
+final firestoreProvider = Provider<FirebaseFirestore>(
+  (_) => FirebaseFirestore.instance,
+);
+final functionsProvider = Provider<FirebaseFunctions>(
+  (_) => FirebaseFunctions.instance,
+);
+
+// ---- Auth --------------------------------------------------------------------
+final authStateProvider = StreamProvider<User?>(
+  (ref) => ref.watch(firebaseAuthProvider).authStateChanges(),
+);
+
+final uidProvider = Provider<String?>(
+  (ref) => ref.watch(authStateProvider).valueOrNull?.uid,
+);
+
+String _requireUid(Ref ref) {
+  final uid = ref.watch(uidProvider);
+  if (uid == null) throw StateError('No signed-in user');
+  return uid;
+}
+
+// ---- Clock -------------------------------------------------------------------
+/// The campus day, rolling over at midnight in Chapel Hill.
+final todayProvider = StreamProvider<DayKey>((ref) {
+  final controller = StreamController<DayKey>();
+  Timer? timer;
+  void schedule() {
+    controller.add(DayKey.today());
+    timer = Timer(
+      DayKey.untilRollover() + const Duration(seconds: 1),
+      schedule,
+    );
+  }
+
+  schedule();
+  ref.onDispose(() {
+    timer?.cancel();
+    controller.close();
+  });
+  return controller.stream;
+});
+
+/// Ticks every 30 s for countdowns ("closes in 28 min").
+final nowProvider = StreamProvider<DateTime>((ref) async* {
+  yield DateTime.now();
+  yield* Stream.periodic(const Duration(seconds: 30), (_) => DateTime.now());
+});
+
+// ---- Repositories ----------------------------------------------------------
+final diningRepositoryProvider = Provider(
+  (ref) => DiningRepository(ref.watch(firestoreProvider)),
+);
+
+final profileRepositoryProvider = Provider(
+  (ref) => ProfileRepository(ref.watch(firestoreProvider), _requireUid(ref)),
+);
+final entriesRepositoryProvider = Provider(
+  (ref) => EntriesRepository(ref.watch(firestoreProvider), _requireUid(ref)),
+);
+final daysRepositoryProvider = Provider(
+  (ref) => DaysRepository(ref.watch(firestoreProvider), _requireUid(ref)),
+);
+final weightsRepositoryProvider = Provider(
+  (ref) => WeightsRepository(ref.watch(firestoreProvider), _requireUid(ref)),
+);
+final favoritesRepositoryProvider = Provider(
+  (ref) => FavoritesRepository(ref.watch(firestoreProvider), _requireUid(ref)),
+);
+final customFoodsRepositoryProvider = Provider(
+  (ref) =>
+      CustomFoodsRepository(ref.watch(firestoreProvider), _requireUid(ref)),
+);
+final accountRepositoryProvider = Provider(
+  (ref) => AccountRepository(ref.watch(functionsProvider)),
+);
+
+// ---- Common streams ----------------------------------------------------------
+/// The signed-in user's profile; null until it exists.
+final profileProvider = StreamProvider<UserProfile?>((ref) {
+  if (ref.watch(uidProvider) == null) return Stream.value(null);
+  return ref.watch(profileRepositoryProvider).watch();
+});
+
+final prefsProvider = Provider<Prefs>(
+  (ref) => ref.watch(profileProvider).valueOrNull?.prefs ?? const Prefs(),
+);

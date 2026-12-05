@@ -1,54 +1,54 @@
-import 'dart:ui';
+import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/material.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
-import 'package:provider/provider.dart';
-import 'config/app_theme.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'app/app.dart';
 import 'firebase_options.dart';
-import 'screens/splash_screen.dart';
-import 'services/user_service.dart';
-import 'services/food_log_service.dart';
-import 'services/favorites_service.dart';
-import 'services/meal_plan_service.dart';
+
+/// Run against the local emulators with
+/// `flutter run --dart-define=CC_EMULATOR=true`.
+const useEmulator = bool.fromEnvironment('CC_EMULATOR');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  if (useEmulator) {
+    const host = 'localhost';
+    FirebaseFirestore.instance.useFirestoreEmulator(host, 8080);
+    await FirebaseAuth.instance.useAuthEmulator(host, 9099);
+    FirebaseFunctions.instance.useFunctionsEmulator(host, 5001);
+  }
+
+  const reportCrashes = kReleaseMode && !useEmulator;
+  await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(
+    reportCrashes,
   );
+  if (reportCrashes) {
+    FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
+    PlatformDispatcher.instance.onError = (error, stack) {
+      FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+      return true;
+    };
+  }
 
-  FlutterError.onError = (errorDetails) {
-    FirebaseCrashlytics.instance.recordFlutterFatalError(errorDetails);
-  };
-  PlatformDispatcher.instance.onError = (error, stack) {
-    FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
-    return true;
-  };
-
-  runApp(
-    MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => UserService()),
-        ChangeNotifierProvider(create: (_) => FoodLogService()),
-        ChangeNotifierProvider(create: (_) => FavoritesService()),
-        ChangeNotifierProvider(create: (_) => MealPlanService()),
-      ],
-      child: const MyApp(),
-    ),
-  );
-}
-
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'Carolina Calories',
-      theme: AppTheme.appTheme(),
-      home: const SplashScreen(),
+  // Guest-first: everyone gets an anonymous account right away and can link
+  // Apple, Google or email later without losing data.
+  if (FirebaseAuth.instance.currentUser == null) {
+    unawaited(
+      FirebaseAuth.instance.signInAnonymously().then<void>(
+        (_) {},
+        onError: (Object e) => debugPrint('Anonymous sign-in failed: $e'),
+      ),
     );
   }
+
+  runApp(const ProviderScope(child: CarolinaCaloriesApp()));
 }

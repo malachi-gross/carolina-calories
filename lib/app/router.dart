@@ -1,0 +1,122 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../data/providers.dart';
+import '../features/dining/dining_screen.dart';
+import '../features/dining/hall_screen.dart';
+import '../features/gallery/gallery_screen.dart';
+import '../features/me/me_screen.dart';
+import '../features/onboarding/splash_screen.dart';
+import '../features/onboarding/welcome_screen.dart';
+import '../features/progress/progress_screen.dart';
+import '../features/today/today_screen.dart';
+import 'shell.dart';
+
+abstract final class Routes {
+  static const splash = '/splash';
+  static const welcome = '/welcome';
+  static const dining = '/dining';
+  static const today = '/today';
+  static const progress = '/progress';
+  static const me = '/me';
+  static const gallery = '/me/gallery';
+  static String hall(String slug) => '/dining/hall/$slug';
+}
+
+/// Where the app should be, given auth and profile state. Pure, so it can be
+/// tested without a widget tree.
+String? redirectFor({
+  required String location,
+  required bool authLoading,
+  required bool signedIn,
+  required bool profileLoading,
+  required bool onboarded,
+}) {
+  if (authLoading || !signedIn || profileLoading) {
+    return location == Routes.splash ? null : Routes.splash;
+  }
+  if (!onboarded) return location == Routes.welcome ? null : Routes.welcome;
+  if (location == Routes.splash || location == Routes.welcome) {
+    return Routes.dining;
+  }
+  return null;
+}
+
+final routerProvider = Provider<GoRouter>((ref) {
+  final refresh = ValueNotifier(0);
+  ref
+    ..listen(authStateProvider, (_, _) => refresh.value++)
+    ..listen(profileProvider, (_, _) => refresh.value++)
+    ..onDispose(refresh.dispose);
+
+  return GoRouter(
+    initialLocation: Routes.splash,
+    refreshListenable: refresh,
+    redirect: (context, state) {
+      final auth = ref.read(authStateProvider);
+      final profile = ref.read(profileProvider);
+      return redirectFor(
+        location: state.matchedLocation,
+        authLoading: auth.isLoading,
+        signedIn: auth.valueOrNull != null,
+        profileLoading: profile.isLoading,
+        onboarded: profile.valueOrNull?.onboarded ?? false,
+      );
+    },
+    routes: [
+      GoRoute(path: Routes.splash, builder: (_, _) => const SplashScreen()),
+      GoRoute(path: Routes.welcome, builder: (_, _) => const WelcomeScreen()),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => AppShell(shell: shell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.dining,
+                builder: (_, _) => const DiningScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'hall/:slug',
+                    builder: (_, s) =>
+                        HallScreen(slug: s.pathParameters['slug']!),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.today,
+                builder: (_, _) => const TodayScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.progress,
+                builder: (_, _) => const ProgressScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.me,
+                builder: (_, _) => const MeScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'gallery',
+                    builder: (_, _) => const GalleryScreen(),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    ],
+  );
+});
