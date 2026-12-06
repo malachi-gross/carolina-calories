@@ -106,8 +106,12 @@ Future<FakeFirebaseFirestore> seed() async {
   return db;
 }
 
-Future<void> pumpHall(WidgetTester t, FakeFirebaseFirestore db) =>
-    pumpScreen(t, const HallScreen(slug: 'chase'), fakeApp(db, now: now));
+/// The Chase menu with every station open (see collapsible_test for the
+/// collapsed defaults).
+Future<void> pumpHall(WidgetTester t, FakeFirebaseFirestore db) async {
+  await pumpScreen(t, const HallScreen(slug: 'chase'), fakeApp(db, now: now));
+  await expandAll(t);
+}
 
 void main() {
   testWidgets('swipe logs one serving into Lunch, and Undo removes it', (
@@ -262,6 +266,9 @@ void main() {
     await pumpHall(t, db);
     await t.tap(find.text('Dinner'));
     await t.pumpAndSettle();
+    // A new meal starts collapsed again.
+    expect(find.text('Flank Steak'), findsNothing);
+    await expandAll(t);
     expect(find.text('Flank Steak'), findsOneWidget);
     expect(find.text('Jasmine Rice'), findsNothing);
   });
@@ -312,6 +319,7 @@ void main() {
     );
     expect(find.text('Re-verify before relying on them.'), findsOneWidget);
 
+    await expandAll(t);
     await t.drag(find.text('Nuggets 8 ct'), const Offset(300, 0));
     await t.pumpAndSettle();
     final es = await entries(db);

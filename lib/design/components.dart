@@ -1,5 +1,6 @@
 export '../domain/dining/hours.dart' show HallStatus;
 export 'components/argyle.dart';
+export 'components/collapsible.dart';
 export 'components/controls.dart';
 export 'components/diamond.dart';
 export 'components/diamond_meter.dart';

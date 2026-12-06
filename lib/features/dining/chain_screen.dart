@@ -86,6 +86,7 @@ class ChainScreen extends ConsumerWidget {
             );
           }
           return MenuBody(
+            groupNoun: 'section',
             groups: [
               for (final s in menu.sections) (name: s.name, items: s.items),
             ],

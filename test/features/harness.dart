@@ -128,3 +128,11 @@ Future<List<Map<String, dynamic>>> entries(FakeFirebaseFirestore db) async {
 }
 
 Timestamp ts(DateTime t) => Timestamp.fromDate(t);
+
+/// Opens every collapsed menu station, so tests can reach the rows.
+Future<void> expandAll(WidgetTester t) async {
+  final button = find.text('Expand all');
+  if (button.evaluate().isEmpty) return;
+  await t.tap(button);
+  await t.pumpAndSettle();
+}

@@ -9,6 +9,8 @@ import '../../design/components.dart';
 import '../../design/tokens.dart';
 import '../../design/type.dart';
 import '../../domain/food/dietary.dart';
+import '../../domain/picks/smart_picks.dart';
+import '../../domain/picks/station_badges.dart';
 import '../log/log_actions.dart';
 import 'item_sheet.dart';
 
@@ -29,6 +31,7 @@ class MenuBody extends ConsumerStatefulWidget {
     required this.place,
     required this.targets,
     this.header = const [],
+    this.groupNoun = 'station',
     this.emptyTitle = 'No menu posted',
     this.emptyBody = 'This spot is open but doesn’t publish its menu.',
   });
@@ -39,6 +42,9 @@ class MenuBody extends ConsumerStatefulWidget {
 
   /// Slivers above the filters (meal tabs, source notes).
   final List<Widget> header;
+
+  /// What a group is called in "6 stations": "station", "section".
+  final String groupNoun;
   final String emptyTitle, emptyBody;
 
   @override
@@ -49,6 +55,11 @@ class _MenuBodyState extends ConsumerState<MenuBody> {
   final _filters = <_Filter>{};
   final _diets = <Diet>{};
 
+  /// Stations opened or closed by hand (or by Expand all) since the meal or
+  /// the filters last changed. Everything else follows the default: open
+  /// while filtering, otherwise open only where a favorite is served.
+  final _manual = <String, bool>{};
+
   /// Plate selection, keyed by group and item id (one dish can sit at two
   /// stations).
   final _plate = <String, (MenuItem, String)>{};
@@ -58,10 +69,19 @@ class _MenuBodyState extends ConsumerState<MenuBody> {
   void didUpdateWidget(MenuBody old) {
     super.didUpdateWidget(old);
     // Switching meals clears the plate: a lunch plate can't hold dinner.
-    if (!identical(old.groups, widget.groups)) _plate.clear();
+    if (!identical(old.groups, widget.groups)) {
+      _plate.clear();
+      _manual.clear();
+    }
   }
 
   String _key(String group, MenuItem i) => '$group|${i.id}';
+
+  /// Changes the filters; stations then reopen to show every match.
+  void _filter(VoidCallback change) => setState(() {
+    change();
+    _manual.clear();
+  });
 
   bool _passes(MenuItem i, List<Diet> myDiets, List<Allergen> avoid) {
     if (_filters.contains(_Filter.mine)) {
@@ -105,6 +125,9 @@ class _MenuBodyState extends ConsumerState<MenuBody> {
     final prefs = ref.watch(prefsProvider);
     final favs = ref.watch(favoritesProvider).valueOrNull ?? const [];
     final favIds = {for (final f in favs) f.recipeId ?? f.id};
+    final favNames = {for (final f in favs) nameKey(f.name)};
+    bool isFav(MenuItem i) =>
+        favIds.contains(i.id) || favNames.contains(nameKey(i.name));
     final hasMine = prefs.diets.isNotEmpty || prefs.avoid.isNotEmpty;
     final allTags = {
       for (final g in widget.groups)
@@ -129,6 +152,9 @@ class _MenuBodyState extends ConsumerState<MenuBody> {
         ),
     ].where((g) => g.items.isNotEmpty).toList();
     final filtering = _filters.isNotEmpty || _diets.isNotEmpty;
+    bool isOpen(MenuGroup g) =>
+        _manual[g.name] ?? (filtering || g.items.any(isFav));
+    final allOpen = groups.isNotEmpty && groups.every(isOpen);
     final hasItems = widget.groups.any((g) => g.items.isNotEmpty);
 
     final pills = <Widget>[
@@ -136,7 +162,7 @@ class _MenuBodyState extends ConsumerState<MenuBody> {
         FilterPill(
           label: 'My filters',
           selected: _filters.contains(_Filter.mine),
-          onTap: () => setState(() {
+          onTap: () => _filter(() {
             if (!_filters.remove(_Filter.mine)) _filters.add(_Filter.mine);
           }),
         ),
@@ -144,7 +170,7 @@ class _MenuBodyState extends ConsumerState<MenuBody> {
         FilterPill(
           label: 'High protein',
           selected: _filters.contains(_Filter.highProtein),
-          onTap: () => setState(() {
+          onTap: () => _filter(() {
             if (!_filters.remove(_Filter.highProtein)) {
               _filters.add(_Filter.highProtein);
             }
@@ -154,7 +180,7 @@ class _MenuBodyState extends ConsumerState<MenuBody> {
         FilterPill(
           label: d.label,
           selected: _diets.contains(d),
-          onTap: () => setState(() {
+          onTap: () => _filter(() {
             if (!_diets.remove(d)) _diets.add(d);
           }),
         ),
@@ -191,7 +217,7 @@ class _MenuBodyState extends ConsumerState<MenuBody> {
               title: 'Nothing matches',
               body: 'No items here fit those filters.',
               action: TextButton(
-                onPressed: () => setState(() {
+                onPressed: () => _filter(() {
                   _filters.clear();
                   _diets.clear();
                 }),
@@ -214,24 +240,65 @@ class _MenuBodyState extends ConsumerState<MenuBody> {
               ),
             ),
           ),
+        if (groups.isNotEmpty)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(Space.lg + 4, 0, Space.sm, 0),
+            sliver: SliverToBoxAdapter(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${groups.length} ${widget.groupNoun}'
+                      '${groups.length == 1 ? '' : 's'}',
+                      style: CcType.caption.copyWith(color: c.inkMuted),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => setState(() {
+                      for (final g in groups) {
+                        _manual[g.name] = !allOpen;
+                      }
+                    }),
+                    child: Text(allOpen ? 'Collapse all' : 'Expand all'),
+                  ),
+                ],
+              ),
+            ),
+          ),
         for (final g in groups)
           SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: Space.lg),
-            sliver: SliverList.list(
-              children: [
-                SectionLabel(
-                  g.name,
-                  bullet: true,
-                  trailing:
-                      '${g.items.length} ${g.items.length == 1 ? 'item' : 'items'}',
-                ),
-                CcCard(
-                  children: [
-                    for (final item in g.items)
-                      _row(context, g.name, item, prefs, favIds),
-                  ],
-                ),
-              ],
+            padding: const EdgeInsets.fromLTRB(Space.lg, 0, Space.lg, Space.sm),
+            sliver: SliverToBoxAdapter(
+              child: CcCard(
+                children: [
+                  CollapsibleSection(
+                    key: ValueKey('group-${g.name}'),
+                    title: g.name,
+                    trailing:
+                        '${g.items.length} ${g.items.length == 1 ? 'item' : 'items'}',
+                    expanded: isOpen(g),
+                    onToggle: () {
+                      HapticFeedback.selectionClick();
+                      setState(() => _manual[g.name] = !isOpen(g));
+                    },
+                    badges: [
+                      for (final b in stationBadges(
+                        [for (final i in g.items) _candidate(i, g.name)],
+                        favoriteIds: favIds,
+                        favoriteNames: favNames,
+                        diets: prefs.diets,
+                        avoid: prefs.avoid,
+                        emphasis: prefs.leanings,
+                      ))
+                        (label: b.label, tone: _tone(b.kind)),
+                    ],
+                    children: [
+                      for (final item in g.items)
+                        _row(context, g.name, item, prefs, isFav),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         SliverToBoxAdapter(
@@ -276,12 +343,31 @@ class _MenuBodyState extends ConsumerState<MenuBody> {
     );
   }
 
+  static PickCandidate _candidate(MenuItem i, String station) => PickCandidate(
+    id: i.id,
+    name: i.name,
+    location: '',
+    station: station,
+    calories: i.calories,
+    proteinG: i.proteinG,
+    carbsG: i.carbsG,
+    fatG: i.fatG,
+    tags: i.tags,
+    allergens: i.allergens,
+  );
+
+  static BadgeTone _tone(StationBadgeKind k) => switch (k) {
+    StationBadgeKind.favorite => BadgeTone.favorite,
+    StationBadgeKind.diet => BadgeTone.diet,
+    StationBadgeKind.picks => BadgeTone.plain,
+  };
+
   Widget _row(
     BuildContext context,
     String group,
     MenuItem item,
     Prefs prefs,
-    Set<String> favIds,
+    bool Function(MenuItem) isFav,
   ) {
     final c = context.cc;
     final hits = allergenHits(item.allergens, prefs.avoid);
@@ -294,7 +380,7 @@ class _MenuBodyState extends ConsumerState<MenuBody> {
         tags: item.tags,
         allergenHits: hits,
         hideCalories: prefs.hideCalories,
-        favorite: favIds.contains(item.id),
+        favorite: isFav(item),
         selected: selected,
         onTap: _building
             ? () => _toggle(group, item)
