@@ -113,7 +113,8 @@ service cloud.firestore {
         allow read: if isOwner(uid);
       }
 
-      // Push tokens for favorite alerts; the document id is the FCM token.
+      // Push targets for favorite alerts; the document id is the device's
+      // Firebase Installation ID.
       match /devices/{token} {
         allow read, delete: if isOwner(uid);
         allow create, update: if isOwner(uid)

@@ -52,6 +52,8 @@
 		<key>NSAllowsArbitraryLoads</key>
 		<true/>
 	</dict>
+	<key>FirebaseMessagingInstallationIdEnabled</key>
+	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Camera access is required for scanning nutrition labels</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

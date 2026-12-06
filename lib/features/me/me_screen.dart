@@ -94,7 +94,7 @@ class MeScreen extends ConsumerWidget {
                       'Sign out',
                       style: CcType.subtitle.copyWith(color: c.ink),
                     ),
-                    onTap: () => ref.read(authServiceProvider).signOut(),
+                    onTap: () => _signOut(ref),
                   ),
                 ],
               ),
@@ -335,13 +335,31 @@ void _setLocation(BuildContext context, WidgetRef ref, bool on) {
   );
 }
 
+/// Takes this phone off the account's alerts first: once signed out, the
+/// rules no longer let it remove itself.
+Future<void> _signOut(WidgetRef ref) async {
+  final uid = ref.read(uidProvider);
+  final notifications = ref.read(notificationsServiceProvider);
+  final auth = ref.read(authServiceProvider);
+  if (uid != null) {
+    await notifications
+        .disable(uid)
+        .timeout(const Duration(seconds: 3))
+        .catchError((Object _) {});
+  }
+  await auth.signOut();
+}
+
 void _setNotifications(BuildContext context, WidgetRef ref, bool on) {
+  final uid = ref.read(uidProvider);
+  if (uid == null) return;
   if (!on) {
+    unawaited(
+      ref.read(notificationsServiceProvider).disable(uid).catchError((_) {}),
+    );
     _patch(context, ref, {'prefs.notify_favorites': false});
     return;
   }
-  final uid = ref.read(uidProvider);
-  if (uid == null) return;
   final messenger = ScaffoldMessenger.of(context);
   final service = ref.read(notificationsServiceProvider);
   final repo = ref.read(profileRepositoryProvider);

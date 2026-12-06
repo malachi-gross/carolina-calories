@@ -132,14 +132,16 @@ def on_entry_written(event: firestore_fn.Event[firestore_fn.Change[firestore_fn.
         days.recompute_day(db, event.params["uid"], day)
 
 
-def _send_push(tokens: list[str], title: str, body: str, data: dict[str, str]) -> list[str]:
+def _send_push(fids: list[str], title: str, body: str, data: dict[str, str]) -> list[str]:
+    # Devices register by Firebase Installation ID (firebase_messaging 17+),
+    # which replaces the deprecated FCM registration token.
     response = messaging.send_each_for_multicast(
-        messaging.MulticastMessage(tokens=tokens, notification=messaging.Notification(title=title, body=body), data=data)
+        messaging.MulticastMessage(fids=fids, notification=messaging.Notification(title=title, body=body), data=data)
     )
     bad = []
-    for token, r in zip(tokens, response.responses):
+    for fid, r in zip(fids, response.responses):
         if not r.success and isinstance(r.exception, (messaging.UnregisteredError, messaging.SenderIdMismatchError)):
-            bad.append(token)
+            bad.append(fid)
     return bad
 
 

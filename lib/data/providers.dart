@@ -113,12 +113,18 @@ final authServiceProvider = Provider(
   (ref) => AuthService(ref.watch(firebaseAuthProvider)),
 );
 
-final notificationsServiceProvider = Provider<NotificationsService>(
-  (ref) => FirebaseNotificationsService(
-    ref.watch(firestoreProvider),
-    FirebaseMessaging.instance,
-  ),
+final pushPlatformProvider = Provider<PushPlatform>(
+  (_) => FcmPushPlatform(FirebaseMessaging.instance),
 );
+
+final notificationsServiceProvider = Provider<NotificationsService>((ref) {
+  final registry = DeviceRegistry(
+    ref.watch(firestoreProvider),
+    ref.watch(pushPlatformProvider),
+  );
+  ref.onDispose(registry.dispose);
+  return registry;
+});
 
 final locationServiceProvider = Provider<LocationService>(
   (_) => GeolocatorLocationService(),

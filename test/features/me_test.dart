@@ -6,6 +6,7 @@ import 'package:carolina_calories/features/me/goals_editor.dart';
 import 'package:carolina_calories/features/me/me_screen.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -25,6 +26,19 @@ class FakeAccount implements AccountRepository {
     if (error != null) throw error!;
   }
 
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+class FakeUser implements User {
+  @override
+  bool get isAnonymous => false;
+  @override
+  String? get email => 'ram@example.edu';
+  @override
+  String? get displayName => null;
+  @override
+  List<UserInfo> get providerData => const [];
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
@@ -159,6 +173,46 @@ void main() {
     await t.pumpAndSettle();
     expect(notifications.asked, 1);
     expect(((await readProfile(db))['prefs'] as Map)['notify_favorites'], true);
+  });
+
+  testWidgets('turning alerts off removes this phone', (t) async {
+    final db = await seed(
+      profile: {
+        ...goalProfile,
+        'prefs': {'notify_favorites': true},
+      },
+    );
+    final notifications = FakeNotifications();
+    await pumpScreen(t, const MeScreen(), [
+      ...fakeApp(db, now: now, notifications: notifications),
+      authStateProvider.overrideWith((_) => Stream.value(null)),
+    ]);
+    await t.pump(const Duration(milliseconds: 200));
+    await scrollTo(t, find.byKey(const Key('notify-favorites')));
+    await t.tap(find.byKey(const Key('notify-favorites')));
+    await t.pumpAndSettle();
+    expect(notifications.asked, 0);
+    expect(notifications.disabled, [uid]);
+    expect(
+      ((await readProfile(db))['prefs'] as Map)['notify_favorites'],
+      false,
+    );
+  });
+
+  testWidgets('sign out removes this phone from alerts first', (t) async {
+    final db = await seed();
+    final notifications = FakeNotifications();
+    final auth = FakeAuth();
+    await pumpScreen(t, const MeScreen(), [
+      ...fakeApp(db, now: now, notifications: notifications),
+      authStateProvider.overrideWith((_) => Stream.value(FakeUser())),
+      authServiceProvider.overrideWithValue(auth),
+    ]);
+    await t.pump(const Duration(milliseconds: 200));
+    await t.tap(find.byKey(const Key('sign-out')));
+    await t.pumpAndSettle();
+    expect(notifications.disabled, [uid]);
+    expect(auth.signOuts, 1);
   });
 
   testWidgets('delete all data needs DELETE typed, then starts fresh', (

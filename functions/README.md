@@ -89,7 +89,7 @@ users/{uid}/days/{yyyy-mm-dd}        server-written totals of eaten entries: cal
 users/{uid}/favorites/{id}           name, recipe_id?, location?, source?, added_at
 users/{uid}/custom_foods/{id}        name, calories, ...
 users/{uid}/weights/{yyyy-mm-dd}     kg, logged_at
-users/{uid}/devices/{fcm token}      platform: ios|android, updated_at
+users/{uid}/devices/{fid}            platform: ios|android, updated_at (id: Firebase Installation ID)
 ```
 
 Planned meals are `entries` with `planned: true`. Server-only collections:

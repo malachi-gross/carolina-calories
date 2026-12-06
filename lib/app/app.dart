@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../design/components/cap_scale.dart';
 import '../design/theme.dart';
+import 'push_wiring.dart';
 import 'router.dart';
 
 class CarolinaCaloriesApp extends ConsumerWidget {
@@ -10,6 +11,7 @@ class CarolinaCaloriesApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(pushWiringProvider);
     return MaterialApp.router(
       title: 'Carolina Calories',
       debugShowCheckedModeBanner: false,

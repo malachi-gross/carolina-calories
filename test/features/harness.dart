@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:carolina_calories/data/device_services.dart';
 import 'package:carolina_calories/data/providers.dart';
 import 'package:carolina_calories/design/theme.dart';
@@ -14,12 +16,32 @@ class FakeNotifications implements NotificationsService {
   FakeNotifications({this.grant = true});
   final bool grant;
   int asked = 0;
+  final disabled = <String>[];
+  final resumed = <String>[];
+  int paused = 0;
+  String? launchRoute;
+  final taps = StreamController<String>.broadcast();
 
   @override
   Future<bool> enable(String uid) async {
     asked++;
     return grant;
   }
+
+  @override
+  Future<void> resume(String uid) async => resumed.add(uid);
+
+  @override
+  void pause() => paused++;
+
+  @override
+  Future<void> disable(String uid) async => disabled.add(uid);
+
+  @override
+  Future<String?> initialRoute() async => launchRoute;
+
+  @override
+  Stream<String> get openedRoutes => taps.stream;
 }
 
 class FakeLocation implements LocationService {
