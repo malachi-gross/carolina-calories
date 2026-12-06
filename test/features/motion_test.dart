@@ -104,6 +104,62 @@ void main() {
     expect(dismissed, 1);
   });
 
+  testWidgets('a swipe-to-log lands even if the tab is switched mid-slide', (
+    t,
+  ) async {
+    var logged = 0;
+    final ticking = ValueNotifier(true);
+    addTearDown(ticking.dispose);
+    await t.pumpWidget(
+      host(
+        ValueListenableBuilder<bool>(
+          valueListenable: ticking,
+          // An offstage tab mutes its tickers, as the tab shell does.
+          builder: (_, on, child) => TickerMode(enabled: on, child: child!),
+          child: Column(
+            children: [
+              SwipeAction(
+                dismissKey: const ValueKey('row'),
+                label: 'Log 1 serving',
+                color: Colors.blue,
+                onColor: Colors.white,
+                confirmDismiss: (_) async {
+                  logged++;
+                  return false;
+                },
+                child: const SizedBox(
+                  height: 60,
+                  width: double.infinity,
+                  child: Text('Row'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final g = await t.startGesture(t.getCenter(find.text('Row')));
+    await g.moveBy(const Offset(300, 0));
+    await t.pump();
+    await g.up();
+    ticking.value = false; // the person taps another tab right away
+    await t.pump();
+    expect(logged, 1);
+
+    ticking.value = true; // and comes back: the slide finishes, no repeat
+    await t.pumpAndSettle();
+    expect(logged, 1);
+    expect(find.text('Row'), findsOneWidget);
+
+    // A second swipe is a second log.
+    final g2 = await t.startGesture(t.getCenter(find.text('Row')));
+    await g2.moveBy(const Offset(300, 0));
+    await t.pump();
+    await g2.up();
+    await t.pumpAndSettle();
+    expect(logged, 2);
+  });
+
   testWidgets('tapping a row grows a card into the sheet, then clears', (
     t,
   ) async {

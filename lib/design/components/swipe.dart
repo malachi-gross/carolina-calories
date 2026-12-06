@@ -48,6 +48,19 @@ class SwipeAction extends StatefulWidget {
 class _SwipeActionState extends State<SwipeAction> {
   bool _armed = false;
 
+  /// The confirmation for the current gesture, started the moment the
+  /// finger lifts while armed. Dismissible only asks once its slide has
+  /// finished, and that slide stops when the tab is switched (its ticker is
+  /// muted offstage), so waiting for it would hold the action until the
+  /// person came back.
+  Future<bool>? _pending;
+
+  Future<bool> _confirm(DismissDirection dir) => _pending ??= () async {
+    final ok = await widget.confirmDismiss?.call(dir) ?? true;
+    if (mounted) setState(() => _armed = false);
+    return ok;
+  }();
+
   void _onUpdate(DismissUpdateDetails d) {
     if (d.reached == d.previousReached) return;
     if (d.reached) HapticFeedback.selectionClick();
@@ -70,14 +83,14 @@ class _SwipeActionState extends State<SwipeAction> {
         ),
       ],
     );
-    return Dismissible(
+    final dismissible = Dismissible(
       key: widget.dismissKey,
       direction: widget.direction,
       dismissThresholds: {widget.direction: widget.threshold},
       onUpdate: _onUpdate,
       confirmDismiss: (dir) async {
-        final ok = await widget.confirmDismiss?.call(dir) ?? true;
-        if (mounted) setState(() => _armed = false);
+        final ok = await _confirm(dir);
+        _pending = null;
         return ok;
       },
       onDismissed: (_) => widget.onDismissed?.call(),
@@ -96,6 +109,14 @@ class _SwipeActionState extends State<SwipeAction> {
         ),
       ),
       child: widget.child,
+    );
+    if (widget.confirmDismiss == null) return dismissible;
+    return Listener(
+      onPointerDown: (_) => _pending = null,
+      onPointerUp: (_) {
+        if (_armed) _confirm(widget.direction);
+      },
+      child: dismissible,
     );
   }
 }
