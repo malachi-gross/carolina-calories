@@ -97,12 +97,20 @@ class HallSummary {
     return meals.last;
   }
 
+  /// Stations in the meal that's on ("Brunch until 3:00 · 19 stations"),
+  /// or the most any meal has when the hours name a period the menu doesn't
+  /// ("Open until 3:00").
   int? get stationCount {
-    final n = menu?.meals.fold<int>(
-      0,
-      (a, m) => a > m.stations.length ? a : m.stations.length,
-    );
-    return (n == null || n == 0) ? null : n;
+    final meals = menu?.meals ?? const <Meal>[];
+    final on = state.current?.name;
+    final match = meals.where((m) => m.name == on);
+    final n = match.isNotEmpty
+        ? match.first.stations.length
+        : meals.fold<int>(
+            0,
+            (a, m) => a > m.stations.length ? a : m.stations.length,
+          );
+    return n == 0 ? null : n;
   }
 }
 

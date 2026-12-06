@@ -1,5 +1,6 @@
 import 'dart:ui' show Tristate;
 
+import 'package:carolina_calories/data/models/dining.dart';
 import 'package:carolina_calories/design/components.dart';
 import 'package:carolina_calories/design/components/cap_scale.dart';
 import 'package:carolina_calories/design/theme.dart';
@@ -100,6 +101,34 @@ void main() {
         closed('b', 'Chase Hall'),
       ]);
       expect(b.closedNow, isFalse);
+    });
+  });
+
+  group('stationCount', () {
+    List<Station> n(int k) => [for (var i = 0; i < k; i++) Station(name: '$i')];
+    final menu = Menu(
+      location: 'chase',
+      date: '2026-12-06',
+      meals: [
+        Meal(name: 'Brunch', stations: n(19)),
+        Meal(name: 'Dinner', stations: n(20)),
+      ],
+    );
+    HallSummary on(String meal) => HallSummary(
+      slug: 'chase',
+      name: 'Chase',
+      menu: menu,
+      state: HallState(
+        HallStatus.open,
+        current: OpenPeriod(meal, noon, noon.add(const Duration(hours: 2))),
+      ),
+    );
+    test('counts the meal that is on, not the biggest one', () {
+      expect(on('Brunch').stationCount, 19);
+      expect(placeDetail(on('Brunch')), endsWith('· 19 stations'));
+    });
+    test('the most any meal has when the hours name no menu meal', () {
+      expect(on('Open').stationCount, 20);
     });
   });
 
