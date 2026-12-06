@@ -39,3 +39,18 @@ def test_bojangles_matches_its_official_source():
     assert items["Chicken Breast"]["calories"] == 540 and items["Chicken Breast"]["nutrients"]["protein_g"] == 41
     assert items["Plain Biscuit"]["allergens"] == ["milk", "soy", "wheat"]
     assert items["Cheerwine (Large)"]["serving_size"] == "Large (32 oz)"
+
+
+def test_alpaca_is_marked_as_estimates_with_reasons():
+    alp = MENUS["alpaca-peruvian-chicken"]
+    # Estimated, so never shown as official nutrition.
+    assert alp["source"]["kind"] == "estimate"
+    assert alp["source"]["url"] is None and alp["source"]["as_of"] is None
+    assert alp["estimate_basis"]["official_pages_checked"]
+    items = [i for s in alp["sections"] for i in s["items"]]
+    assert all(i["basis"].strip() for i in items)
+    # Energy roughly matches the macros (4/4/9), so the guesses are coherent.
+    for i in items:
+        n = i["nutrients"]
+        atwater = 4 * n["protein_g"] + 4 * n["carbs_g"] + 9 * n["fat_g"]
+        assert abs(atwater - i["calories"]) <= max(40, 0.12 * i["calories"]), i["name"]

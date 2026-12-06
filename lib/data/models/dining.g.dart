@@ -160,6 +160,7 @@ _MenuSource _$MenuSourceFromJson(Map<String, dynamic> json) => _MenuSource(
   name: json['name'] as String,
   url: json['url'] as String?,
   asOf: json['as_of'] as String?,
+  kind: json['kind'] as String?,
 );
 
 Map<String, dynamic> _$MenuSourceToJson(_MenuSource instance) =>
@@ -167,6 +168,7 @@ Map<String, dynamic> _$MenuSourceToJson(_MenuSource instance) =>
       'name': instance.name,
       'url': ?instance.url,
       'as_of': ?instance.asOf,
+      'kind': ?instance.kind,
     };
 
 _MenuSection _$MenuSectionFromJson(Map<String, dynamic> json) => _MenuSection(

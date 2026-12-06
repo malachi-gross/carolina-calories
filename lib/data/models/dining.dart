@@ -135,8 +135,15 @@ abstract class HoursDay with _$HoursDay {
 
 @freezed
 abstract class MenuSource with _$MenuSource {
-  const factory MenuSource({required String name, String? url, String? asOf}) =
-      _MenuSource;
+  const factory MenuSource({
+    required String name,
+    String? url,
+    String? asOf,
+
+    /// "estimate" when the chain publishes no nutrition and the numbers are
+    /// best guesses (Alpaca); absent otherwise.
+    String? kind,
+  }) = _MenuSource;
 
   factory MenuSource.fromJson(Map<String, dynamic> json) =>
       _$MenuSourceFromJson(json);

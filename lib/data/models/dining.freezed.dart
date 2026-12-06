@@ -2251,7 +2251,9 @@ as List<HoursLocation>,
 /// @nodoc
 mixin _$MenuSource {
 
- String get name; String? get url; String? get asOf;
+ String get name; String? get url; String? get asOf;/// "estimate" when the chain publishes no nutrition and the numbers are
+/// best guesses (Alpaca); absent otherwise.
+ String? get kind;
 /// Create a copy of MenuSource
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2264,16 +2266,16 @@ $MenuSourceCopyWith<MenuSource> get copyWith => _$MenuSourceCopyWithImpl<MenuSou
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is MenuSource&&(identical(other.name, name) || other.name == name)&&(identical(other.url, url) || other.url == url)&&(identical(other.asOf, asOf) || other.asOf == asOf));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MenuSource&&(identical(other.name, name) || other.name == name)&&(identical(other.url, url) || other.url == url)&&(identical(other.asOf, asOf) || other.asOf == asOf)&&(identical(other.kind, kind) || other.kind == kind));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,name,url,asOf);
+int get hashCode => Object.hash(runtimeType,name,url,asOf,kind);
 
 @override
 String toString() {
-  return 'MenuSource(name: $name, url: $url, asOf: $asOf)';
+  return 'MenuSource(name: $name, url: $url, asOf: $asOf, kind: $kind)';
 }
 
 
@@ -2284,7 +2286,7 @@ abstract mixin class $MenuSourceCopyWith<$Res>  {
   factory $MenuSourceCopyWith(MenuSource value, $Res Function(MenuSource) _then) = _$MenuSourceCopyWithImpl;
 @useResult
 $Res call({
- String name, String? url, String? asOf
+ String name, String? url, String? asOf, String? kind
 });
 
 
@@ -2301,11 +2303,12 @@ class _$MenuSourceCopyWithImpl<$Res>
 
 /// Create a copy of MenuSource
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? url = freezed,Object? asOf = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? url = freezed,Object? asOf = freezed,Object? kind = freezed,}) {
   return _then(_self.copyWith(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,url: freezed == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
 as String?,asOf: freezed == asOf ? _self.asOf : asOf // ignore: cast_nullable_to_non_nullable
+as String?,kind: freezed == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -2391,10 +2394,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String name,  String? url,  String? asOf)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String name,  String? url,  String? asOf,  String? kind)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _MenuSource() when $default != null:
-return $default(_that.name,_that.url,_that.asOf);case _:
+return $default(_that.name,_that.url,_that.asOf,_that.kind);case _:
   return orElse();
 
 }
@@ -2412,10 +2415,10 @@ return $default(_that.name,_that.url,_that.asOf);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String name,  String? url,  String? asOf)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String name,  String? url,  String? asOf,  String? kind)  $default,) {final _that = this;
 switch (_that) {
 case _MenuSource():
-return $default(_that.name,_that.url,_that.asOf);case _:
+return $default(_that.name,_that.url,_that.asOf,_that.kind);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -2432,10 +2435,10 @@ return $default(_that.name,_that.url,_that.asOf);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String name,  String? url,  String? asOf)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String name,  String? url,  String? asOf,  String? kind)?  $default,) {final _that = this;
 switch (_that) {
 case _MenuSource() when $default != null:
-return $default(_that.name,_that.url,_that.asOf);case _:
+return $default(_that.name,_that.url,_that.asOf,_that.kind);case _:
   return null;
 
 }
@@ -2447,12 +2450,15 @@ return $default(_that.name,_that.url,_that.asOf);case _:
 @JsonSerializable()
 
 class _MenuSource implements MenuSource {
-  const _MenuSource({required this.name, this.url, this.asOf});
+  const _MenuSource({required this.name, this.url, this.asOf, this.kind});
   factory _MenuSource.fromJson(Map<String, dynamic> json) => _$MenuSourceFromJson(json);
 
 @override final  String name;
 @override final  String? url;
 @override final  String? asOf;
+/// "estimate" when the chain publishes no nutrition and the numbers are
+/// best guesses (Alpaca); absent otherwise.
+@override final  String? kind;
 
 /// Create a copy of MenuSource
 /// with the given fields replaced by the non-null parameter values.
@@ -2467,16 +2473,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _MenuSource&&(identical(other.name, name) || other.name == name)&&(identical(other.url, url) || other.url == url)&&(identical(other.asOf, asOf) || other.asOf == asOf));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _MenuSource&&(identical(other.name, name) || other.name == name)&&(identical(other.url, url) || other.url == url)&&(identical(other.asOf, asOf) || other.asOf == asOf)&&(identical(other.kind, kind) || other.kind == kind));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,name,url,asOf);
+int get hashCode => Object.hash(runtimeType,name,url,asOf,kind);
 
 @override
 String toString() {
-  return 'MenuSource(name: $name, url: $url, asOf: $asOf)';
+  return 'MenuSource(name: $name, url: $url, asOf: $asOf, kind: $kind)';
 }
 
 
@@ -2487,7 +2493,7 @@ abstract mixin class _$MenuSourceCopyWith<$Res> implements $MenuSourceCopyWith<$
   factory _$MenuSourceCopyWith(_MenuSource value, $Res Function(_MenuSource) _then) = __$MenuSourceCopyWithImpl;
 @override @useResult
 $Res call({
- String name, String? url, String? asOf
+ String name, String? url, String? asOf, String? kind
 });
 
 
@@ -2504,11 +2510,12 @@ class __$MenuSourceCopyWithImpl<$Res>
 
 /// Create a copy of MenuSource
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? url = freezed,Object? asOf = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? url = freezed,Object? asOf = freezed,Object? kind = freezed,}) {
   return _then(_MenuSource(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,url: freezed == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
 as String?,asOf: freezed == asOf ? _self.asOf : asOf // ignore: cast_nullable_to_non_nullable
+as String?,kind: freezed == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }

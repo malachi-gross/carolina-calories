@@ -90,6 +90,33 @@ class ChainScreen extends ConsumerWidget {
   }
 }
 
+/// Where a chain's numbers come from.
+enum NutritionTrust {
+  /// Checked against the chain's published nutrition.
+  official,
+
+  /// The chain publishes none; these are reasoned estimates.
+  estimate,
+
+  /// Carried over and not yet checked.
+  unverified;
+
+  static NutritionTrust of(StaticMenu m) {
+    if (m.source?.kind == 'estimate') return estimate;
+    return isVerified(m) ? official : unverified;
+  }
+
+  /// "Official nutrition, Oct 2026", "Estimated nutrition".
+  String label(StaticMenu m, {String sep = ' · as of '}) {
+    final asOf = formatAsOf(m.source?.asOf);
+    return switch (this) {
+      official => 'Official nutrition${asOf == null ? '' : '$sep$asOf'}',
+      estimate => 'Estimated nutrition',
+      unverified => 'Unverified nutrition',
+    };
+  }
+}
+
 /// True when the chain's numbers were checked against its official data.
 bool isVerified(StaticMenu m) =>
     m.source?.url != null && m.source?.asOf != null;
@@ -112,15 +139,21 @@ class ChainSourceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.cc;
-    final verified = isVerified(menu);
-    final asOf = formatAsOf(menu.source?.asOf);
+    final trust = NutritionTrust.of(menu);
+    final verified = trust == NutritionTrust.official;
+    // Estimates are honest guesses, not a warning: shown in the accent.
+    final tone = switch (trust) {
+      NutritionTrust.official => c.open,
+      NutritionTrust.estimate => c.accentText,
+      NutritionTrust.unverified => c.warning,
+    };
     return Container(
       padding: const EdgeInsets.all(Space.lg),
       decoration: BoxDecoration(
-        color: verified ? c.surface : c.warning.withValues(alpha: 0.07),
+        color: verified ? c.surface : tone.withValues(alpha: 0.07),
         borderRadius: Corners.mdAll,
         border: Border.all(
-          color: verified ? c.line : c.warning.withValues(alpha: 0.4),
+          color: verified ? c.line : tone.withValues(alpha: 0.4),
         ),
       ),
       child: Column(
@@ -128,16 +161,14 @@ class ChainSourceCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Diamond(color: verified ? c.open : c.warning, size: 10),
+              Diamond(color: tone, size: 10),
               const SizedBox(width: Space.sm),
               Expanded(
                 child: Text(
-                  verified
-                      ? 'Official nutrition${asOf == null ? '' : ' · as of $asOf'}'
-                      : 'Unverified nutrition',
+                  trust.label(menu),
                   style: CcType.subtitle.copyWith(
                     fontSize: 15,
-                    color: verified ? c.ink : c.warning,
+                    color: verified ? c.ink : tone,
                   ),
                 ),
               ),
