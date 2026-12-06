@@ -74,7 +74,11 @@ class _DiamondLoaderState extends State<DiamondLoader>
 }
 
 /// Segmented meal switcher: "Breakfast | Lunch | Dinner".
-class MealTabs extends StatelessWidget {
+///
+/// Segments share the width while every name fits. When they don't (six
+/// meals at Chase, or the largest text sizes) the row scrolls instead, so
+/// "Late Lunch" and "Late Night" never both read "Lat…".
+class MealTabs extends StatefulWidget {
   const MealTabs({
     super.key,
     required this.meals,
@@ -87,54 +91,136 @@ class MealTabs extends StatelessWidget {
   final ValueChanged<int> onSelected;
 
   @override
-  Widget build(BuildContext context) {
+  State<MealTabs> createState() => _MealTabsState();
+}
+
+class _MealTabsState extends State<MealTabs> {
+  static const _pad = Space.md;
+  final _selectedKey = GlobalKey();
+  final _scroll = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _reveal(animate: false);
+  }
+
+  @override
+  void didUpdateWidget(MealTabs old) {
+    super.didUpdateWidget(old);
+    if (old.selected != widget.selected) _reveal();
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Centers the selected meal when the row scrolls. Only this row moves:
+  /// Scrollable.ensureVisible would also scroll the page around it.
+  void _reveal({
+    bool animate = true,
+  }) => WidgetsBinding.instance.addPostFrameCallback((_) {
+    final box = _selectedKey.currentContext?.findRenderObject();
+    if (!mounted || !_scroll.hasClients || box is! RenderBox) return;
+    final content = _scroll.position.context.storageContext.findRenderObject();
+    if (content == null) return;
+    final left = box.localToGlobal(Offset.zero, ancestor: content).dx;
+    final p = _scroll.position;
+    final target =
+        (p.pixels + left + box.size.width / 2 - p.viewportDimension / 2).clamp(
+          p.minScrollExtent,
+          p.maxScrollExtent,
+        );
+    if (animate && !Motion.reduced(context)) {
+      _scroll.animateTo(target, duration: Motion.fast, curve: Motion.standard);
+    } else {
+      _scroll.jumpTo(target);
+    }
+  });
+
+  TextStyle _style(int i) {
     final c = context.cc;
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final on = i == widget.selected;
+    return CcType.caption.copyWith(
+      fontWeight: on ? FontWeight.w700 : FontWeight.w600,
+      color: on ? (dark ? Brand.nightGround : Colors.white) : c.inkMuted,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cc;
+    final scaler = MediaQuery.textScalerOf(context);
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(color: c.raised, borderRadius: Corners.mdAll),
-      child: Row(
-        children: [
-          for (var i = 0; i < meals.length; i++)
-            Expanded(
-              child: Semantics(
-                selected: i == selected,
-                button: true,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    onSelected(i);
-                  },
-                  child: AnimatedContainer(
-                    duration: Motion.of(context, Motion.fast),
-                    curve: Motion.standard,
-                    height: 40,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: i == selected
-                          ? (dark ? c.accent : c.ink)
-                          : Colors.transparent,
-                      borderRadius: Corners.smAll,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final n = widget.meals.length;
+          final slot = box.maxWidth / n;
+          final fits = [
+            for (var i = 0; i < n; i++)
+              (TextPainter(
+                    text: TextSpan(
+                      text: widget.meals[i],
+                      // Bold, the widest a name gets.
+                      style: _style(i).copyWith(fontWeight: FontWeight.w700),
                     ),
-                    child: Text(
-                      meals[i],
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: CcType.caption.copyWith(
-                        fontWeight: i == selected
-                            ? FontWeight.w700
-                            : FontWeight.w600,
-                        color: i == selected
-                            ? (dark ? Brand.nightGround : Colors.white)
-                            : c.inkMuted,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
+                    textScaler: scaler,
+                    textDirection: Directionality.of(context),
+                    maxLines: 1,
+                  )..layout()).width +
+                  _pad * 2,
+          ].every((w) => w <= slot);
+          final segments = [
+            for (var i = 0; i < n; i++)
+              fits ? Expanded(child: _segment(i)) : _segment(i),
+          ];
+          if (fits) return Row(children: segments);
+          return SingleChildScrollView(
+            controller: _scroll,
+            scrollDirection: Axis.horizontal,
+            child: Row(children: segments),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _segment(int i) {
+    final c = context.cc;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final on = i == widget.selected;
+    return Semantics(
+      key: on ? _selectedKey : null,
+      selected: on,
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          HapticFeedback.selectionClick();
+          widget.onSelected(i);
+        },
+        child: AnimatedContainer(
+          duration: Motion.of(context, Motion.fast),
+          curve: Motion.standard,
+          constraints: const BoxConstraints(minHeight: 40),
+          padding: const EdgeInsets.symmetric(horizontal: _pad),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: on ? (dark ? c.accent : c.ink) : Colors.transparent,
+            borderRadius: Corners.smAll,
+          ),
+          child: Text(
+            widget.meals[i],
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: _style(i),
+          ),
+        ),
       ),
     );
   }
