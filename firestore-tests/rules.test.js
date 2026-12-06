@@ -23,6 +23,7 @@ beforeEach(async () => {
     await setDoc(doc(db, "recipes/8260"), { name: "Waffle" });
     await setDoc(doc(db, "ai_usage/alice"), { count: 1 });
     await setDoc(doc(db, "sync_runs/r1"), { ok: true });
+    await setDoc(doc(db, "locations/chase/daily_menus/2026-12-05"), { items: [] });
   });
 });
 
@@ -164,5 +165,35 @@ describe("days, devices, favorites", () => {
   test("entries accept a known source only", async () => {
     await assertSucceeds(setDoc(doc(alice(), "users/alice/entries/s1"), entry({ source: "menu" })));
     await assertFails(setDoc(doc(alice(), "users/alice/entries/s2"), entry({ source: "hacker" })));
+  });
+});
+
+// v3 is still live in the same project; these keep it working.
+describe("v3 app compatibility", () => {
+  const v3Profile = {
+    name: "Alice", age: 20, weight: 150, height: 66, gender: "female",
+    activityLevel: "moderate", goal: "maintain", nutritionTargets: { calories: 2000 },
+    weightGoal: { target: 140 }, setupComplete: true, accountSetup: true,
+    createdAt: Timestamp.now(),
+  };
+  test("v3 can still save its profile, and v4 can merge onto it", async () => {
+    await assertSucceeds(setDoc(doc(alice(), "users/alice"), v3Profile));
+    await assertSucceeds(setDoc(doc(alice(), "users/alice"), { onboarded: true, intent: "track" }, { merge: true }));
+    await assertFails(setDoc(doc(alice(), "users/alice"), { goals: { calories: -1 } }, { merge: true }));
+    await assertFails(setDoc(doc(alice(), "users/alice"), { is_admin: true }, { merge: true }));
+  });
+  test("v3 subcollections are the owner's only", async () => {
+    for (const c of ["logs", "weight_logs", "meal_plans", "menu_favorites", "manual_favorites", "favorite_stations"]) {
+      await assertSucceeds(setDoc(doc(alice(), `users/alice/${c}/x`), { any: 1 }));
+      await assertSucceeds(getDoc(doc(alice(), `users/alice/${c}/x`)));
+      await assertFails(getDoc(doc(bob(), `users/alice/${c}/x`)));
+    }
+    await assertFails(setDoc(doc(alice(), "users/alice/secrets/x"), { any: 1 }));
+  });
+  test("v3 menus are readable when signed in, never writable", async () => {
+    await assertSucceeds(getDoc(doc(alice(), "locations/chase/daily_menus/2026-12-05")));
+    await assertFails(getDoc(doc(anon(), "locations/chase/daily_menus/2026-12-05")));
+    await assertFails(setDoc(doc(alice(), "locations/chase/daily_menus/2026-12-05"), { items: [] }));
+    await assertFails(getDoc(doc(alice(), "locations/chase/other/x")));
   });
 });

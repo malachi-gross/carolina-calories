@@ -6,9 +6,9 @@
   "functions": [
     {
       "source": "functions",
-      "codebase": "default",
+      "codebase": "v4",
       "runtime": "python313",
-      "ignore": ["venv", "tests", ".pytest_cache", "__pycache__", "*.local", "firebase-debug.log"]
+      "ignore": ["venv", "tests", ".pytest_cache", "__pycache__", "*.local", "firebase-debug.log", "serviceAccountKey.json", "*-key.json", "requirements-dev.txt", "pytest.ini"]
     }
   ],
   "emulators": {

@@ -126,10 +126,28 @@ fix `dining/parse.py`, and the tests show exactly what broke.
 
 ## Deploying
 
-```bash
-firebase functions:secrets:set GEMINI_API_KEY      # paste a NEW key restricted to the Generative Language API
-firebase deploy --only functions,firestore
-```
+v4 deploys into the same project as the live v3 app, so every step below is
+written to leave v3 untouched. Run them in this order.
 
-Turn on App Check enforcement for Firestore and Functions in the console once the
-app ships with App Check.
+1. **Gemini key.** Create a new key restricted to the Generative Language API,
+   then `firebase functions:secrets:set GEMINI_API_KEY` and paste it at the prompt.
+2. **Rules.** `firebase deploy --only firestore:rules`. The rules keep v3's paths
+   (`users/{uid}/logs` and friends, `locations/*/daily_menus`, its profile fields)
+   working; see the "v3 app compatibility" rules tests. Check a v3 install still
+   loads its log afterwards.
+3. **Indexes.** `firebase deploy --only firestore:indexes`. None were deployed
+   before v4, so nothing is offered for deletion.
+4. **Functions.** `firebase deploy --only functions:v4`. v4 is its own codebase,
+   so the deploy never touches (or offers to delete) v3's functions in the
+   `default` codebase. The upload skips `serviceAccountKey.json`; keep any other
+   credential out of `functions/` or add it to `ignore` in `firebase.json`.
+5. **App Check.** Register the iOS app with App Attest (and DeviceCheck) and
+   Android with Play Integrity, and add debug tokens for test devices.
+   v4's callables enforce App Check in code. **Do not turn on Firestore
+   enforcement while v3 is live:** v3 has no App Check and would be locked out.
+6. **APNs.** Upload an APNs auth key under Cloud Messaging so favorite alerts
+   reach iOS.
+
+Retiring v3 later means dropping `legacyProfileKeys()` and the v3 block in
+`firestore.rules`, deleting v3's functions, and only then turning on Firestore
+App Check enforcement.

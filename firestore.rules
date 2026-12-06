@@ -29,7 +29,7 @@ service cloud.firestore {
       function validProfile(d) {
         return d.keys().hasOnly(['display_name', 'goals', 'height_cm', 'birth_year', 'sex',
                                  'activity_level', 'intent', 'prefs', 'tdee', 'onboarded',
-                                 'created_at', 'updated_at'])
+                                 'created_at', 'updated_at'].concat(legacyProfileKeys()))
           && optional(d, 'display_name', d.display_name is string && d.display_name.size() <= 60)
           && optional(d, 'goals', validGoals(d.goals))
           && optional(d, 'height_cm', isNonNegative(d.height_cm) && d.height_cm < 300)
@@ -40,6 +40,15 @@ service cloud.firestore {
           && optional(d, 'prefs', validPrefs(d.prefs))
           && optional(d, 'tdee', validTdee(d.tdee))
           && optional(d, 'onboarded', d.onboarded is bool);
+      }
+
+      // Fields the v3 app (still live, same project) writes on this doc. They
+      // stay allowed so v3 keeps saving and v4 can merge onto an upgrader's
+      // doc. v3 never validated them; v4 ignores them. Drop when v3 retires.
+      function legacyProfileKeys() {
+        return ['name', 'age', 'weight', 'height', 'gender', 'activityLevel', 'goal',
+                'nutritionTargets', 'weightGoal', 'setupComplete', 'accountSetup',
+                'createdAt', 'updatedAt'];
       }
 
       function validGoals(g) {
@@ -140,6 +149,19 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['kg', 'logged_at'])
           && isNonNegative(request.resource.data.kg) && request.resource.data.kg < 500;
       }
+    }
+
+    // ---- v3 app (still live in the same project) --------------------------
+    // The same access v3 shipped with, so its installs keep working until it
+    // retires. v4 never reads or writes these paths. delete_account removes
+    // a user's v3 data with the rest of users/{uid}.
+    match /users/{uid}/{legacy}/{docId} {
+      allow read, write: if isOwner(uid)
+        && legacy in ['logs', 'weight_logs', 'meal_plans', 'menu_favorites',
+                      'manual_favorites', 'favorite_stations'];
+    }
+    match /locations/{slug}/{legacy}/{docId} {
+      allow read: if signedIn() && legacy in ['daily_menus', 'static_menu'];
     }
 
     // Scans used today, so the app can say how many are left. Only the
