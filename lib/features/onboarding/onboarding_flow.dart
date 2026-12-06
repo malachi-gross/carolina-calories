@@ -605,6 +605,12 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
           ),
       ],
     ),
+    for (final d in _diets)
+      if (d.note case final note?)
+        Padding(
+          padding: const EdgeInsets.only(top: Space.sm),
+          child: Text(note, style: CcType.caption.copyWith(color: c.inkMuted)),
+        ),
     const SectionLabel('I avoid'),
     Wrap(
       spacing: Space.sm,

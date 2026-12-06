@@ -185,6 +185,21 @@ double? picksBudget({
   );
 }
 
+/// What a pick card's diamonds are measured against: a typical meal for
+/// this person (their targets × the meal's share).
+final picksReferenceProvider = Provider<MealReference>((ref) {
+  final halls = ref.watch(hallsProvider).valueOrNull ?? const [];
+  final now = ref.watch(nowProvider).valueOrNull ?? DateTime.now();
+  final goals = ref.watch(profileProvider).valueOrNull?.goals;
+  return MealReference.of(
+    picksSlot(halls, now),
+    kcal: goals?.calories,
+    proteinG: goals?.proteinG,
+    carbsG: goals?.carbsG,
+    fatG: goals?.fatG,
+  );
+});
+
 /// Picks across halls that are open (or open later) for their current
 /// meal, fitted to what's left of today's budget.
 final picksProvider = Provider<SmartPicks>((ref) {

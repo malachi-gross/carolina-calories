@@ -18,6 +18,7 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   }
 
   await load('Archivo', 'assets/fonts/Archivo-Variable.ttf');
+  await load('Roboto', 'assets/fonts/Roboto-Medium.ttf');
   final root = Platform.environment['FLUTTER_ROOT'];
   if (root != null) {
     await load(

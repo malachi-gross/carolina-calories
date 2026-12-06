@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../data/auth_service.dart';
 import '../../data/providers.dart';
@@ -186,9 +187,7 @@ class _SaveDataSheetState extends ConsumerState<SaveDataSheet> {
                           (a) => a.continueWith(AuthMethod.apple, link: link),
                         ),
                 ),
-              _ProviderButton(
-                label: 'Continue with Google',
-                icon: Icons.g_mobiledata,
+              GoogleButton(
                 onPressed: _busy
                     ? null
                     : () => _run(
@@ -306,6 +305,72 @@ class _ProviderButton extends StatelessWidget {
         onPressed: onPressed,
         icon: Icon(icon, size: 24),
         label: Text(label),
+      ),
+    );
+  }
+}
+
+/// "Continue with Google" per Google's sign-in branding guidelines: the
+/// standard-colour "G" from Google's own button artwork, Roboto Medium, and
+/// the light (white) or dark (#131314) button. In dark mode the G sits on a
+/// white disc, as in Google's dark button; its size and colours never change.
+class GoogleButton extends StatelessWidget {
+  const GoogleButton({super.key, required this.onPressed});
+
+  final VoidCallback? onPressed;
+
+  static const _asset = 'assets/brand/google_g.svg';
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final fill = dark ? const Color(0xFF131314) : Colors.white;
+    final stroke = dark ? const Color(0xFF8E918F) : const Color(0xFF747775);
+    final ink = dark ? const Color(0xFFE3E3E3) : const Color(0xFF1F1F1F);
+    Widget g = SvgPicture.asset(_asset, width: 20, height: 20);
+    if (dark) {
+      g = Container(
+        padding: const EdgeInsets.all(5),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          shape: BoxShape.circle,
+        ),
+        child: SvgPicture.asset(_asset, width: 18, height: 18),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Space.md),
+      child: OutlinedButton(
+        key: const Key('continue-google'),
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size.fromHeight(52),
+          backgroundColor: fill,
+          foregroundColor: ink,
+          disabledForegroundColor: ink.withValues(alpha: 0.38),
+          side: BorderSide(color: stroke),
+          shape: const RoundedRectangleBorder(borderRadius: Corners.mdAll),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+        ),
+        onPressed: onPressed,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ExcludeSemantics(child: g),
+            const SizedBox(width: 12),
+            Flexible(
+              child: Text(
+                'Continue with Google',
+                style: TextStyle(
+                  fontFamily: 'Roboto',
+                  fontWeight: FontWeight.w500,
+                  fontSize: 16,
+                  color: onPressed == null ? ink.withValues(alpha: 0.38) : ink,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

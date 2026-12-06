@@ -30,6 +30,7 @@ dependencies:
   shared_preferences: ^2.5.5
   geolocator: ^14.1.2
   firebase_app_check: ^0.5.1
+  flutter_svg: ^2.3.0
 
 dev_dependencies:
   flutter_test:
@@ -52,8 +53,14 @@ flutter:
 
   assets:
     - assets/
+    - assets/brand/
 
   fonts:
     - family: Archivo
       fonts:
         - asset: assets/fonts/Archivo-Variable.ttf
+    # Google's sign-in button spec sets its label in Roboto Medium.
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/Roboto-Medium.ttf
+          weight: 500

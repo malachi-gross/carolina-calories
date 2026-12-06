@@ -140,6 +140,9 @@ class _TallArgyle extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    // Rows run past the box; unclipped, the last row showed below the fade
+    // as a hard line across the page.
+    canvas.clipRect(Offset.zero & size);
     const w = 78.0, h = 104.0;
     final fill = Paint()..color = Brand.navy;
     final line = Paint()

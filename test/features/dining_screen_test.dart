@@ -13,6 +13,14 @@ void main() {
     await pumpScreen(t, const DiningScreen(), fakeApp(db, now: now));
     expect(find.text('Picks for you'), findsOneWidget);
     expect(find.text('Log plate'), findsNothing);
+    // Without a goal the meter's reference says it's a standard day.
+    expect(
+      find.text(
+        'Diamonds fill against a typical lunch: 35% of a 2,000-calorie day. '
+        'Set a goal in Me to make it yours.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('picks offer Log plate; it logs every item into Lunch', (
@@ -29,6 +37,13 @@ void main() {
 
     expect(find.text('Picks for you'), findsOneWidget);
     expect(find.text('Lunch is on.'), findsOneWidget);
+    expect(
+      find.text(
+        'Diamonds fill against a typical lunch for you: 35% of your daily '
+        'targets.',
+      ),
+      findsOneWidget,
+    );
     final logPlate = find.text('Log plate');
     expect(logPlate, findsWidgets);
     await t.tap(logPlate.first);

@@ -36,6 +36,8 @@ class _ArgylePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final t = size.height;
+    // The pattern overdraws both ends; keep it inside the band.
+    canvas.clipRect(Offset.zero & size);
     canvas.drawRect(Offset.zero & size, Paint()..color = ground);
     final fill = Paint()..color = accent.withValues(alpha: 0.35);
     final line = Paint()

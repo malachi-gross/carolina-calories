@@ -146,6 +146,15 @@ class MeScreen extends ConsumerWidget {
                   ),
               ],
             ),
+            for (final d in prefs.diets)
+              if (d.note case final note?)
+                Padding(
+                  padding: const EdgeInsets.only(top: Space.sm),
+                  child: Text(
+                    note,
+                    style: CcType.caption.copyWith(color: c.inkMuted),
+                  ),
+                ),
             const SectionLabel('I avoid'),
             Wrap(
               spacing: Space.sm,

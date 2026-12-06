@@ -22,6 +22,16 @@ enum Diet {
     return null;
   }
 
+  /// What the tag promises, where the label alone could mislead. Carolina
+  /// Dining says "made without gluten", not "gluten free", on purpose: the
+  /// kitchens are shared, so there's no promise about cross-contact.
+  String? get note => switch (this) {
+    madeWithoutGluten =>
+      'Made without gluten ingredients, in kitchens that also handle '
+          'gluten. Not a gluten-free promise; with celiac disease, ask staff.',
+    _ => null,
+  };
+
   /// Diets a person can require (the rest are informational tags).
   static const requirable = [vegan, vegetarian, halal, madeWithoutGluten];
 

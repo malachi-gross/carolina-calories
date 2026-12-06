@@ -230,6 +230,14 @@ class _ItemSheetState extends ConsumerState<ItemSheet> {
                     ].join('\n'),
                     style: CcType.callout.copyWith(color: c.ink),
                   ),
+                  for (final t in item.tags)
+                    if (Diet.fromKey(t)?.note case final note?) ...[
+                      const SizedBox(height: Space.xs),
+                      Text(
+                        note,
+                        style: CcType.caption.copyWith(color: c.inkMuted),
+                      ),
+                    ],
                 ],
                 if (r?.ingredients case final ing? when ing.isNotEmpty) ...[
                   const SectionLabel('Ingredients'),

@@ -30,6 +30,7 @@ class DiningScreen extends ConsumerWidget {
     final now = ref.watch(nowProvider).valueOrNull ?? DateTime.now();
     final halls = ref.watch(hallsProvider);
     final picks = ref.watch(picksProvider);
+    final reference = ref.watch(picksReferenceProvider);
     final prefs = ref.watch(prefsProvider);
     final hideCalories = prefs.hideCalories;
     final here =
@@ -126,9 +127,20 @@ class DiningScreen extends ConsumerWidget {
                       Space.gutter,
                       Space.md,
                     ),
-                    child: Text(
-                      'Picks for you',
-                      style: CcType.title.copyWith(color: c.ink),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Picks for you',
+                          style: CcType.title.copyWith(color: c.ink),
+                        ),
+                        const SizedBox(height: Space.xs),
+                        Text(
+                          reference.caption(hideCalories: hideCalories),
+                          key: const Key('picks-caption'),
+                          style: CcType.caption.copyWith(color: c.inkMuted),
+                        ),
+                      ],
                     ),
                   ),
                   SizedBox(
@@ -147,6 +159,7 @@ class DiningScreen extends ConsumerWidget {
                           _PickCard.plate(
                             p,
                             list,
+                            reference: reference,
                             now: now,
                             hideCalories: hideCalories,
                           ),
@@ -154,6 +167,7 @@ class DiningScreen extends ConsumerWidget {
                           _PickCard.item(
                             s,
                             list,
+                            reference: reference,
                             now: now,
                             hideCalories: hideCalories,
                           ),
@@ -260,6 +274,7 @@ class _PickCard extends ConsumerWidget {
     required this.subtitle,
     required this.items,
     required this.hall,
+    required this.reference,
     required this.now,
     required this.hideCalories,
     required this.isPlate,
@@ -268,6 +283,7 @@ class _PickCard extends ConsumerWidget {
   factory _PickCard.plate(
     Plate p,
     List<HallSummary> halls, {
+    required MealReference reference,
     required DateTime now,
     required bool hideCalories,
   }) {
@@ -278,6 +294,7 @@ class _PickCard extends ConsumerWidget {
       subtitle: '${p.items.length} items · ${p.items.first.station}',
       items: p.items,
       hall: hall,
+      reference: reference,
       now: now,
       hideCalories: hideCalories,
       isPlate: true,
@@ -287,6 +304,7 @@ class _PickCard extends ConsumerWidget {
   factory _PickCard.item(
     ScoredPick s,
     List<HallSummary> halls, {
+    required MealReference reference,
     required DateTime now,
     required bool hideCalories,
   }) => _PickCard(
@@ -295,6 +313,7 @@ class _PickCard extends ConsumerWidget {
     subtitle: s.item.station,
     items: [s.item],
     hall: halls.where((h) => h.slug == s.item.location).firstOrNull,
+    reference: reference,
     now: now,
     hideCalories: hideCalories,
     isPlate: false,
@@ -306,9 +325,19 @@ class _PickCard extends ConsumerWidget {
   final DateTime now;
   final bool isPlate;
 
-  /// A typical meal (a third of a 2,000-kcal day) for the mini meter.
-  static const _ref = (kcal: 650.0, p: 40.0, c: 75.0, f: 22.0);
+  /// A typical meal for this person; the mini meter fills against it.
+  final MealReference reference;
   final bool hideCalories;
+
+  /// "About 60% of a typical lunch's calories, 80% of its protein."
+  String _meterLabel(double? kcal, double? protein) {
+    String pct(double v, double of) => '${(v / of * 100).round()}%';
+    final meal = 'a typical ${reference.slot.label.toLowerCase()}';
+    return [
+      if (kcal != null) '${pct(kcal, reference.kcal)} of $meal’s calories',
+      if (protein != null) '${pct(protein, reference.proteinG)} of its protein',
+    ].join(', ');
+  }
 
   double? _sum(double? Function(PickCandidate) f) {
     final vs = items.map(f).toList();
@@ -357,23 +386,27 @@ class _PickCard extends ConsumerWidget {
               DiamondMeter(
                 size: 30,
                 showLabels: false,
+                semanticLabel: _meterLabel(
+                  hideCalories ? null : calories,
+                  proteinG,
+                ),
                 segments: [
                   MeterSegment(
                     fraction: hideCalories || calories == null
                         ? null
-                        : calories / _ref.kcal,
+                        : calories / reference.kcal,
                     color: c.kcal,
                   ),
                   MeterSegment(
-                    fraction: proteinG == null ? null : proteinG / _ref.p,
+                    fraction: proteinG == null ? null : proteinG / reference.proteinG,
                     color: c.protein,
                   ),
                   MeterSegment(
-                    fraction: carbsG == null ? null : carbsG / _ref.c,
+                    fraction: carbsG == null ? null : carbsG / reference.carbsG,
                     color: c.carbs,
                   ),
                   MeterSegment(
-                    fraction: fatG == null ? null : fatG / _ref.f,
+                    fraction: fatG == null ? null : fatG / reference.fatG,
                     color: c.fat,
                   ),
                 ],
