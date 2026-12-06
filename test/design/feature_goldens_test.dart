@@ -283,7 +283,11 @@ void main() {
           const TodayScreen(),
           overrides: fakeApp(db, now: goldenNow),
         );
-        await t.pump(const Duration(seconds: 1));
+        // The first frame reads the real clock until the pinned one arrives;
+        // let the day switch, the entries load and the meter fill settle.
+        for (var i = 0; i < 5; i++) {
+          await t.pump(const Duration(milliseconds: 400));
+        }
         await expectLater(
           find.byType(TodayScreen),
           matchesGoldenFile('goldens/today_$name.png'),

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../data/models/dining.dart';
 import '../../data/providers.dart';
 import '../../design/components.dart';
+import '../../design/components/cap_scale.dart';
 import '../../design/tokens.dart';
 import '../../design/type.dart';
 import '../../domain/food/meals.dart';
@@ -34,9 +35,12 @@ class ChainScreen extends ConsumerWidget {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              menu?.locationName ?? '',
-              style: CcType.headline.copyWith(fontSize: 26, color: c.ink),
+            CapScale(
+              max: CapScale.headline,
+              child: Text(
+                menu?.locationName ?? '',
+                style: CcType.headline.copyWith(fontSize: 26, color: c.ink),
+              ),
             ),
             if (menu != null && menu.venue.isNotEmpty)
               Text(

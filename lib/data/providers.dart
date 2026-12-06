@@ -25,8 +25,11 @@ final functionsProvider = Provider<FirebaseFunctions>(
 );
 
 // ---- Auth --------------------------------------------------------------------
+/// userChanges, not authStateChanges: linking a guest to Apple, Google or
+/// email keeps the uid, so only userChanges reports it (and Me must stop
+/// showing "You're a guest").
 final authStateProvider = StreamProvider<User?>(
-  (ref) => ref.watch(firebaseAuthProvider).authStateChanges(),
+  (ref) => ref.watch(firebaseAuthProvider).userChanges(),
 );
 
 final uidProvider = Provider<String?>(

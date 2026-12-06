@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import time
 from datetime import datetime, timedelta
 
@@ -28,6 +29,11 @@ from dining.sync import run_sync
 from users import account, days, favorites
 
 firebase_admin.initialize_app()
+
+# The emulator can't mint App Check tokens, so callables enforce it everywhere
+# else. The deploy-time manifest is built without this variable, so production
+# always enforces.
+ENFORCE_APP_CHECK = os.environ.get("FUNCTIONS_EMULATOR") != "true"
 logging.getLogger().setLevel(logging.INFO)
 
 LOOKAHEAD_DAYS = IntParam("LOOKAHEAD_DAYS", default=config.DEFAULT_LOOKAHEAD_DAYS)
@@ -80,7 +86,7 @@ def cleanup_old_data(event: scheduler_fn.ScheduledEvent) -> None:
 
 
 @https_fn.on_call(
-    enforce_app_check=True,
+    enforce_app_check=ENFORCE_APP_CHECK,
     secrets=[GEMINI_API_KEY],
     memory=options.MemoryOption.MB_512,
     timeout_sec=60,
@@ -150,7 +156,7 @@ def notify_favorites(event: scheduler_fn.ScheduledEvent) -> None:
     logging.info("favorite alerts for %s: %s", tomorrow, stats)
 
 
-@https_fn.on_call(enforce_app_check=True, memory=options.MemoryOption.MB_256, timeout_sec=120)
+@https_fn.on_call(enforce_app_check=ENFORCE_APP_CHECK, memory=options.MemoryOption.MB_256, timeout_sec=120)
 def delete_account(req: https_fn.CallableRequest) -> dict:
     if req.auth is None:
         raise https_fn.HttpsError(https_fn.FunctionsErrorCode.UNAUTHENTICATED, "Sign in first.")
@@ -158,6 +164,9 @@ def delete_account(req: https_fn.CallableRequest) -> dict:
         raise https_fn.HttpsError(https_fn.FunctionsErrorCode.FAILED_PRECONDITION, "requires-recent-login")
     uid = req.auth.uid
     account.delete_user_data(firestore.client(), uid)
-    auth.delete_user(uid)
+    try:
+        auth.delete_user(uid)
+    except auth.UserNotFoundError:
+        pass  # a retry after a partial failure; the data is gone either way
     logging.info("deleted account %s", uid)
     return {"deleted": True}

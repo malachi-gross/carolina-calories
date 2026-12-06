@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../design/components/cap_scale.dart';
 import '../design/theme.dart';
 import 'router.dart';
 
@@ -16,6 +17,8 @@ class CarolinaCaloriesApp extends ConsumerWidget {
       darkTheme: CcTheme.dark(),
       themeMode: ThemeMode.system,
       routerConfig: ref.watch(routerProvider),
+      builder: (context, child) =>
+          CapScale(max: CapScale.app, child: child ?? const SizedBox()),
     );
   }
 }

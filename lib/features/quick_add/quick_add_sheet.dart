@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../design/components.dart';
+import '../../design/components/cap_scale.dart';
 import '../../design/tokens.dart';
 import '../../design/type.dart';
 
@@ -33,7 +34,13 @@ Future<void> showQuickAdd(BuildContext context) {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Add food', style: CcType.headline.copyWith(color: c.ink)),
+              CapScale(
+                max: CapScale.headline,
+                child: Text(
+                  'Add food',
+                  style: CcType.headline.copyWith(color: c.ink),
+                ),
+              ),
               const SizedBox(height: Space.md),
               CcCard(
                 children: [

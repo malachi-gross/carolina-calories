@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/auth_service.dart';
 import '../../data/providers.dart';
 import '../../design/components.dart';
+import '../../design/components/cap_scale.dart';
 import '../../design/tokens.dart';
 import '../../design/type.dart';
 
@@ -158,9 +159,12 @@ class _SaveDataSheetState extends ConsumerState<SaveDataSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              widget.signIn ? 'Welcome back' : 'Save your data',
-              style: CcType.headline.copyWith(color: c.ink),
+            CapScale(
+              max: CapScale.headline,
+              child: Text(
+                widget.signIn ? 'Welcome back' : 'Save your data',
+                style: CcType.headline.copyWith(color: c.ink),
+              ),
             ),
             const SizedBox(height: Space.sm),
             Text(

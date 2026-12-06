@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/models/user.dart';
 import '../../data/providers.dart';
 import '../../design/components.dart';
+import '../../design/components/cap_scale.dart';
 import '../../design/tokens.dart';
 import '../../design/type.dart';
 import '../../domain/food/dietary.dart';
@@ -377,7 +378,10 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: CcType.headline.copyWith(color: c.ink)),
+        CapScale(
+          max: CapScale.headline,
+          child: Text(title, style: CcType.headline.copyWith(color: c.ink)),
+        ),
         if (body != null) ...[
           const SizedBox(height: Space.sm),
           Text(body, style: CcType.callout.copyWith(color: c.inkMuted)),
@@ -675,7 +679,7 @@ class GoalSummary extends StatelessWidget {
       if (result.minor && result.mode == GoalMode.maintain)
         'Maintenance only while you’re under 18.',
       if (result.floorApplied)
-        'Kept at ${formatKcal(result.floor.toDouble())} kcal: we don’t '
+        'Kept at ${formatKcal(result.calories.toDouble())} kcal: we don’t '
             'suggest going below this without a clinician. '
             '${realPace > 0.02 ? 'That’s about ${formatRate(realPace, metric: metric)}.' : 'That’s about maintenance for you.'}'
       else if (result.rateCapped)
@@ -699,10 +703,13 @@ class GoalSummary extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              Text(
-                formatKcal(result.calories.toDouble()),
-                key: const Key('goal-kcal'),
-                style: CcType.display.copyWith(fontSize: 44, color: c.ink),
+              CapScale(
+                max: CapScale.headline,
+                child: Text(
+                  formatKcal(result.calories.toDouble()),
+                  key: const Key('goal-kcal'),
+                  style: CcType.display.copyWith(fontSize: 44, color: c.ink),
+                ),
               ),
               const SizedBox(width: Space.sm),
               Text('kcal', style: CcType.callout.copyWith(color: c.inkMuted)),

@@ -144,6 +144,15 @@ abstract final class CcTheme {
         style: ButtonStyle(
           textStyle: WidgetStatePropertyAll(CcType.caption),
           side: WidgetStatePropertyAll(BorderSide(color: c.line)),
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.selected) ? scheme.primary : null,
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.selected) ? scheme.onPrimary : c.ink,
+          ),
+          iconColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.selected) ? scheme.onPrimary : c.ink,
+          ),
         ),
       ),
     );

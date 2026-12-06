@@ -6,6 +6,7 @@ import '../../data/models/dining.dart';
 import '../../data/models/user.dart';
 import '../../data/providers.dart';
 import '../../design/components.dart';
+import '../../design/components/cap_scale.dart';
 import '../../design/tokens.dart';
 import '../../design/type.dart';
 import '../../domain/food/dietary.dart';
@@ -149,9 +150,12 @@ class _ItemSheetState extends ConsumerState<ItemSheet> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      child: Text(
-                        item.name,
-                        style: CcType.headline.copyWith(color: c.ink),
+                      child: CapScale(
+                        max: CapScale.headline,
+                        child: Text(
+                          item.name,
+                          style: CcType.headline.copyWith(color: c.ink),
+                        ),
                       ),
                     ),
                     _FavoriteButton(item: item, place: widget.place, on: fav),

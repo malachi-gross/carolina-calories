@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
 import '../../design/components.dart';
+import '../../design/components/cap_scale.dart';
 import '../../design/tokens.dart';
 import '../../design/type.dart';
 import '../auth/save_data_sheet.dart';
@@ -48,13 +49,16 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  Text(
-                    'Eat well\nat Carolina.',
-                    style: CcType.display.copyWith(
-                      fontSize: 44,
-                      height: 0.98,
-                      letterSpacing: -0.5,
-                      color: Colors.white,
+                  CapScale(
+                    max: CapScale.headline,
+                    child: Text(
+                      'Eat well\nat Carolina.',
+                      style: CcType.display.copyWith(
+                        fontSize: 44,
+                        height: 0.98,
+                        letterSpacing: -0.5,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 14),

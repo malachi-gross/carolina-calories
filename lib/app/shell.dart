@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../design/components.dart';
+import '../design/components/cap_scale.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
 import '../features/quick_add/quick_add_sheet.dart';
@@ -16,13 +17,16 @@ class AppShell extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: shell,
-      bottomNavigationBar: _NavBar(
-        index: shell.currentIndex,
-        onTap: (i) {
-          HapticFeedback.selectionClick();
-          shell.goBranch(i, initialLocation: i == shell.currentIndex);
-        },
-        onAdd: () => showQuickAdd(context),
+      bottomNavigationBar: CapScale(
+        max: CapScale.tabBar,
+        child: _NavBar(
+          index: shell.currentIndex,
+          onTap: (i) {
+            HapticFeedback.selectionClick();
+            shell.goBranch(i, initialLocation: i == shell.currentIndex);
+          },
+          onAdd: () => showQuickAdd(context),
+        ),
       ),
     );
   }

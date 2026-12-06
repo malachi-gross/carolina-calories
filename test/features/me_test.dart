@@ -92,8 +92,11 @@ Future<void> pumpMe(
   await t.pump(const Duration(milliseconds: 200));
 }
 
-Future<void> scrollTo(WidgetTester t, Finder f) =>
-    t.scrollUntilVisible(f, 200, scrollable: find.byType(Scrollable).first);
+Future<void> scrollTo(WidgetTester t, Finder f) async {
+  await t.scrollUntilVisible(f, 200, scrollable: find.byType(Scrollable).first);
+  await t.ensureVisible(f);
+  await t.pumpAndSettle();
+}
 
 void main() {
   testWidgets('guest sees Save your data and their goal', (t) async {

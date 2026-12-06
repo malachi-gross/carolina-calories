@@ -9,6 +9,7 @@ import 'package:intl/intl.dart';
 
 import '../../data/providers.dart';
 import '../../design/components.dart';
+import '../../design/components/cap_scale.dart';
 import '../../design/tokens.dart';
 import '../../design/type.dart';
 import '../../domain/nutrition/adaptive.dart';
@@ -60,6 +61,8 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
             const SectionLabel('Check-in'),
             _CheckInCard(
               due: state,
+              metric: prefs.metric,
+              hideWeight: prefs.hideWeight,
               onAccept: () => _accept(state),
               onDismiss: () => setState(() => _checkInDismissed = true),
             ),
@@ -88,7 +91,13 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
             Space.xxxl * 2,
           ),
           children: [
-            Text('Progress', style: CcType.headline.copyWith(color: c.ink)),
+            CapScale(
+              max: CapScale.headline,
+              child: Text(
+                'Progress',
+                style: CcType.headline.copyWith(color: c.ink),
+              ),
+            ),
             ...children,
           ],
         ),
@@ -170,12 +179,15 @@ class _WeightCard extends ConsumerWidget {
                     'TREND',
                     style: CcType.label.copyWith(color: c.inkMuted),
                   ),
-                  Text(
-                    last == null
-                        ? '—'
-                        : formatWeight(last.trendKg, metric: metric),
-                    key: const Key('weight-trend'),
-                    style: CcType.headline.copyWith(color: c.ink),
+                  CapScale(
+                    max: CapScale.headline,
+                    child: Text(
+                      last == null
+                          ? '—'
+                          : formatWeight(last.trendKg, metric: metric),
+                      key: const Key('weight-trend'),
+                      style: CcType.headline.copyWith(color: c.ink),
+                    ),
                   ),
                   if (pace != null)
                     Text(
@@ -280,8 +292,12 @@ class WeightChart extends StatelessWidget {
                 showTitles: true,
                 reservedSize: 24,
                 interval: maxX,
-                getTitlesWidget: (v, meta) => Padding(
-                  padding: const EdgeInsets.only(top: 6),
+                // Edge labels stay inside the card instead of centring on
+                // the first and last tick.
+                getTitlesWidget: (v, meta) => SideTitleWidget(
+                  meta: meta,
+                  space: 6,
+                  fitInside: SideTitleFitInsideData.fromTitleMeta(meta),
                   child: Text(
                     DateFormat('MMM d').format(first.addDays(v.round()).start),
                     style: CcType.caption.copyWith(color: c.inkFaint),
@@ -360,12 +376,19 @@ class _WeighInSheet extends ConsumerStatefulWidget {
 }
 
 class _WeighInSheetState extends ConsumerState<_WeighInSheet> {
-  late final _ctrl = TextEditingController(
-    text: widget.initialKg == null
+  // Prefilled value starts selected, so typing replaces it.
+  late final _ctrl = () {
+    final text = widget.initialKg == null
         ? ''
         : (widget.metric ? widget.initialKg! : kgToLb(widget.initialKg!))
-              .toStringAsFixed(1),
-  );
+              .toStringAsFixed(1);
+    return TextEditingController.fromValue(
+      TextEditingValue(
+        text: text,
+        selection: TextSelection(baseOffset: 0, extentOffset: text.length),
+      ),
+    );
+  }();
   String? _error;
 
   @override
@@ -459,10 +482,13 @@ class _WeighInSheetState extends ConsumerState<_WeighInSheet> {
 class _CheckInCard extends StatelessWidget {
   const _CheckInCard({
     required this.due,
+    required this.metric,
+    required this.hideWeight,
     required this.onAccept,
     required this.onDismiss,
   });
   final CheckInDue due;
+  final bool metric, hideWeight;
   final VoidCallback onAccept, onDismiss;
 
   @override
@@ -482,9 +508,9 @@ class _CheckInCard extends StatelessWidget {
         const SizedBox(height: Space.sm),
         Text(
           'Over ${e.loggedDays} logged days you averaged '
-          '${formatKcal(e.averageIntake)} kcal, and your trend moved '
-          '${_signed(e.trendKgPerWeek)} kg a week. Your targets assume '
-          '${formatKcal(due.current.toDouble())}.',
+          '${formatKcal(e.averageIntake)} kcal'
+          '${hideWeight ? '' : ', and your weight ${_trend(e.trendKgPerWeek)}'}'
+          '. Your targets assume ${formatKcal(due.current.toDouble())}.',
           style: CcType.callout.copyWith(color: c.inkMuted),
         ),
         const SizedBox(height: Space.md),
@@ -497,8 +523,8 @@ class _CheckInCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: Space.xs),
             child: Text(
-              'Kept at the ${formatKcal(due.goals.floor.toDouble())} kcal '
-              'floor.',
+              'That’s the lowest target we suggest without a clinician, '
+              'so the pace will be slower than you set.',
               style: CcType.caption.copyWith(color: c.inkMuted),
             ),
           ),
@@ -526,8 +552,12 @@ class _CheckInCard extends StatelessWidget {
     );
   }
 
-  static String _signed(double v) =>
-      '${v >= 0 ? '+' : '−'}${v.abs().toStringAsFixed(2)}';
+  String _trend(double kgPerWeek) {
+    final v = metric ? kgPerWeek : kgToLb(kgPerWeek);
+    if (v.abs() < 0.05) return 'held steady';
+    return '${v < 0 ? 'went down' : 'went up'} '
+        '${v.abs().toStringAsFixed(1)} ${metric ? 'kg' : 'lb'} a week';
+  }
 }
 
 class _WaitingCard extends StatelessWidget {

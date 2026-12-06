@@ -9,6 +9,7 @@ import '../../app/router.dart';
 import '../../data/models/dining.dart';
 import '../../data/providers.dart';
 import '../../design/components.dart';
+import '../../design/components/cap_scale.dart';
 import '../../design/tokens.dart';
 import '../../design/type.dart';
 import '../../domain/dining/hours.dart';
@@ -92,11 +93,14 @@ class DiningScreen extends ConsumerWidget {
                         style: CcType.label.copyWith(color: c.inkMuted),
                       ),
                       const SizedBox(height: 6),
-                      Text(
-                        headline,
-                        style: CcType.headline.copyWith(
-                          fontSize: 34,
-                          color: c.ink,
+                      CapScale(
+                        max: CapScale.headline,
+                        child: Text(
+                          headline,
+                          style: CcType.headline.copyWith(
+                            fontSize: 34,
+                            color: c.ink,
+                          ),
                         ),
                       ),
                     ],
@@ -128,7 +132,11 @@ class DiningScreen extends ConsumerWidget {
                     ),
                   ),
                   SizedBox(
-                    height: 248,
+                    // Taller as text grows: about 120 of the card's 248 is
+                    // text, which scales with the system size.
+                    height:
+                        248 +
+                        120 * (MediaQuery.textScalerOf(context).scale(1) - 1),
                     child: ListView(
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(

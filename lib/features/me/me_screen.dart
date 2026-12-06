@@ -10,6 +10,7 @@ import '../../app/router.dart';
 import '../../data/models/user.dart';
 import '../../data/providers.dart';
 import '../../design/components.dart';
+import '../../design/components/cap_scale.dart';
 import '../../design/tokens.dart';
 import '../../design/type.dart';
 import '../../domain/food/dietary.dart';
@@ -57,188 +58,194 @@ class MeScreen extends ConsumerWidget {
     );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Me')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          Space.gutter,
-          0,
-          Space.gutter,
-          Space.xxxl,
-        ),
-        children: [
-          const SectionLabel('Account'),
-          if (guest)
-            _GuestCard()
-          else
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            Space.gutter,
+            Space.md,
+            Space.gutter,
+            Space.xxxl * 2,
+          ),
+          children: [
+            CapScale(
+              max: CapScale.headline,
+              child: Text('Me', style: CcType.headline.copyWith(color: c.ink)),
+            ),
+            const SectionLabel('Account'),
+            if (guest)
+              _GuestCard()
+            else
+              CcCard(
+                children: [
+                  ListTile(
+                    title: Text(
+                      user?.email ?? user?.displayName ?? 'Signed in',
+                      style: CcType.subtitle.copyWith(color: c.ink),
+                    ),
+                    subtitle: Text(
+                      'Signed in with ${_providers(user?.providerData)}',
+                      style: CcType.caption.copyWith(color: c.inkMuted),
+                    ),
+                  ),
+                  ListTile(
+                    key: const Key('sign-out'),
+                    title: Text(
+                      'Sign out',
+                      style: CcType.subtitle.copyWith(color: c.ink),
+                    ),
+                    onTap: () => ref.read(authServiceProvider).signOut(),
+                  ),
+                ],
+              ),
+            const SectionLabel('Body and goal'),
+            CcCard(
+              children: [
+                ListTile(
+                  key: const Key('edit-goals'),
+                  title: Text(
+                    _goalTitle(profile),
+                    style: CcType.subtitle.copyWith(color: c.ink),
+                  ),
+                  subtitle: Text(
+                    _goalSubtitle(profile, prefs),
+                    style: CcType.caption.copyWith(color: c.inkMuted),
+                  ),
+                  trailing: Icon(Icons.chevron_right, color: c.inkMuted),
+                  onTap: () => context.go(Routes.goals),
+                ),
+              ],
+            ),
+            const SectionLabel('Units'),
+            SegmentedButton<String>(
+              key: const Key('units'),
+              segments: const [
+                ButtonSegment(value: 'imperial', label: Text('lb · ft')),
+                ButtonSegment(value: 'metric', label: Text('kg · cm')),
+              ],
+              selected: {prefs.metric ? 'metric' : 'imperial'},
+              showSelectedIcon: false,
+              onSelectionChanged: (s) =>
+                  _patch(context, ref, {'prefs.units': s.first}),
+            ),
+            const SectionLabel('I eat'),
+            Wrap(
+              spacing: Space.sm,
+              runSpacing: Space.sm,
+              children: [
+                for (final d in Diet.requirable)
+                  FilterPill(
+                    label: d.label,
+                    selected: prefs.diet.contains(d.key),
+                    onTap: () => _patch(context, ref, {
+                      'prefs.diet': _toggled(prefs.diet, d.key),
+                    }),
+                  ),
+              ],
+            ),
+            const SectionLabel('I avoid'),
+            Wrap(
+              spacing: Space.sm,
+              runSpacing: Space.sm,
+              children: [
+                for (final a in Allergen.values)
+                  FilterPill(
+                    label: a.label,
+                    selected: prefs.allergens.contains(a.key),
+                    onTap: () => _patch(context, ref, {
+                      'prefs.allergens': _toggled(prefs.allergens, a.key),
+                    }),
+                  ),
+              ],
+            ),
+            const SectionLabel('Privacy'),
+            CcCard(
+              children: [
+                toggle(
+                  'hide-calories',
+                  'Hide calories',
+                  'Show protein and balance instead of calories.',
+                  prefs.hideCalories,
+                  (v) => _patch(context, ref, {'prefs.hide_calories': v}),
+                ),
+                toggle(
+                  'hide-weight',
+                  'Hide weight',
+                  'No weigh-ins or trend on Progress.',
+                  prefs.hideWeight,
+                  (v) => _patch(context, ref, {'prefs.hide_weight': v}),
+                ),
+                toggle(
+                  'hide-goals',
+                  'Hide goals',
+                  'Totals without targets or what’s left.',
+                  prefs.hideGoals,
+                  (v) => _patch(context, ref, {'prefs.hide_goals': v}),
+                ),
+              ],
+            ),
+            const SectionLabel('On this phone'),
+            CcCard(
+              children: [
+                toggle(
+                  'location-hints',
+                  'You’re at…',
+                  'Pin the hall you’re in to the top of Dining. Location '
+                      'stays on your phone.',
+                  prefs.locationHints,
+                  (v) => _setLocation(context, ref, v),
+                ),
+                toggle(
+                  'notify-favorites',
+                  'Favorite alerts',
+                  'A heads-up the evening before a favorite is served.',
+                  prefs.notifyFavorites,
+                  (v) => _setNotifications(context, ref, v),
+                ),
+              ],
+            ),
+            const SectionLabel('Data'),
+            CcCard(
+              children: [
+                ListTile(
+                  key: const Key('delete-account'),
+                  title: Text(
+                    'Delete all data',
+                    style: CcType.subtitle.copyWith(color: c.warning),
+                  ),
+                  subtitle: Text(
+                    'Your log, weigh-ins, favorites and account. This can’t '
+                    'be undone.',
+                    style: CcType.caption.copyWith(color: c.inkMuted),
+                  ),
+                  onTap: () => _deleteAll(context, ref),
+                ),
+              ],
+            ),
+            const SectionLabel('About'),
             CcCard(
               children: [
                 ListTile(
                   title: Text(
-                    user?.email ?? user?.displayName ?? 'Signed in',
+                    'Component gallery',
                     style: CcType.subtitle.copyWith(color: c.ink),
                   ),
-                  subtitle: Text(
-                    'Signed in with ${_providers(user?.providerData)}',
-                    style: CcType.caption.copyWith(color: c.inkMuted),
-                  ),
-                ),
-                ListTile(
-                  key: const Key('sign-out'),
-                  title: Text(
-                    'Sign out',
-                    style: CcType.subtitle.copyWith(color: c.ink),
-                  ),
-                  onTap: () => ref.read(authServiceProvider).signOut(),
+                  trailing: Icon(Icons.chevron_right, color: c.inkMuted),
+                  onTap: () => context.go(Routes.gallery),
                 ),
               ],
             ),
-          const SectionLabel('Body and goal'),
-          CcCard(
-            children: [
-              ListTile(
-                key: const Key('edit-goals'),
-                title: Text(
-                  _goalTitle(profile),
-                  style: CcType.subtitle.copyWith(color: c.ink),
-                ),
-                subtitle: Text(
-                  _goalSubtitle(profile, prefs),
-                  style: CcType.caption.copyWith(color: c.inkMuted),
-                ),
-                trailing: Icon(Icons.chevron_right, color: c.inkMuted),
-                onTap: () => context.go(Routes.goals),
-              ),
-            ],
-          ),
-          const SectionLabel('Units'),
-          SegmentedButton<String>(
-            key: const Key('units'),
-            segments: const [
-              ButtonSegment(value: 'imperial', label: Text('lb · ft')),
-              ButtonSegment(value: 'metric', label: Text('kg · cm')),
-            ],
-            selected: {prefs.metric ? 'metric' : 'imperial'},
-            showSelectedIcon: false,
-            onSelectionChanged: (s) =>
-                _patch(context, ref, {'prefs.units': s.first}),
-          ),
-          const SectionLabel('I eat'),
-          Wrap(
-            spacing: Space.sm,
-            runSpacing: Space.sm,
-            children: [
-              for (final d in Diet.requirable)
-                FilterPill(
-                  label: d.label,
-                  selected: prefs.diet.contains(d.key),
-                  onTap: () => _patch(context, ref, {
-                    'prefs.diet': _toggled(prefs.diet, d.key),
-                  }),
-                ),
-            ],
-          ),
-          const SectionLabel('I avoid'),
-          Wrap(
-            spacing: Space.sm,
-            runSpacing: Space.sm,
-            children: [
-              for (final a in Allergen.values)
-                FilterPill(
-                  label: a.label,
-                  selected: prefs.allergens.contains(a.key),
-                  onTap: () => _patch(context, ref, {
-                    'prefs.allergens': _toggled(prefs.allergens, a.key),
-                  }),
-                ),
-            ],
-          ),
-          const SectionLabel('Privacy'),
-          CcCard(
-            children: [
-              toggle(
-                'hide-calories',
-                'Hide calories',
-                'Show protein and balance instead of calories.',
-                prefs.hideCalories,
-                (v) => _patch(context, ref, {'prefs.hide_calories': v}),
-              ),
-              toggle(
-                'hide-weight',
-                'Hide weight',
-                'No weigh-ins or trend on Progress.',
-                prefs.hideWeight,
-                (v) => _patch(context, ref, {'prefs.hide_weight': v}),
-              ),
-              toggle(
-                'hide-goals',
-                'Hide goals',
-                'Totals without targets or what’s left.',
-                prefs.hideGoals,
-                (v) => _patch(context, ref, {'prefs.hide_goals': v}),
-              ),
-            ],
-          ),
-          const SectionLabel('On this phone'),
-          CcCard(
-            children: [
-              toggle(
-                'location-hints',
-                'You’re at…',
-                'Pin the hall you’re in to the top of Dining. Location '
-                    'stays on your phone.',
-                prefs.locationHints,
-                (v) => _setLocation(context, ref, v),
-              ),
-              toggle(
-                'notify-favorites',
-                'Favorite alerts',
-                'A heads-up the evening before a favorite is served.',
-                prefs.notifyFavorites,
-                (v) => _setNotifications(context, ref, v),
-              ),
-            ],
-          ),
-          const SectionLabel('Data'),
-          CcCard(
-            children: [
-              ListTile(
-                key: const Key('delete-account'),
-                title: Text(
-                  'Delete all data',
-                  style: CcType.subtitle.copyWith(color: c.warning),
-                ),
-                subtitle: Text(
-                  'Your log, weigh-ins, favorites and account. This can’t '
-                  'be undone.',
-                  style: CcType.caption.copyWith(color: c.inkMuted),
-                ),
-                onTap: () => _deleteAll(context, ref),
-              ),
-            ],
-          ),
-          const SectionLabel('About'),
-          CcCard(
-            children: [
-              ListTile(
-                title: Text(
-                  'Component gallery',
-                  style: CcType.subtitle.copyWith(color: c.ink),
-                ),
-                trailing: Icon(Icons.chevron_right, color: c.inkMuted),
-                onTap: () => context.go(Routes.gallery),
-              ),
-            ],
-          ),
-          const SizedBox(height: Space.xl),
-          Text(
-            'Not affiliated with UNC-Chapel Hill. Menus and nutrition from '
-            'Carolina Dining Services and each chain’s published data. '
-            'Estimates, not medical advice.',
-            key: const Key('about'),
-            style: CcType.caption.copyWith(color: c.inkFaint),
-            textAlign: TextAlign.center,
-          ),
-        ],
+            const SizedBox(height: Space.xl),
+            Text(
+              'Not affiliated with UNC-Chapel Hill. Menus and nutrition from '
+              'Carolina Dining Services and each chain’s published data. '
+              'Estimates, not medical advice.',
+              key: const Key('about'),
+              style: CcType.caption.copyWith(color: c.inkFaint),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
       ),
     );
   }

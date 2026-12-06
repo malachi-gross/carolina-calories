@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/models/dining.dart';
 import '../../data/providers.dart';
 import '../../design/components.dart';
+import '../../design/components/cap_scale.dart';
 import '../../design/tokens.dart';
 import '../../design/type.dart';
 import '../../domain/food/meals.dart';
@@ -43,9 +44,12 @@ class _HallScreenState extends ConsumerState<HallScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              name,
-              style: CcType.headline.copyWith(fontSize: 26, color: c.ink),
+            CapScale(
+              max: CapScale.headline,
+              child: Text(
+                name,
+                style: CcType.headline.copyWith(fontSize: 26, color: c.ink),
+              ),
             ),
             if (hall != null)
               Row(

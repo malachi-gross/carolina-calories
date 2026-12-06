@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/models/user.dart';
 import '../../data/providers.dart';
 import '../../design/components.dart';
+import '../../design/components/cap_scale.dart';
 import '../../design/tokens.dart';
 import '../../design/type.dart';
 import '../../domain/food/meals.dart';
@@ -86,7 +87,10 @@ class _EntrySheetState extends ConsumerState<EntrySheet> {
         children: [
           if (e.planned)
             Text('PLANNED', style: CcType.label.copyWith(color: c.accentText)),
-          Text(e.name, style: CcType.headline.copyWith(color: c.ink)),
+          CapScale(
+            max: CapScale.headline,
+            child: Text(e.name, style: CcType.headline.copyWith(color: c.ink)),
+          ),
           if (e.servingSize != null) ...[
             const SizedBox(height: Space.xs),
             Text(

@@ -87,6 +87,19 @@ void main() {
     expect(find.text('Today: 176.4 lb'), findsOneWidget);
   });
 
+  testWidgets('editing today selects the old value so typing replaces it', (
+    t,
+  ) async {
+    final db = await seed(weighInDaysAgo: [0]);
+    await pumpProgress(t, db);
+    await t.tap(find.byKey(const Key('log-weight')));
+    await t.pumpAndSettle();
+    final field = t.widget<TextField>(find.byKey(const Key('weight-input')));
+    final value = field.controller!.value;
+    expect(value.text, '176.4');
+    expect(value.selection, const TextSelection(baseOffset: 0, extentOffset: 5));
+  });
+
   testWidgets('trend chart appears after a couple of weigh-ins', (t) async {
     final db = await seed(weighInDaysAgo: [0, 3, 6]);
     await pumpProgress(t, db);
@@ -122,6 +135,9 @@ void main() {
     );
     // Flat weight on 2,400 a day: maintenance is ~2,400, not 2,800.
     expect(find.text('Your maintenance looks like 2,400.'), findsOneWidget);
+    // In the person's units, in words.
+    expect(find.textContaining('your weight held steady'), findsOneWidget);
+    expect(find.textContaining(' kg'), findsNothing);
     await t.tap(find.byKey(const Key('checkin-accept')));
     await t.pumpAndSettle();
     final p = await profile(db);

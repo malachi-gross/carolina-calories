@@ -8,6 +8,7 @@ import '../../app/router.dart';
 import '../../data/models/user.dart';
 import '../../data/providers.dart';
 import '../../design/components.dart';
+import '../../design/components/cap_scale.dart';
 import '../../design/tokens.dart';
 import '../../design/type.dart';
 import '../../domain/food/meals.dart';
@@ -201,10 +202,13 @@ class _DaySwitcher extends StatelessWidget {
                 style: CcType.label.copyWith(color: c.inkMuted),
               ),
               const SizedBox(height: 2),
-              Text(
-                title,
-                key: const Key('today-title'),
-                style: CcType.headline.copyWith(color: c.ink),
+              CapScale(
+                max: CapScale.headline,
+                child: Text(
+                  title,
+                  key: const Key('today-title'),
+                  style: CcType.headline.copyWith(color: c.ink),
+                ),
               ),
             ],
           ),
