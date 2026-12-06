@@ -88,7 +88,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: Routes.dining,
-                builder: (_, _) => const DiningScreen(),
+                builder: (_, _) => const TabRoot(0, child: DiningScreen()),
                 routes: [
                   GoRoute(
                     path: 'hall/:slug',
@@ -108,7 +108,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: Routes.today,
-                builder: (_, _) => const TodayScreen(),
+                builder: (_, _) => const TabRoot(1, child: TodayScreen()),
               ),
             ],
           ),
@@ -116,7 +116,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: Routes.progress,
-                builder: (_, _) => const ProgressScreen(),
+                builder: (_, _) => const TabRoot(2, child: ProgressScreen()),
               ),
             ],
           ),
@@ -124,7 +124,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: Routes.me,
-                builder: (_, _) => const MeScreen(),
+                builder: (_, _) => const TabRoot(3, child: MeScreen()),
                 routes: [
                   GoRoute(
                     path: 'gallery',
