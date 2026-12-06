@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../data/providers.dart';
+import '../design/tokens.dart';
 import '../features/dining/chain_screen.dart';
 import '../features/dining/dining_screen.dart';
 import '../features/dining/hall_screen.dart';
@@ -15,6 +16,19 @@ import '../features/onboarding/welcome_screen.dart';
 import '../features/progress/progress_screen.dart';
 import '../features/today/today_screen.dart';
 import 'shell.dart';
+
+/// A page that fades in rather than slides. Welcome uses it: its navy
+/// covers the screen top from the first frame, so the status bar turns
+/// light at once instead of showing dark icons on navy mid-slide.
+Page<void> fadePage(GoRouterState state, Widget child) =>
+    CustomTransitionPage<void>(
+      key: state.pageKey,
+      child: child,
+      transitionDuration: Motion.medium,
+      reverseTransitionDuration: Motion.medium,
+      transitionsBuilder: (_, animation, _, child) =>
+          FadeTransition(opacity: animation, child: child),
+    );
 
 abstract final class Routes {
   static const splash = '/splash';
@@ -76,7 +90,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.splash, builder: (_, _) => const SplashScreen()),
       GoRoute(
         path: Routes.welcome,
-        builder: (_, _) => const WelcomeScreen(),
+        pageBuilder: (_, s) => fadePage(s, const WelcomeScreen()),
         routes: [
           GoRoute(path: 'start', builder: (_, _) => const OnboardingFlow()),
         ],
