@@ -21,27 +21,36 @@ class LogTargets {
   final MealSlot? planSlot;
 }
 
-Future<void> showItemSheet(
+/// Completes with true when something was logged or planned.
+Future<bool?> showItemSheet(
   BuildContext context, {
   required MenuItem item,
   required LogPlace place,
   required LogTargets targets,
   String? station,
 
+  /// Full nutrition already in hand (a custom food), instead of `recipes/`.
+  Recipe? recipe,
+
   /// The tapped row; the sheet grows out of it.
   BuildContext? origin,
 }) {
   // A lingering "Logged…" bar would cover the sheet's buttons.
   ScaffoldMessenger.of(context).hideCurrentSnackBar();
-  final sheet = showModalBottomSheet<void>(
+  final sheet = showModalBottomSheet<bool>(
     context: context,
     // Above the tab bar, not inside the shell.
     useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
-    builder: (_) =>
-        ItemSheet(item: item, place: place, targets: targets, station: station),
+    builder: (_) => ItemSheet(
+      item: item,
+      place: place,
+      targets: targets,
+      station: station,
+      recipe: recipe,
+    ),
   );
   if (origin != null && origin.mounted) expandIntoSheet(origin);
   return sheet;
@@ -55,12 +64,17 @@ class ItemSheet extends ConsumerStatefulWidget {
     required this.place,
     required this.targets,
     this.station,
+    this.recipe,
   });
 
   final MenuItem item;
   final LogPlace place;
   final LogTargets targets;
   final String? station;
+  final Recipe? recipe;
+
+  /// Hall and chain items have a `recipes/` doc and can be favorited.
+  bool get isRecipe => place.source == 'menu' || place.source == 'static';
 
   @override
   ConsumerState<ItemSheet> createState() => _ItemSheetState();
@@ -89,9 +103,10 @@ class _ItemSheetState extends ConsumerState<ItemSheet> {
       slot: slot,
       planned: planned,
       place: widget.place,
+      known: {widget.item.id: ?widget.recipe},
     );
     if (ok) {
-      nav.pop();
+      nav.pop(true);
     } else if (mounted) {
       setState(() => _busy = false);
     }
@@ -102,7 +117,11 @@ class _ItemSheetState extends ConsumerState<ItemSheet> {
     final c = context.cc;
     final item = widget.item;
     final prefs = ref.watch(prefsProvider);
-    final recipe = ref.watch(recipeProvider(item.id));
+    final recipe = widget.recipe != null
+        ? AsyncData<Recipe?>(widget.recipe)
+        : widget.isRecipe
+        ? ref.watch(recipeProvider(item.id))
+        : const AsyncData<Recipe?>(null);
     final r = recipe.valueOrNull;
     final favs = ref.watch(favoritesProvider).valueOrNull ?? const [];
     final fav = favs.any((f) => f.id == item.id || f.recipeId == item.id);
@@ -163,7 +182,8 @@ class _ItemSheetState extends ConsumerState<ItemSheet> {
                         ),
                       ),
                     ),
-                    _FavoriteButton(item: item, place: widget.place, on: fav),
+                    if (widget.isRecipe)
+                      _FavoriteButton(item: item, place: widget.place, on: fav),
                   ],
                 ),
                 if (serving != null) ...[

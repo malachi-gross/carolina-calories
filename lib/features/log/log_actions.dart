@@ -28,7 +28,7 @@ class LogPlace {
   final String location;
   final String locationName;
 
-  /// `menu` (hall) or `static` (chain).
+  /// `menu` (hall), `static` (chain), `custom` or `ai`.
   final String source;
 }
 
@@ -47,6 +47,8 @@ Entry entryFor(
   required bool planned,
   required LogPlace place,
 }) {
+  // Only hall and chain items are recipes; picks and favorites key on it.
+  final isRecipe = place.source == 'menu' || place.source == 'static';
   final nutrients = <String, double>{
     if (item.proteinG != null) 'protein_g': item.proteinG!,
     if (item.carbsG != null) 'carbs_g': item.carbsG!,
@@ -66,8 +68,8 @@ Entry entryFor(
     servings: servings,
     calories: kcal.toDouble(),
     nutrients: nutrients,
-    recipeId: item.id,
-    location: place.location,
+    recipeId: isRecipe ? item.id : null,
+    location: place.location.isEmpty ? null : place.location,
     servingSize: recipe?.servingSize ?? item.servingSize,
     planned: planned,
     source: place.source,
@@ -85,10 +87,16 @@ class LogActions {
     required MealSlot slot,
     required bool planned,
     required LogPlace place,
+    Map<String, Recipe> known = const {},
   }) async {
     final day = _ref.read(todayProvider).valueOrNull ?? DayKey.today();
     final recipes = await Future.wait([
-      for (final p in portions) _recipe(p.item.id),
+      for (final p in portions)
+        known.containsKey(p.item.id)
+            ? Future.value(known[p.item.id])
+            : place.source == 'menu' || place.source == 'static'
+            ? _recipe(p.item.id)
+            : Future<Recipe?>.value(),
     ]);
     final entries = [
       for (var i = 0; i < portions.length; i++)
@@ -102,8 +110,12 @@ class LogActions {
           place: place,
         ),
     ];
-    return _ref.read(entriesRepositoryProvider).addAll(entries);
+    return add(entries);
   }
+
+  /// Writes ready-made entries (Recent, custom foods, scans).
+  ({List<String> ids, Future<void> synced}) add(List<Entry> entries) =>
+      _ref.read(entriesRepositoryProvider).addAll(entries);
 
   Future<void> undo(List<String> ids) =>
       _ref.read(entriesRepositoryProvider).deleteAll(ids);
@@ -138,32 +150,73 @@ Future<bool> logWithUndo(
   required MealSlot slot,
   required bool planned,
   required LogPlace place,
-}) async {
-  if (portions.isEmpty) return false;
-  final messenger = ScaffoldMessenger.of(context);
-  final window = undoWindow(context);
+
+  /// Full nutrition already in hand (custom foods), keyed by item id.
+  Map<String, Recipe> known = const {},
+}) {
+  if (portions.isEmpty) return Future.value(false);
   final actions = ref.read(logActionsProvider);
-  unawaited(HapticFeedback.mediumImpact());
-  final ({List<String> ids, Future<void> synced}) write;
-  try {
-    write = await actions.log(
+  return _writeWithUndo(
+    context,
+    ref,
+    () => actions.log(
       portions,
       slot: slot,
       planned: planned,
       place: place,
-    );
+      known: known,
+    ),
+    what: portions.length == 1
+        ? portions.single.item.name
+        : '${portions.length} items',
+    slot: slot,
+    planned: planned,
+  );
+}
+
+/// Logs ready-made [entries] (they carry their own meal and planned flag),
+/// then confirms with Undo.
+Future<bool> logEntriesWithUndo(
+  BuildContext context,
+  WidgetRef ref,
+  List<Entry> entries,
+) {
+  if (entries.isEmpty) return Future.value(false);
+  final first = entries.first;
+  return _writeWithUndo(
+    context,
+    ref,
+    () async => ref.read(logActionsProvider).add(entries),
+    what: entries.length == 1 ? first.name : '${entries.length} items',
+    slot: MealSlot.fromName(first.meal),
+    planned: first.planned,
+  );
+}
+
+Future<bool> _writeWithUndo(
+  BuildContext context,
+  WidgetRef ref,
+  Future<({List<String> ids, Future<void> synced})> Function() write, {
+  required String what,
+  required MealSlot slot,
+  required bool planned,
+}) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final window = undoWindow(context);
+  final actions = ref.read(logActionsProvider);
+  unawaited(HapticFeedback.mediumImpact());
+  final ({List<String> ids, Future<void> synced}) done;
+  try {
+    done = await write();
   } on Object catch (e) {
     debugPrint('log failed: $e');
     messenger.showSnackBar(SnackBar(content: Text(failedText('save that', e))));
     return false;
   }
-  final what = portions.length == 1
-      ? portions.single.item.name
-      : '${portions.length} items';
   // Offline the write waits in the local cache and syncs later; only a
   // server rejection is worth telling the person about.
   unawaited(
-    write.synced.catchError((Object e) {
+    done.synced.catchError((Object e) {
       debugPrint('log rejected: $e');
       messenger.showSnackBar(
         SnackBar(content: Text('Couldn’t save $what. Try again in a moment.')),
@@ -176,7 +229,7 @@ Future<bool> logWithUndo(
       SnackBar(
         content: LogConfirmation(
           text: planned ? 'Planned for ${slot.label}: $what' : 'Logged $what',
-          newIds: write.ids,
+          newIds: done.ids,
           planned: planned,
         ),
         duration: window,
@@ -184,7 +237,7 @@ Future<bool> logWithUndo(
         persist: false,
         action: SnackBarAction(
           label: 'Undo',
-          onPressed: () => unawaited(actions.undo(write.ids)),
+          onPressed: () => unawaited(actions.undo(done.ids)),
         ),
       ),
     );
