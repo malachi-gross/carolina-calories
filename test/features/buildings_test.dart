@@ -38,6 +38,13 @@ void main() {
       'The Beach Cafe',
     );
     expect(buildingName(''), 'Around campus');
+    expect(
+      buildingName(
+        'Off-Campus *Flex/Convenience payments only available with orders '
+        'through Takeout Central',
+      ),
+      'Off-Campus',
+    );
   });
 
   test('chains join their building with hours; open buildings first', () {

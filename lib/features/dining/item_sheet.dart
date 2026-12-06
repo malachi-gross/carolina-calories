@@ -205,7 +205,7 @@ class _ItemSheetState extends ConsumerState<ItemSheet> {
                           nutrients.containsKey(key))
                         _NutrientRow(
                           label,
-                          _amount(x(nutrients[key]), unit),
+                          formatNutrientAmount(x(nutrients[key]), unit),
                           indent: indent,
                           bold: !indent,
                         ),
@@ -304,12 +304,6 @@ class _ItemSheetState extends ConsumerState<ItemSheet> {
     );
   }
 
-  static String _amount(double? v, String unit) {
-    if (v == null) return '—';
-    if (unit == 'g') return formatGrams(v);
-    return '${v >= 10 ? v.round() : v.toStringAsFixed(1)} $unit';
-  }
-
   static const _rows = [
     ('fat_g', 'Fat', 'g', false),
     ('saturated_fat_g', 'Saturated fat', 'g', true),
@@ -326,6 +320,15 @@ class _ItemSheetState extends ConsumerState<ItemSheet> {
     ('potassium_mg', 'Potassium', 'mg', false),
     ('vitamin_d_mcg', 'Vitamin D', 'mcg', false),
   ];
+}
+
+/// One nutrition-table amount: grams the usual way, other units whole when
+/// they are whole ("0 mg", not "0.0 mg") and to one decimal when small.
+String formatNutrientAmount(double? v, String unit) {
+  if (v == null) return '—';
+  if (unit == 'g') return formatGrams(v);
+  final whole = v >= 10 || v == v.roundToDouble();
+  return '${whole ? v.round() : v.toStringAsFixed(1)} $unit';
 }
 
 class ServingStepper extends StatelessWidget {

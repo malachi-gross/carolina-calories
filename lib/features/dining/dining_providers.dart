@@ -107,8 +107,13 @@ class HallSummary {
 }
 
 /// "The Beach Cafe" from "Brinkhous-Bullitt Building: The Beach Cafe".
+/// Footnotes the dining site appends ("Off-Campus *Flex payments only…")
+/// are dropped: a header names a place, it doesn't carry fine print.
 String buildingName(String venue) {
-  final v = venue.contains(':') ? venue.split(':').last.trim() : venue.trim();
+  var v = venue.contains(':') ? venue.split(':').last : venue;
+  final star = v.indexOf('*');
+  if (star >= 0) v = v.substring(0, star);
+  v = v.trim();
   return v.isEmpty ? 'Around campus' : v;
 }
 

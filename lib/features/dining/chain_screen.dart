@@ -28,6 +28,15 @@ class ChainScreen extends ConsumerWidget {
     final menu = menus.valueOrNull
         ?.where((m) => m.location == slug)
         .firstOrNull;
+    // A chain is a place like any other: show its hours as a hall does.
+    final place = ref
+        .watch(hallsProvider)
+        .valueOrNull
+        ?.where((h) => h.slug == slug)
+        .firstOrNull;
+    final building = menu == null || menu.venue.isEmpty
+        ? null
+        : buildingName(menu.venue);
 
     return Scaffold(
       appBar: AppBar(
@@ -42,11 +51,23 @@ class ChainScreen extends ConsumerWidget {
                 style: CcType.headline.copyWith(fontSize: 26, color: c.ink),
               ),
             ),
-            if (menu != null && menu.venue.isNotEmpty)
-              Text(
-                menu.venue,
-                style: CcType.caption.copyWith(color: c.inkMuted),
-              ),
+            if (place != null)
+              Row(
+                key: const Key('chain-status'),
+                children: [
+                  StatusDiamond(place.state.status, size: 10),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      [place.detail, ?building].join(' · '),
+                      overflow: TextOverflow.ellipsis,
+                      style: CcType.caption.copyWith(color: c.inkMuted),
+                    ),
+                  ),
+                ],
+              )
+            else if (building != null)
+              Text(building, style: CcType.caption.copyWith(color: c.inkMuted)),
           ],
         ),
       ),
