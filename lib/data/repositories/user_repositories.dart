@@ -4,6 +4,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import '../../domain/time/day_key.dart';
 import '../firestore_x.dart';
 import '../models/user.dart';
+import '../v3_migration.dart';
 
 /// `users/{uid}`
 class ProfileRepository {
@@ -13,9 +14,23 @@ class ProfileRepository {
 
   DocumentReference<Json> get _doc => _db.collection('users').doc(uid);
 
-  Stream<UserProfile?> watch() => _doc.snapshots().map(
-    (s) => s.exists ? UserProfile.fromJson(s.data()!) : null,
-  );
+  /// A doc v3 left behind is migrated first (see v3_migration.dart): that
+  /// snapshot is held back, so the app stays on its splash instead of
+  /// flashing Welcome, and the next one carries the v4 profile. Tried once
+  /// per stream, so a rejected write falls back to normal onboarding rather
+  /// than looping.
+  Stream<UserProfile?> watch() {
+    var triedV3 = false;
+    return _doc.snapshots().asyncExpand((s) async* {
+      final data = s.data();
+      if (data != null && !triedV3 && isV3Profile(data)) {
+        triedV3 = true;
+        await runV3Migration(_db, uid, data);
+        return;
+      }
+      yield data == null ? null : UserProfile.fromJson(data);
+    });
+  }
 
   /// Writes the whole profile (merging, so server-only keys survive).
   Future<void> save(UserProfile p) => _doc.set({
