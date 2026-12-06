@@ -39,7 +39,7 @@ def test_first_run_builds_everything():
     waffle = store.recipes["8260"]
     assert waffle["nutrients"]["sodium_mg"] == 270 and "waf" in waffle["search"]
 
-    assert len(store.static_menus) == 3
+    assert len(store.static_menus) == 4
     assert store.hours[TODAY.isoformat()]["locations"]
     bojangles = next(e for e in store.hours[TODAY.isoformat()]["locations"] if e["name"] == "Bojangles")
     assert bojangles["slug"] == "bojangles"  # external resolved by name
@@ -80,7 +80,7 @@ def test_rate_limit_saves_partial_progress_and_next_run_completes():
     assert report.menus_partial > 0
     partial = [d for d in store.menus.values() if not d["complete"]]
     assert partial and all(d["content_hash"].endswith(PARTIAL_SUFFIX) for d in partial)
-    assert len(store.static_menus) == 3  # static menus need no requests
+    assert len(store.static_menus) == 4  # static menus need no requests
 
     client = FakeClient()
     report = sync(client, store, now=NOW + timedelta(hours=1))
@@ -151,3 +151,46 @@ def test_static_menus_only_written_when_changed():
     cfa = store.static_menus["chick-fil-a"]
     assert cfa["sections"][0]["items"][0]["calories"] is not None
     assert store.recipes[cfa["sections"][0]["items"][0]["id"]]["source"] == "static"
+
+
+def test_hours_rows_without_menu_links_match_by_building_then_name():
+    from dining.models import HoursEntry, Location
+    from dining.sync import resolve_hours_slugs
+
+    locations = [
+        Location(slug="chick-fil-a", name="Chick-fil-A", venue="Lenoir Hall", url="", kind="external"),
+        Location(slug="bandidos-3", name="Bandido's", venue="Lenoir Hall", url="", kind="menu"),
+        Location(slug="bandidos", name="Bandido's", venue="Off-Campus", url="", kind="external"),
+        Location(slug="subway", name="Subway", venue="Chase Hall", url="", kind="external"),
+    ]
+    rows = [
+        HoursEntry(venue="Lenoir Hall", name="Chick-fil-A", slug=None, url=""),
+        HoursEntry(venue="Off-Campus", name="Bandido's", slug=None, url=""),
+        HoursEntry(venue="Chase Hall ", name="subway", slug=None, url=""),
+        HoursEntry(venue="Somewhere", name="Subway", slug=None, url=""),
+        HoursEntry(venue="Lenoir Hall", name="Top of Lenoir", slug="top-of-lenoir", url=""),
+        HoursEntry(venue="New", name="Brand New Café", slug=None, url=""),
+    ]
+    assert resolve_hours_slugs(rows, locations) == [
+        "chick-fil-a",
+        "bandidos",  # not Lenoir's, though the names match
+        "subway",
+        "subway",  # unknown building: the name decides
+        "top-of-lenoir",
+        "brand-new-cafe",
+    ]
+
+
+def test_chain_hours_keep_their_building_in_the_hours_doc():
+    import gzip
+    from pathlib import Path
+
+    from dining.parse import parse_hours, parse_locations_index
+    from dining.sync import resolve_hours_slugs
+
+    fx = Path(__file__).parent / "fixtures"
+    rows = parse_hours(gzip.open(fx / "hours_2026-12-05.html.gz", "rt").read())
+    locs = parse_locations_index(gzip.open(fx / "locations_index.html.gz", "rt").read())
+    by = {r.name: (s, r.venue) for r, s in zip(rows, resolve_hours_slugs(rows, locs), strict=True)}
+    assert by["Chick-fil-A"] == ("chick-fil-a", "Lenoir Hall")
+    assert by["Bojangles"] == ("bojangles", "Carolina Union")

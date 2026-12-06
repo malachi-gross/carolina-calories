@@ -27,7 +27,7 @@ from typing import Any
 
 from . import config
 from .client import DiningClient, Halt
-from .models import Location, MenuItem, MenuPage
+from .models import HoursEntry, Location, MenuItem, MenuPage
 from .parse import ParseError, parse_hours, parse_locations_index, parse_menu_page, parse_recipe, slugify
 from .static_menus import sync_static_menus
 from .store import Store, menu_doc, recipe_doc
@@ -114,6 +114,24 @@ def _sync_locations(client: DiningClient, store: Store, now: datetime, report: S
     return locations
 
 
+def resolve_hours_slugs(entries: list[HoursEntry], locations: list[Location]) -> list[str]:
+    """A slug for every hours row. Rows for chains have no menu link, so they
+    are matched to the locations index by building and name; several names
+    repeat across buildings (Mediterranean Deli, Bandido's, Grab & Go), so
+    the name alone is only a fallback."""
+    def key(venue: str, name: str) -> tuple[str, str]:
+        return venue.strip().lower(), name.strip().lower()
+
+    by_place = {key(loc.venue, loc.name): loc.slug for loc in locations}
+    by_name: dict[str, str] = {}
+    for loc in locations:
+        by_name.setdefault(loc.name.strip().lower(), loc.slug)
+    return [
+        e.slug or by_place.get(key(e.venue, e.name)) or by_name.get(e.name.strip().lower()) or slugify(e.name)
+        for e in entries
+    ]
+
+
 def _open_slugs(
     client: DiningClient, store: Store, day: date, locations: list[Location], now: datetime, report: SyncReport
 ) -> set[str] | None:
@@ -125,9 +143,8 @@ def _open_slugs(
     except Exception as e:  # noqa: BLE001
         report.warnings.append(f"hours {day}: {e}")
         return None
-    by_name = {loc.name.lower(): loc.slug for loc in locations}
-    for e in entries:
-        e.slug = e.slug or by_name.get(e.name.lower()) or slugify(e.name)
+    for e, slug in zip(entries, resolve_hours_slugs(entries, locations), strict=True):
+        e.slug = slug
     store.put_hours(day, entries, now)
     return {e.slug for e in entries if e.periods}
 

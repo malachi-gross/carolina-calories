@@ -24,19 +24,59 @@ final menuProvider = StreamProvider.family<Menu?, (String, DayKey)>(
   (ref, key) => ref.watch(diningRepositoryProvider).watchMenu(key.$1, key.$2),
 );
 
-/// A hall as the Dining tab shows it.
+/// A place to eat as the Dining tab shows it: a dining hall, café or chain.
 class HallSummary {
   const HallSummary({
     required this.slug,
     required this.name,
     required this.state,
     this.menu,
+    this.venue = '',
+    this.shortName,
+    this.chain,
+    this.hoursKnown = true,
   });
 
   final String slug;
+
+  /// Unique across campus ("Mediterranean Deli · The Beach Cafe" when two
+  /// buildings have one), for places shown outside their building.
   final String name;
+
+  /// The plain name ("Mediterranean Deli"), for rows inside the building.
+  final String? shortName;
   final HallState state;
   final Menu? menu;
+
+  /// The building as the dining site writes it ("Chase Hall",
+  /// "Brinkhous-Bullitt Building: The Beach Cafe").
+  final String venue;
+
+  /// A chain's fixed menu (Subway, Chick-fil-A…); same every day.
+  final StaticMenu? chain;
+
+  /// False when the hours page doesn't list the place today.
+  final bool hoursKnown;
+
+  String get rowName => shortName ?? name;
+
+  /// Whether tapping opens a menu.
+  bool get hasMenu => chain != null || (menu != null && !menu!.closed);
+
+  /// "Dinner until 8:00", or "No hours posted today" for a chain the hours
+  /// page leaves out.
+  String get detail => hoursKnown ? state.detail : 'No hours posted today';
+
+  HallSummary copyWith({String? name, StaticMenu? chain}) => HallSummary(
+    slug: slug,
+    name: name ?? this.name,
+    state: state,
+    menu: menu,
+    venue: venue,
+    shortName: shortName,
+    chain: chain ?? this.chain,
+    hoursKnown: hoursKnown,
+  );
 
   /// The meal on now, else the next one, else the last one.
   Meal? mealAt(DateTime now) {
@@ -60,6 +100,50 @@ class HallSummary {
   }
 }
 
+/// "The Beach Cafe" from "Brinkhous-Bullitt Building: The Beach Cafe".
+String buildingName(String venue) {
+  final v = venue.contains(':') ? venue.split(':').last.trim() : venue.trim();
+  return v.isEmpty ? 'Around campus' : v;
+}
+
+/// A building and the places inside it.
+class Building {
+  const Building(this.name, this.places);
+  final String name;
+
+  /// Sorted open first, then by name.
+  final List<HallSummary> places;
+
+  /// The best status inside: a building is "open" if anything in it is.
+  HallStatus get status => places
+      .map((p) => p.state.status)
+      .reduce((a, b) => a.index <= b.index ? a : b);
+
+  int get openCount => places.where((p) => p.state.status.index <= 1).length;
+}
+
+/// Places grouped by building. Buildings with something open come first,
+/// then ones opening later, then closed; ties go alphabetically.
+List<Building> groupByBuilding(List<HallSummary> places) {
+  final by = <String, List<HallSummary>>{};
+  for (final p in places) {
+    by.putIfAbsent(buildingName(p.venue), () => []).add(p);
+  }
+  int byStatus(HallSummary a, HallSummary b) {
+    final s = a.state.status.index.compareTo(b.state.status.index);
+    return s != 0 ? s : a.rowName.compareTo(b.rowName);
+  }
+
+  final out = [
+    for (final e in by.entries) Building(e.key, e.value..sort(byStatus)),
+  ];
+  out.sort((a, b) {
+    final s = a.status.index.compareTo(b.status.index);
+    return s != 0 ? s : a.name.compareTo(b.name);
+  });
+  return out;
+}
+
 List<OpenPeriod> _periods(HoursLocation? h, Menu? m) {
   final fromHours = [
     for (final p in h?.periods ?? const <Period>[])
@@ -74,52 +158,76 @@ List<OpenPeriod> _periods(HoursLocation? h, Menu? m) {
   ];
 }
 
-/// Halls for [day], merged from hours and menus, sorted by status then name.
-List<HallSummary> buildHalls(HoursDay? hours, List<Menu> menus, DateTime now) {
+/// Places for [day], merged from hours, menus and the chains' fixed menus,
+/// sorted by status then name. A chain gets its hours from the hours page
+/// (the backend matches its row by building and name); one the page leaves
+/// out today is shown closed, with "No hours posted today".
+List<HallSummary> buildHalls(
+  HoursDay? hours,
+  List<Menu> menus,
+  DateTime now, {
+  List<StaticMenu> chains = const [],
+}) {
   final bySlug = {for (final m in menus) m.location: m};
   final out = <String, HallSummary>{};
   for (final h in hours?.locations ?? const <HoursLocation>[]) {
     final slug = h.slug;
     if (slug == null) continue;
     final menu = bySlug[slug];
+    final name = menu?.locationName.isNotEmpty == true
+        ? menu!.locationName
+        : h.name;
     out[slug] = HallSummary(
       slug: slug,
-      name: menu?.locationName.isNotEmpty == true ? menu!.locationName : h.name,
+      name: name,
+      shortName: name,
+      venue: h.venue.isNotEmpty ? h.venue : menu?.venue ?? '',
       state: hallState(_periods(h, menu), now),
       menu: menu,
     );
   }
   for (final m in menus) {
+    final name = m.locationName.isEmpty ? m.location : m.locationName;
     out.putIfAbsent(
       m.location,
       () => HallSummary(
         slug: m.location,
-        name: m.locationName.isEmpty ? m.location : m.locationName,
+        name: name,
+        shortName: name,
+        venue: m.venue,
         state: hallState(_periods(null, m), now),
         menu: m,
       ),
     );
   }
+  for (final c in chains) {
+    final known = out[c.location];
+    if (known != null) {
+      out[c.location] = known.copyWith(chain: c);
+    } else {
+      final name = c.locationName.isEmpty ? c.location : c.locationName;
+      out[c.location] = HallSummary(
+        slug: c.location,
+        name: name,
+        shortName: name,
+        venue: c.venue,
+        state: const HallState(HallStatus.closed),
+        chain: c,
+        hoursKnown: false,
+      );
+    }
+  }
   // Two places can share a name (Mediterranean Deli in Lenoir and at the
-  // Beach Cafe); add the venue so they're distinguishable.
+  // Beach Cafe); outside their building they carry its name too.
   final counts = <String, int>{};
   for (final h in out.values) {
     counts[h.name] = (counts[h.name] ?? 0) + 1;
   }
-  final venues = {
-    for (final h in hours?.locations ?? const <HoursLocation>[])
-      if (h.slug != null) h.slug!: h.venue,
-    for (final m in menus) m.location: m.venue,
-  };
   for (final e in out.entries.toList()) {
-    final venue = venues[e.key] ?? '';
+    final venue = e.value.venue;
     if ((counts[e.value.name] ?? 0) > 1 && venue.isNotEmpty) {
-      final short = venue.contains(':') ? venue.split(':').last.trim() : venue;
-      out[e.key] = HallSummary(
-        slug: e.value.slug,
-        name: '${e.value.name} · $short',
-        state: e.value.state,
-        menu: e.value.menu,
+      out[e.key] = e.value.copyWith(
+        name: '${e.value.name} · ${buildingName(venue)}',
       );
     }
   }
@@ -136,11 +244,18 @@ final hallsProvider = Provider<AsyncValue<List<HallSummary>>>((ref) {
   final now = ref.watch(nowProvider).valueOrNull ?? DateTime.now();
   final hours = ref.watch(hoursProvider(day));
   final menus = ref.watch(menusProvider(day));
+  // Chains change rarely and are cached; never hold the list for them.
+  final chains = ref.watch(staticMenusProvider).valueOrNull ?? const [];
   if (hours.hasError) return AsyncError(hours.error!, hours.stackTrace!);
   if (menus.hasError) return AsyncError(menus.error!, menus.stackTrace!);
   if (!hours.hasValue || !menus.hasValue) return const AsyncLoading();
-  return AsyncData(buildHalls(hours.value, menus.value!, now));
+  return AsyncData(buildHalls(hours.value, menus.value!, now, chains: chains));
 });
+
+/// The Dining list: places grouped into their buildings.
+final buildingsProvider = Provider<AsyncValue<List<Building>>>(
+  (ref) => ref.watch(hallsProvider).whenData(groupByBuilding),
+);
 
 final staticMenusProvider = StreamProvider<List<StaticMenu>>(
   (ref) => ref

@@ -1,3 +1,5 @@
+import 'package:carolina_calories/design/components.dart';
+import 'package:carolina_calories/domain/time/day_key.dart';
 import 'package:carolina_calories/features/dining/dining_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -58,22 +60,82 @@ void main() {
     expect(find.textContaining('Logged'), findsOneWidget);
   });
 
-  testWidgets('chains are listed with their verification status', (t) async {
+  testWidgets('places group by building; chains get their hours there', (
+    t,
+  ) async {
     final db = await seed();
-    await db.collection('static_menus').doc('chick-fil-a').set({
-      'location': 'chick-fil-a',
-      'location_name': 'Chick-fil-A',
-      'venue': 'Lenoir Hall',
-      'source': {'name': 'Legacy data'},
-      'sections': <Object>[],
+    final open = now.subtract(const Duration(hours: 2));
+    final day = DayKey.of(now).id;
+    await db.collection('hours').doc(day).set({
+      'date': day,
+      'locations': [
+        {
+          'slug': 'chick-fil-a',
+          'name': 'Chick-fil-A',
+          'venue': 'Lenoir Hall',
+          'periods': [
+            {
+              'name': 'Open',
+              'starts_at': open,
+              'ends_at': open.add(const Duration(hours: 10)),
+            },
+          ],
+        },
+      ],
     });
+    for (final (slug, name, venue, source) in [
+      ('chick-fil-a', 'Chick-fil-A', 'Lenoir Hall', {'name': 'Legacy data'}),
+      (
+        'subway',
+        'Subway',
+        'Chase Hall',
+        {'name': 'Subway', 'url': 'https://s', 'as_of': '2026-10'},
+      ),
+      (
+        'alpaca-peruvian-chicken',
+        'Alpaca Peruvian Chicken',
+        'Brinkhous-Bullitt Building: The Beach Cafe',
+        {'name': 'Estimated', 'kind': 'estimate'},
+      ),
+    ]) {
+      await db.collection('static_menus').doc(slug).set({
+        'location': slug,
+        'location_name': name,
+        'venue': venue,
+        'source': source,
+        'sections': <Object>[],
+      });
+    }
     await pumpScreen(t, const DiningScreen(), fakeApp(db, now: now));
-    await t.scrollUntilVisible(
-      find.text('Chick-fil-A'),
-      200,
-      scrollable: find.byType(Scrollable).first,
+    // The vertical list (the picks carousel is a Scrollable too).
+    final list = find.byWidgetPredicate(
+      (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
     );
-    expect(find.text('Lenoir Hall · Unverified nutrition'), findsOneWidget);
+
+    // No separate Chains section: each chain sits in its building.
+    expect(find.text('Chains'), findsNothing);
+    await t.scrollUntilVisible(find.text('LENOIR HALL'), 200, scrollable: list);
+    final cfa = find.byKey(const ValueKey('place-chick-fil-a'));
+    expect(t.widget<HallRow>(cfa).status, HallStatus.open);
+    expect(t.widget<HallRow>(cfa).detail, startsWith('Open until'));
+    expect(t.widget<HallRow>(cfa).detail, contains('Same menu every day'));
+    expect(find.textContaining('Unverified nutrition'), findsOneWidget);
+    // Subway shares Chase Hall's card with Chase.
+    await t.scrollUntilVisible(find.text('CHASE HALL'), -200, scrollable: list);
+    await t.scrollUntilVisible(find.text('Subway'), 200, scrollable: list);
+    expect(
+      find.text('No hours posted today · Same menu every day'),
+      findsOneWidget,
+    );
+    await t.scrollUntilVisible(
+      find.text('THE BEACH CAFE'),
+      200,
+      scrollable: list,
+    );
+    expect(
+      find.textContaining('Same menu every day · Estimated nutrition'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('“You’re at Chase” pins the hall when location hints are on', (

@@ -35,7 +35,6 @@ class DiningScreen extends ConsumerWidget {
     final hideCalories = prefs.hideCalories;
     final here =
         ref.watch(hereProvider).valueOrNull ?? const HereState.checking();
-    final chains = ref.watch(staticMenusProvider).valueOrNull ?? const [];
     final local = CampusTime.local(now);
 
     return Scaffold(
@@ -51,9 +50,6 @@ class DiningScreen extends ConsumerWidget {
             final open = list.where((h) => h.state.status.index <= 1).toList();
             final later = list
                 .where((h) => h.state.status == HallStatus.later)
-                .toList();
-            final closed = list
-                .where((h) => h.state.status == HallStatus.closed)
                 .toList();
             // Name the meal from a dining hall, not a café's generic "Open".
             final meal = open
@@ -185,41 +181,21 @@ class DiningScreen extends ConsumerWidget {
                           title: 'No menus yet today',
                           body: 'Menus sync each morning. Check back soon.',
                         ),
-                      for (final (label, group) in [
-                        ('Open now', open),
-                        ('Later today', later),
-                        ('Closed', closed),
-                      ])
-                        if (group.isNotEmpty) ...[
-                          SectionLabel(label),
-                          CcCard(
-                            children: [
-                              for (final h in group)
-                                HallRow(
-                                  name: h.name,
-                                  status: h.state.status,
-                                  detail: [
-                                    h.state.detail,
-                                    if (h.state.status.index <= 1 &&
-                                        h.stationCount != null)
-                                      '${h.stationCount} stations',
-                                  ].join(' · '),
-                                  onTap: h.menu == null || h.menu!.closed
-                                      ? null
-                                      : () => context.go(Routes.hall(h.slug)),
-                                ),
-                            ],
-                          ),
-                        ],
-                      if (chains.isNotEmpty) ...[
-                        const SectionLabel('Chains'),
+                      for (final b in groupByBuilding(list)) ...[
+                        SectionLabel(b.name),
                         CcCard(
                           children: [
-                            for (final m in chains)
-                              _ChainRow(
-                                menu: m,
-                                onTap: () =>
-                                    context.go(Routes.chain(m.location)),
+                            for (final h in b.places)
+                              HallRow(
+                                key: ValueKey('place-${h.slug}'),
+                                name: h.rowName,
+                                status: h.state.status,
+                                detail: placeDetail(h),
+                                onTap: !h.hasMenu
+                                    ? null
+                                    : h.chain != null
+                                    ? () => context.go(Routes.chain(h.slug))
+                                    : () => context.go(Routes.hall(h.slug)),
                               ),
                           ],
                         ),
@@ -241,6 +217,21 @@ class DiningScreen extends ConsumerWidget {
 }
 
 String clockOf(DateTime t) => formatClock(CampusTime.local(t));
+
+/// A place's row caption: its hours, then what kind of menu it has.
+/// "Dinner until 8:00 · 6 stations", "Open until 4:00 · Same menu every day
+/// · Estimated nutrition".
+String placeDetail(HallSummary h) {
+  final chain = h.chain;
+  return [
+    h.detail,
+    if (chain == null && h.state.status.index <= 1 && h.stationCount != null)
+      '${h.stationCount} stations',
+    if (chain != null) 'Same menu every day',
+    if (chain != null && NutritionTrust.of(chain) != NutritionTrust.official)
+      NutritionTrust.of(chain).label(chain),
+  ].join(' · ');
+}
 
 MenuItem _asMenuItem(PickCandidate c) => MenuItem(
   id: c.id,
@@ -398,7 +389,9 @@ class _PickCard extends ConsumerWidget {
                     color: c.kcal,
                   ),
                   MeterSegment(
-                    fraction: proteinG == null ? null : proteinG / reference.proteinG,
+                    fraction: proteinG == null
+                        ? null
+                        : proteinG / reference.proteinG,
                     color: c.protein,
                   ),
                   MeterSegment(
@@ -576,59 +569,6 @@ class HereCard extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ChainRow extends StatelessWidget {
-  const _ChainRow({required this.menu, required this.onTap});
-  final StaticMenu menu;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cc;
-    final verified = isVerified(menu);
-    final asOf = formatAsOf(menu.source?.asOf);
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Space.lg,
-          vertical: Space.md,
-        ),
-        child: Row(
-          children: [
-            Diamond(color: verified ? c.accent : c.warning, size: 12),
-            const SizedBox(width: Space.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    menu.locationName,
-                    style: CcType.subtitle.copyWith(color: c.ink),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    [
-                      if (menu.venue.isNotEmpty) menu.venue,
-                      if (verified)
-                        'Official nutrition${asOf == null ? '' : ', $asOf'}'
-                      else
-                        'Unverified nutrition',
-                    ].join(' · '),
-                    style: CcType.caption.copyWith(
-                      color: verified ? c.inkMuted : c.warning,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Icon(Icons.chevron_right, color: c.inkMuted),
-          ],
         ),
       ),
     );
