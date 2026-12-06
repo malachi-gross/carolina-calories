@@ -165,13 +165,13 @@ class PlaceSettingPainter extends CustomPainter {
       ..drawRRect(r(10, 36, 9, 7, 3), blue)
       ..drawRRect(r(13, 42, 3, 36, 1.5), blue);
 
-    // Knife: a curved blade over a straight handle.
+    // Knife: a curved blade over a straight handle, edge toward the plate.
     final knife = Path()
-      ..moveTo(84, 24)
-      ..cubicTo(90, 31, 90, 44, 86.5, 50)
-      ..lineTo(86.5, 76.5)
-      ..quadraticBezierTo(85, 79, 83.5, 76.5)
-      ..lineTo(83.5, 24)
+      ..moveTo(88, 24)
+      ..cubicTo(82, 31, 82, 44, 85.5, 50)
+      ..lineTo(85.5, 76.5)
+      ..quadraticBezierTo(87, 79, 88.5, 76.5)
+      ..lineTo(88.5, 24)
       ..close();
     canvas
       ..drawPath(knife, blue)
