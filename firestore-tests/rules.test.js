@@ -182,6 +182,15 @@ describe("v3 app compatibility", () => {
     await assertFails(setDoc(doc(alice(), "users/alice"), { goals: { calories: -1 } }, { merge: true }));
     await assertFails(setDoc(doc(alice(), "users/alice"), { is_admin: true }, { merge: true }));
   });
+  test("a profile from a 2024 build still takes v3's merge updates", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "users/alice"), {
+        ...v3Profile, targetCalories: 2000, macros: { protein: 150 }, manualGoals: false,
+      });
+    });
+    await assertSucceeds(setDoc(doc(alice(), "users/alice"), { weight: 149 }, { merge: true }));
+    await assertSucceeds(setDoc(doc(alice(), "users/alice"), { onboarded: true }, { merge: true }));
+  });
   test("v3 subcollections are the owner's only", async () => {
     for (const c of ["logs", "weight_logs", "meal_plans", "menu_favorites", "manual_favorites", "favorite_stations"]) {
       await assertSucceeds(setDoc(doc(alice(), `users/alice/${c}/x`), { any: 1 }));

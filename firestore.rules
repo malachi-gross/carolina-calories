@@ -42,13 +42,15 @@ service cloud.firestore {
           && optional(d, 'onboarded', d.onboarded is bool);
       }
 
-      // Fields the v3 app (still live, same project) writes on this doc. They
-      // stay allowed so v3 keeps saving and v4 can merge onto an upgrader's
+      // Fields the v3 app (still live, same project) and its 2024 builds wrote
+      // on this doc. They stay allowed so v3 keeps saving (its merge updates
+      // carry whatever an old doc holds) and v4 can merge onto an upgrader's
       // doc. v3 never validated them; v4 ignores them. Drop when v3 retires.
       function legacyProfileKeys() {
         return ['name', 'age', 'weight', 'height', 'gender', 'activityLevel', 'goal',
                 'nutritionTargets', 'weightGoal', 'setupComplete', 'accountSetup',
-                'createdAt', 'updatedAt'];
+                'createdAt', 'updatedAt',
+                'targetCalories', 'macros', 'manualGoals'];
       }
 
       function validGoals(g) {
