@@ -93,6 +93,13 @@ final customFoodsRepositoryProvider = Provider(
   (ref) =>
       CustomFoodsRepository(ref.watch(firestoreProvider), _requireUid(ref)),
 );
+final scanRepositoryProvider = Provider(
+  (ref) => ScanRepository(
+    ref.watch(firestoreProvider),
+    ref.watch(functionsProvider),
+    _requireUid(ref),
+  ),
+);
 final accountRepositoryProvider = Provider(
   (ref) => AccountRepository(ref.watch(functionsProvider)),
 );

@@ -183,6 +183,57 @@ class CustomFoodsRepository {
   Future<void> delete(String id) => _col.doc(id).delete();
 }
 
+/// Scans used today: `ai_usage/{uid}`, written by estimate_nutrition.
+class ScanUsage {
+  const ScanUsage({required this.used, required this.limit});
+  final int used;
+  final int limit;
+  int get left => (limit - used).clamp(0, limit);
+
+  /// Matches the function's AI_DAILY_LIMIT default, until a scan stores it.
+  static const defaultLimit = 20;
+}
+
+/// Photo nutrition estimates.
+class ScanRepository {
+  ScanRepository(this._db, this._functions, this.uid);
+  final FirebaseFirestore _db;
+  final FirebaseFunctions _functions;
+  final String uid;
+
+  Stream<ScanUsage> watchUsage(DayKey today) =>
+      _db.collection('ai_usage').doc(uid).snapshots().map((s) {
+        final d = s.data();
+        final limit = (d?['limit'] as num?)?.toInt() ?? ScanUsage.defaultLimit;
+        final used = d != null && d['date'] == today.id
+            ? (d['count'] as num?)?.toInt() ?? 0
+            : 0;
+        return ScanUsage(used: used, limit: limit);
+      });
+
+  /// Sends a photo (base64) and an optional note; returns the raw estimate:
+  /// `{name, items: [{name, portion, calories, nutrients, note?}], remaining}`.
+  /// Throws [FirebaseFunctionsException]: `resource-exhausted` when today's
+  /// scans are used up, `failed-precondition` when no food was found.
+  Future<Map<String, dynamic>> estimate({
+    required String imageBase64,
+    required String mimeType,
+    String? note,
+  }) async {
+    final res = await _functions
+        .httpsCallable(
+          'estimate_nutrition',
+          options: HttpsCallableOptions(timeout: const Duration(seconds: 70)),
+        )
+        .call<Map<String, dynamic>>({
+          'image': imageBase64,
+          'mime_type': mimeType,
+          if (note != null && note.trim().isNotEmpty) 'text': note.trim(),
+        });
+    return Map<String, dynamic>.from(res.data);
+  }
+}
+
 /// Account-level server calls.
 class AccountRepository {
   AccountRepository(this._functions);
