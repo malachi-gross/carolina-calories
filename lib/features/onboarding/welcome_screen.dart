@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -22,99 +23,103 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   @override
   Widget build(BuildContext context) {
     const ground = Color(0xFF0E2042);
-    return Scaffold(
-      backgroundColor: ground,
-      body: Column(
-        children: [
-          // The one argyle moment: a faint band across the top edge,
-          // reaching just below the status bar.
-          ArgyleBand(
-            height: MediaQuery.paddingOf(context).top + 18,
-            ground: ground,
-          ),
-          Expanded(
-            child: SafeArea(
-              top: false,
-              // Scrolls only when very large text needs it.
-              child: CustomScrollView(
-                slivers: [
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const Spacer(),
-                          const Center(child: _Hero()),
-                          const Spacer(),
-                          Text(
-                            'CAROLINA CALORIES',
-                            style: CcType.label.copyWith(
-                              fontSize: 13,
-                              letterSpacing: 2,
-                              color: const Color(0xFF9FC4E2),
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          CapScale(
-                            max: CapScale.headline,
-                            child: Text(
-                              'Eat well\nat Carolina.',
-                              style: CcType.display.copyWith(
-                                fontSize: 44,
-                                height: 0.98,
-                                letterSpacing: -0.5,
-                                color: Colors.white,
+    // Navy in both themes, so the status bar reads light on it.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: ground,
+        body: Column(
+          children: [
+            // The one argyle moment: a faint band across the top edge,
+            // reaching just below the status bar.
+            ArgyleBand(
+              height: MediaQuery.paddingOf(context).top + 18,
+              ground: ground,
+            ),
+            Expanded(
+              child: SafeArea(
+                top: false,
+                // Scrolls only when very large text needs it.
+                child: CustomScrollView(
+                  slivers: [
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const Spacer(),
+                            const Center(child: _Hero()),
+                            const Spacer(),
+                            Text(
+                              'CAROLINA CALORIES',
+                              style: CcType.label.copyWith(
+                                fontSize: 13,
+                                letterSpacing: 2,
+                                color: const Color(0xFF9FC4E2),
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 14),
-                          Text(
-                            'Every dining hall menu, what’s open right now, '
-                            'and picks that fit how you want to eat.',
-                            style: CcType.body.copyWith(
-                              color: const Color(0xFFC9D5E3),
+                            const SizedBox(height: 14),
+                            CapScale(
+                              max: CapScale.headline,
+                              child: Text(
+                                'Eat well\nat Carolina.',
+                                style: CcType.display.copyWith(
+                                  fontSize: 44,
+                                  height: 0.98,
+                                  letterSpacing: -0.5,
+                                  color: Colors.white,
+                                ),
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 24),
-                          FilledButton(
-                            style: FilledButton.styleFrom(
-                              backgroundColor: Brand.carolina,
-                              foregroundColor: const Color(0xFF0B1B33),
-                              minimumSize: const Size.fromHeight(56),
+                            const SizedBox(height: 14),
+                            Text(
+                              'Every dining hall menu, what’s open right now, '
+                              'and picks that fit how you want to eat.',
+                              style: CcType.body.copyWith(
+                                color: const Color(0xFFC9D5E3),
+                              ),
                             ),
-                            onPressed: () => context.go(Routes.onboarding),
-                            child: const Text('Get started'),
-                          ),
-                          const SizedBox(height: 4),
-                          TextButton(
-                            style: TextButton.styleFrom(
-                              foregroundColor: Colors.white,
-                              minimumSize: const Size.fromHeight(48),
+                            const SizedBox(height: 24),
+                            FilledButton(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: Brand.carolina,
+                                foregroundColor: const Color(0xFF0B1B33),
+                                minimumSize: const Size.fromHeight(56),
+                              ),
+                              onPressed: () => context.go(Routes.onboarding),
+                              child: const Text('Get started'),
                             ),
-                            onPressed: () =>
-                                showSaveDataSheet(context, signIn: true),
-                            child: const Text('I already have an account'),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Try it first, no account needed. Not affiliated '
-                            'with UNC-Chapel Hill.',
-                            textAlign: TextAlign.center,
-                            style: CcType.caption.copyWith(
-                              color: const Color(0xFF9FB2C8),
+                            const SizedBox(height: 4),
+                            TextButton(
+                              style: TextButton.styleFrom(
+                                foregroundColor: Colors.white,
+                                minimumSize: const Size.fromHeight(48),
+                              ),
+                              onPressed: () =>
+                                  showSaveDataSheet(context, signIn: true),
+                              child: const Text('I already have an account'),
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 8),
+                            Text(
+                              'Try it first, no account needed. Not affiliated '
+                              'with UNC-Chapel Hill.',
+                              textAlign: TextAlign.center,
+                              style: CcType.caption.copyWith(
+                                color: const Color(0xFF9FB2C8),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

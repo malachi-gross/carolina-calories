@@ -75,6 +75,15 @@ void main() {
       'goals': {'calories': 1630},
     });
     await pumpLarge(t, const DiningScreen(), fakeApp(db, now: dining.now));
+    // Pick-card buttons keep their label inside the button, on one line.
+    final label = find.text('Log plate').first;
+    final button = find.ancestor(
+      of: label,
+      matching: find.byType(FilledButton),
+    );
+    final inner = t.getRect(label), outer = t.getRect(button);
+    expect(outer.contains(inner.topLeft), isTrue);
+    expect(outer.contains(inner.bottomRight), isTrue);
     await scrollThrough(t);
     expect(t.takeException(), isNull);
   });

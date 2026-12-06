@@ -460,7 +460,7 @@ class _PickCard extends ConsumerWidget {
                       planned: true,
                       place: place,
                     ),
-                    child: const Text('Plan'),
+                    child: const _OneLine('Plan'),
                   ),
                 ),
                 const SizedBox(width: Space.sm),
@@ -476,7 +476,7 @@ class _PickCard extends ConsumerWidget {
                     planned: false,
                     place: place,
                   ),
-                  child: Text(isPlate ? 'Log plate' : 'Log'),
+                  child: _OneLine(isPlate ? 'Log plate' : 'Log'),
                 ),
               ),
             ],
@@ -619,4 +619,17 @@ class _OfflineNote extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A button label that stays on one line in a fixed-width card, shrinking a
+/// little at the largest text sizes rather than wrapping out of the button.
+class _OneLine extends StatelessWidget {
+  const _OneLine(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Text(text, maxLines: 1, softWrap: false),
+  );
 }
