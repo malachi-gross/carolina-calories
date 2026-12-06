@@ -355,6 +355,7 @@ final picksProvider = Provider<SmartPicks>((ref) {
     PickProfile(
       diets: prefs.diets,
       avoid: prefs.avoid,
+      emphasis: prefs.leanings,
       hideCalories: prefs.hideCalories,
       favoriteIds: {for (final f in favs) f.recipeId ?? f.id},
       favoriteNames: {for (final f in favs) nameKey(f.name)},

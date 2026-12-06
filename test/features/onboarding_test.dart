@@ -77,6 +77,12 @@ void main() {
     await t.tap(find.text('Vegan'));
     await t.tap(find.text('Peanut'));
     await t.pump();
+    await t.ensureVisible(find.text('Lower carb'));
+    await t.tap(find.text('Lower carb'));
+    await t.pump();
+    await t.tap(find.text('More carbs')); // replaces Lower carb
+    await t.tap(find.text('More protein'));
+    await t.pump();
     await next(t);
 
     expect(find.text('Know when a favorite is on'), findsOneWidget);
@@ -95,6 +101,7 @@ void main() {
     expect(p.containsKey('birth_year'), isFalse);
     expect(p['prefs'], containsPair('diet', ['vegan']));
     expect(p['prefs'], containsPair('allergens', ['peanut']));
+    expect(p['prefs'], containsPair('emphasis', ['high_carb', 'protein']));
     expect(p['prefs'], containsPair('notify_favorites', false));
     expect(allowedProfileKeys(), containsAll(p.keys));
   });

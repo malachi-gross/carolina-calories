@@ -58,13 +58,16 @@ service cloud.firestore {
       function validPrefs(p) {
         return p is map
           && p.keys().hasOnly(['units', 'hide_calories', 'hide_weight', 'hide_goals', 'diet',
-                               'allergens', 'notify_favorites', 'location_hints'])
+                               'allergens', 'emphasis', 'notify_favorites', 'location_hints'])
           && optional(p, 'units', p.units in ['imperial', 'metric'])
           && optional(p, 'hide_calories', p.hide_calories is bool)
           && optional(p, 'hide_weight', p.hide_weight is bool)
           && optional(p, 'hide_goals', p.hide_goals is bool)
           && optional(p, 'diet', p.diet is list && p.diet.size() <= 10)
           && optional(p, 'allergens', p.allergens is list && p.allergens.size() <= 20)
+          && optional(p, 'emphasis', p.emphasis is list
+                                     && p.emphasis.hasOnly(['protein', 'low_fat', 'low_carb', 'high_carb'])
+                                     && !p.emphasis.hasAll(['low_carb', 'high_carb']))
           && optional(p, 'notify_favorites', p.notify_favorites is bool)
           && optional(p, 'location_hints', p.location_hints is bool);
       }

@@ -78,7 +78,8 @@ users/{uid}                          display_name, birth_year, height_cm,
                                      goals{mode: maintain|lose|gain|manual, calories, protein_g, carbs_g,
                                            fat_g, weight_kg (target), rate_kg_per_week (-1..1)},
                                      prefs{units: imperial|metric, hide_calories, hide_weight, hide_goals,
-                                           diet[], allergens[], notify_favorites, location_hints},
+                                           diet[], allergens[], emphasis[]: protein|low_fat|low_carb|high_carb
+                                           (not both carbs), notify_favorites, location_hints},
                                      tdee{estimate, source: formula|adaptive, updated_at}
 users/{uid}/entries/{id}             date, meal, name, servings, calories, nutrients{} (per serving;
                                      a missing key means unknown, not 0), recipe_id?, location?,

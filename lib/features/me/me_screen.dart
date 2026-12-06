@@ -170,6 +170,27 @@ class MeScreen extends ConsumerWidget {
                   ),
               ],
             ),
+            const SectionLabel('Picks lean toward'),
+            Wrap(
+              key: const Key('emphasis'),
+              spacing: Space.sm,
+              runSpacing: Space.sm,
+              children: [
+                for (final e in Emphasis.values)
+                  FilterPill(
+                    label: e.label,
+                    selected: prefs.emphasis.contains(e.key),
+                    onTap: () => _patch(context, ref, {
+                      'prefs.emphasis': Emphasis.toggle(prefs.emphasis, e),
+                    }),
+                  ),
+              ],
+            ),
+            const SizedBox(height: Space.sm),
+            Text(
+              'Smart picks rank these higher. Nothing is hidden.',
+              style: CcType.caption.copyWith(color: c.inkMuted),
+            ),
             const SectionLabel('Privacy'),
             CcCard(
               children: [

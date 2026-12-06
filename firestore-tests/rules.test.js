@@ -118,7 +118,7 @@ describe("profile v4 fields", () => {
   const full = {
     display_name: "Alice", sex: "female", activity_level: "moderate", intent: "goal", birth_year: 2005, height_cm: 168,
     goals: { mode: "lose", calories: 1900, protein_g: 120, rate_kg_per_week: -0.25, weight_kg: 60 },
-    prefs: { units: "imperial", hide_calories: false, hide_weight: true, hide_goals: false, diet: ["halal"], allergens: ["sesame"], notify_favorites: true, location_hints: false },
+    prefs: { units: "imperial", hide_calories: false, hide_weight: true, hide_goals: false, diet: ["halal"], allergens: ["sesame"], emphasis: ["protein", "low_fat"], notify_favorites: true, location_hints: false },
     tdee: { estimate: 2240, source: "adaptive", updated_at: Timestamp.now() },
     onboarded: true,
   };
@@ -132,6 +132,14 @@ describe("profile v4 fields", () => {
     await assertFails(setDoc(doc(alice(), "users/alice"), { ...full, goals: { ...full.goals, mode: "starve" } }));
     await assertFails(setDoc(doc(alice(), "users/alice"), { ...full, prefs: { ...full.prefs, is_admin: true } }));
     await assertFails(setDoc(doc(alice(), "users/alice"), { ...full, tdee: { estimate: 200 } }));
+  });
+  test("dining emphasis is a known list, never both carb directions", async () => {
+    const withEmphasis = (emphasis) => setDoc(doc(alice(), "users/alice"), { ...full, prefs: { ...full.prefs, emphasis } });
+    await assertSucceeds(withEmphasis([]));
+    await assertSucceeds(withEmphasis(["high_carb"]));
+    await assertFails(withEmphasis(["keto"]));
+    await assertFails(withEmphasis("protein"));
+    await assertFails(withEmphasis(["low_carb", "high_carb"]));
   });
 });
 

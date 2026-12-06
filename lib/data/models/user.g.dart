@@ -37,6 +37,9 @@ _Prefs _$PrefsFromJson(Map<String, dynamic> json) => _Prefs(
   allergens: json['allergens'] == null
       ? const []
       : const StringListConverter().fromJson(json['allergens']),
+  emphasis: json['emphasis'] == null
+      ? const []
+      : const StringListConverter().fromJson(json['emphasis']),
   notifyFavorites: json['notify_favorites'] as bool? ?? false,
   locationHints: json['location_hints'] as bool? ?? false,
 );
@@ -48,6 +51,7 @@ Map<String, dynamic> _$PrefsToJson(_Prefs instance) => <String, dynamic>{
   'hide_goals': instance.hideGoals,
   'diet': ?const StringListConverter().toJson(instance.diet),
   'allergens': ?const StringListConverter().toJson(instance.allergens),
+  'emphasis': ?const StringListConverter().toJson(instance.emphasis),
   'notify_favorites': instance.notifyFavorites,
   'location_hints': instance.locationHints,
 };

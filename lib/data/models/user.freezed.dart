@@ -296,7 +296,8 @@ as double?,
 /// @nodoc
 mixin _$Prefs {
 
- String get units; bool get hideCalories; bool get hideWeight; bool get hideGoals;@StringListConverter() List<String> get diet;@StringListConverter() List<String> get allergens; bool get notifyFavorites; bool get locationHints;
+ String get units; bool get hideCalories; bool get hideWeight; bool get hideGoals;@StringListConverter() List<String> get diet;@StringListConverter() List<String> get allergens;/// [Emphasis] keys: what picks lean toward.
+@StringListConverter() List<String> get emphasis; bool get notifyFavorites; bool get locationHints;
 /// Create a copy of Prefs
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -309,16 +310,16 @@ $PrefsCopyWith<Prefs> get copyWith => _$PrefsCopyWithImpl<Prefs>(this as Prefs, 
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Prefs&&(identical(other.units, units) || other.units == units)&&(identical(other.hideCalories, hideCalories) || other.hideCalories == hideCalories)&&(identical(other.hideWeight, hideWeight) || other.hideWeight == hideWeight)&&(identical(other.hideGoals, hideGoals) || other.hideGoals == hideGoals)&&const DeepCollectionEquality().equals(other.diet, diet)&&const DeepCollectionEquality().equals(other.allergens, allergens)&&(identical(other.notifyFavorites, notifyFavorites) || other.notifyFavorites == notifyFavorites)&&(identical(other.locationHints, locationHints) || other.locationHints == locationHints));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Prefs&&(identical(other.units, units) || other.units == units)&&(identical(other.hideCalories, hideCalories) || other.hideCalories == hideCalories)&&(identical(other.hideWeight, hideWeight) || other.hideWeight == hideWeight)&&(identical(other.hideGoals, hideGoals) || other.hideGoals == hideGoals)&&const DeepCollectionEquality().equals(other.diet, diet)&&const DeepCollectionEquality().equals(other.allergens, allergens)&&const DeepCollectionEquality().equals(other.emphasis, emphasis)&&(identical(other.notifyFavorites, notifyFavorites) || other.notifyFavorites == notifyFavorites)&&(identical(other.locationHints, locationHints) || other.locationHints == locationHints));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,units,hideCalories,hideWeight,hideGoals,const DeepCollectionEquality().hash(diet),const DeepCollectionEquality().hash(allergens),notifyFavorites,locationHints);
+int get hashCode => Object.hash(runtimeType,units,hideCalories,hideWeight,hideGoals,const DeepCollectionEquality().hash(diet),const DeepCollectionEquality().hash(allergens),const DeepCollectionEquality().hash(emphasis),notifyFavorites,locationHints);
 
 @override
 String toString() {
-  return 'Prefs(units: $units, hideCalories: $hideCalories, hideWeight: $hideWeight, hideGoals: $hideGoals, diet: $diet, allergens: $allergens, notifyFavorites: $notifyFavorites, locationHints: $locationHints)';
+  return 'Prefs(units: $units, hideCalories: $hideCalories, hideWeight: $hideWeight, hideGoals: $hideGoals, diet: $diet, allergens: $allergens, emphasis: $emphasis, notifyFavorites: $notifyFavorites, locationHints: $locationHints)';
 }
 
 
@@ -329,7 +330,7 @@ abstract mixin class $PrefsCopyWith<$Res>  {
   factory $PrefsCopyWith(Prefs value, $Res Function(Prefs) _then) = _$PrefsCopyWithImpl;
 @useResult
 $Res call({
- String units, bool hideCalories, bool hideWeight, bool hideGoals,@StringListConverter() List<String> diet,@StringListConverter() List<String> allergens, bool notifyFavorites, bool locationHints
+ String units, bool hideCalories, bool hideWeight, bool hideGoals,@StringListConverter() List<String> diet,@StringListConverter() List<String> allergens,@StringListConverter() List<String> emphasis, bool notifyFavorites, bool locationHints
 });
 
 
@@ -346,7 +347,7 @@ class _$PrefsCopyWithImpl<$Res>
 
 /// Create a copy of Prefs
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? units = null,Object? hideCalories = null,Object? hideWeight = null,Object? hideGoals = null,Object? diet = null,Object? allergens = null,Object? notifyFavorites = null,Object? locationHints = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? units = null,Object? hideCalories = null,Object? hideWeight = null,Object? hideGoals = null,Object? diet = null,Object? allergens = null,Object? emphasis = null,Object? notifyFavorites = null,Object? locationHints = null,}) {
   return _then(_self.copyWith(
 units: null == units ? _self.units : units // ignore: cast_nullable_to_non_nullable
 as String,hideCalories: null == hideCalories ? _self.hideCalories : hideCalories // ignore: cast_nullable_to_non_nullable
@@ -354,6 +355,7 @@ as bool,hideWeight: null == hideWeight ? _self.hideWeight : hideWeight // ignore
 as bool,hideGoals: null == hideGoals ? _self.hideGoals : hideGoals // ignore: cast_nullable_to_non_nullable
 as bool,diet: null == diet ? _self.diet : diet // ignore: cast_nullable_to_non_nullable
 as List<String>,allergens: null == allergens ? _self.allergens : allergens // ignore: cast_nullable_to_non_nullable
+as List<String>,emphasis: null == emphasis ? _self.emphasis : emphasis // ignore: cast_nullable_to_non_nullable
 as List<String>,notifyFavorites: null == notifyFavorites ? _self.notifyFavorites : notifyFavorites // ignore: cast_nullable_to_non_nullable
 as bool,locationHints: null == locationHints ? _self.locationHints : locationHints // ignore: cast_nullable_to_non_nullable
 as bool,
@@ -441,10 +443,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String units,  bool hideCalories,  bool hideWeight,  bool hideGoals, @StringListConverter()  List<String> diet, @StringListConverter()  List<String> allergens,  bool notifyFavorites,  bool locationHints)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String units,  bool hideCalories,  bool hideWeight,  bool hideGoals, @StringListConverter()  List<String> diet, @StringListConverter()  List<String> allergens, @StringListConverter()  List<String> emphasis,  bool notifyFavorites,  bool locationHints)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Prefs() when $default != null:
-return $default(_that.units,_that.hideCalories,_that.hideWeight,_that.hideGoals,_that.diet,_that.allergens,_that.notifyFavorites,_that.locationHints);case _:
+return $default(_that.units,_that.hideCalories,_that.hideWeight,_that.hideGoals,_that.diet,_that.allergens,_that.emphasis,_that.notifyFavorites,_that.locationHints);case _:
   return orElse();
 
 }
@@ -462,10 +464,10 @@ return $default(_that.units,_that.hideCalories,_that.hideWeight,_that.hideGoals,
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String units,  bool hideCalories,  bool hideWeight,  bool hideGoals, @StringListConverter()  List<String> diet, @StringListConverter()  List<String> allergens,  bool notifyFavorites,  bool locationHints)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String units,  bool hideCalories,  bool hideWeight,  bool hideGoals, @StringListConverter()  List<String> diet, @StringListConverter()  List<String> allergens, @StringListConverter()  List<String> emphasis,  bool notifyFavorites,  bool locationHints)  $default,) {final _that = this;
 switch (_that) {
 case _Prefs():
-return $default(_that.units,_that.hideCalories,_that.hideWeight,_that.hideGoals,_that.diet,_that.allergens,_that.notifyFavorites,_that.locationHints);case _:
+return $default(_that.units,_that.hideCalories,_that.hideWeight,_that.hideGoals,_that.diet,_that.allergens,_that.emphasis,_that.notifyFavorites,_that.locationHints);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -482,10 +484,10 @@ return $default(_that.units,_that.hideCalories,_that.hideWeight,_that.hideGoals,
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String units,  bool hideCalories,  bool hideWeight,  bool hideGoals, @StringListConverter()  List<String> diet, @StringListConverter()  List<String> allergens,  bool notifyFavorites,  bool locationHints)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String units,  bool hideCalories,  bool hideWeight,  bool hideGoals, @StringListConverter()  List<String> diet, @StringListConverter()  List<String> allergens, @StringListConverter()  List<String> emphasis,  bool notifyFavorites,  bool locationHints)?  $default,) {final _that = this;
 switch (_that) {
 case _Prefs() when $default != null:
-return $default(_that.units,_that.hideCalories,_that.hideWeight,_that.hideGoals,_that.diet,_that.allergens,_that.notifyFavorites,_that.locationHints);case _:
+return $default(_that.units,_that.hideCalories,_that.hideWeight,_that.hideGoals,_that.diet,_that.allergens,_that.emphasis,_that.notifyFavorites,_that.locationHints);case _:
   return null;
 
 }
@@ -497,7 +499,7 @@ return $default(_that.units,_that.hideCalories,_that.hideWeight,_that.hideGoals,
 @JsonSerializable()
 
 class _Prefs extends Prefs {
-  const _Prefs({this.units = 'imperial', this.hideCalories = false, this.hideWeight = false, this.hideGoals = false, @StringListConverter() final  List<String> diet = const [], @StringListConverter() final  List<String> allergens = const [], this.notifyFavorites = false, this.locationHints = false}): _diet = diet,_allergens = allergens,super._();
+  const _Prefs({this.units = 'imperial', this.hideCalories = false, this.hideWeight = false, this.hideGoals = false, @StringListConverter() final  List<String> diet = const [], @StringListConverter() final  List<String> allergens = const [], @StringListConverter() final  List<String> emphasis = const [], this.notifyFavorites = false, this.locationHints = false}): _diet = diet,_allergens = allergens,_emphasis = emphasis,super._();
   factory _Prefs.fromJson(Map<String, dynamic> json) => _$PrefsFromJson(json);
 
 @override@JsonKey() final  String units;
@@ -518,6 +520,15 @@ class _Prefs extends Prefs {
   return EqualUnmodifiableListView(_allergens);
 }
 
+/// [Emphasis] keys: what picks lean toward.
+ final  List<String> _emphasis;
+/// [Emphasis] keys: what picks lean toward.
+@override@JsonKey()@StringListConverter() List<String> get emphasis {
+  if (_emphasis is EqualUnmodifiableListView) return _emphasis;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_emphasis);
+}
+
 @override@JsonKey() final  bool notifyFavorites;
 @override@JsonKey() final  bool locationHints;
 
@@ -534,16 +545,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Prefs&&(identical(other.units, units) || other.units == units)&&(identical(other.hideCalories, hideCalories) || other.hideCalories == hideCalories)&&(identical(other.hideWeight, hideWeight) || other.hideWeight == hideWeight)&&(identical(other.hideGoals, hideGoals) || other.hideGoals == hideGoals)&&const DeepCollectionEquality().equals(other._diet, _diet)&&const DeepCollectionEquality().equals(other._allergens, _allergens)&&(identical(other.notifyFavorites, notifyFavorites) || other.notifyFavorites == notifyFavorites)&&(identical(other.locationHints, locationHints) || other.locationHints == locationHints));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Prefs&&(identical(other.units, units) || other.units == units)&&(identical(other.hideCalories, hideCalories) || other.hideCalories == hideCalories)&&(identical(other.hideWeight, hideWeight) || other.hideWeight == hideWeight)&&(identical(other.hideGoals, hideGoals) || other.hideGoals == hideGoals)&&const DeepCollectionEquality().equals(other._diet, _diet)&&const DeepCollectionEquality().equals(other._allergens, _allergens)&&const DeepCollectionEquality().equals(other._emphasis, _emphasis)&&(identical(other.notifyFavorites, notifyFavorites) || other.notifyFavorites == notifyFavorites)&&(identical(other.locationHints, locationHints) || other.locationHints == locationHints));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,units,hideCalories,hideWeight,hideGoals,const DeepCollectionEquality().hash(_diet),const DeepCollectionEquality().hash(_allergens),notifyFavorites,locationHints);
+int get hashCode => Object.hash(runtimeType,units,hideCalories,hideWeight,hideGoals,const DeepCollectionEquality().hash(_diet),const DeepCollectionEquality().hash(_allergens),const DeepCollectionEquality().hash(_emphasis),notifyFavorites,locationHints);
 
 @override
 String toString() {
-  return 'Prefs(units: $units, hideCalories: $hideCalories, hideWeight: $hideWeight, hideGoals: $hideGoals, diet: $diet, allergens: $allergens, notifyFavorites: $notifyFavorites, locationHints: $locationHints)';
+  return 'Prefs(units: $units, hideCalories: $hideCalories, hideWeight: $hideWeight, hideGoals: $hideGoals, diet: $diet, allergens: $allergens, emphasis: $emphasis, notifyFavorites: $notifyFavorites, locationHints: $locationHints)';
 }
 
 
@@ -554,7 +565,7 @@ abstract mixin class _$PrefsCopyWith<$Res> implements $PrefsCopyWith<$Res> {
   factory _$PrefsCopyWith(_Prefs value, $Res Function(_Prefs) _then) = __$PrefsCopyWithImpl;
 @override @useResult
 $Res call({
- String units, bool hideCalories, bool hideWeight, bool hideGoals,@StringListConverter() List<String> diet,@StringListConverter() List<String> allergens, bool notifyFavorites, bool locationHints
+ String units, bool hideCalories, bool hideWeight, bool hideGoals,@StringListConverter() List<String> diet,@StringListConverter() List<String> allergens,@StringListConverter() List<String> emphasis, bool notifyFavorites, bool locationHints
 });
 
 
@@ -571,7 +582,7 @@ class __$PrefsCopyWithImpl<$Res>
 
 /// Create a copy of Prefs
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? units = null,Object? hideCalories = null,Object? hideWeight = null,Object? hideGoals = null,Object? diet = null,Object? allergens = null,Object? notifyFavorites = null,Object? locationHints = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? units = null,Object? hideCalories = null,Object? hideWeight = null,Object? hideGoals = null,Object? diet = null,Object? allergens = null,Object? emphasis = null,Object? notifyFavorites = null,Object? locationHints = null,}) {
   return _then(_Prefs(
 units: null == units ? _self.units : units // ignore: cast_nullable_to_non_nullable
 as String,hideCalories: null == hideCalories ? _self.hideCalories : hideCalories // ignore: cast_nullable_to_non_nullable
@@ -579,6 +590,7 @@ as bool,hideWeight: null == hideWeight ? _self.hideWeight : hideWeight // ignore
 as bool,hideGoals: null == hideGoals ? _self.hideGoals : hideGoals // ignore: cast_nullable_to_non_nullable
 as bool,diet: null == diet ? _self._diet : diet // ignore: cast_nullable_to_non_nullable
 as List<String>,allergens: null == allergens ? _self._allergens : allergens // ignore: cast_nullable_to_non_nullable
+as List<String>,emphasis: null == emphasis ? _self._emphasis : emphasis // ignore: cast_nullable_to_non_nullable
 as List<String>,notifyFavorites: null == notifyFavorites ? _self.notifyFavorites : notifyFavorites // ignore: cast_nullable_to_non_nullable
 as bool,locationHints: null == locationHints ? _self.locationHints : locationHints // ignore: cast_nullable_to_non_nullable
 as bool,

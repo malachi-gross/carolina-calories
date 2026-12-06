@@ -75,6 +75,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
   double? _rate;
   final _diets = <Diet>{};
   final _allergens = <Allergen>{};
+  var _emphasis = <String>[];
   bool _notify = false;
 
   final _birthYear = TextEditingController();
@@ -230,6 +231,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
         units: _metric ? 'metric' : 'imperial',
         diet: [for (final d in _diets) d.key],
         allergens: [for (final a in _allergens) a.key],
+        emphasis: _emphasis,
         notifyFavorites: _notify,
       ),
     );
@@ -587,8 +589,8 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
     _title(
       c,
       'Diet and allergens',
-      'Picks follow your diet. Items with your allergens are flagged on '
-          'every menu, not hidden.',
+      'Picks follow your diet and lean toward what you choose. Items with '
+          'your allergens are flagged on every menu, not hidden.',
     ),
     const SectionLabel('I eat', padding: EdgeInsets.fromLTRB(4, 0, 4, 8)),
     Wrap(
@@ -623,6 +625,20 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
             onTap: () => setState(() {
               if (!_allergens.remove(a)) _allergens.add(a);
             }),
+          ),
+      ],
+    ),
+    const SectionLabel('Picks lean toward'),
+    Wrap(
+      spacing: Space.sm,
+      runSpacing: Space.sm,
+      children: [
+        for (final e in Emphasis.values)
+          FilterPill(
+            label: e.label,
+            selected: _emphasis.contains(e.key),
+            onTap: () =>
+                setState(() => _emphasis = Emphasis.toggle(_emphasis, e)),
           ),
       ],
     ),

@@ -160,6 +160,20 @@ void main() {
     expect(w.docs, hasLength(1));
   });
 
+  testWidgets('picks lean toward what Me says; carbs one way only', (t) async {
+    final db = await seed();
+    await pumpMe(t, db);
+    await scrollTo(t, find.text('Lower fat'));
+    await t.tap(find.text('Lower fat'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Lower carb'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('More carbs'));
+    await t.pumpAndSettle();
+    final p = await readProfile(db);
+    expect((p['prefs'] as Map)['emphasis'], ['low_fat', 'high_carb']);
+  });
+
   testWidgets('favorite alerts asks for permission first', (t) async {
     final db = await seed();
     final notifications = FakeNotifications();

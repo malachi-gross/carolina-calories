@@ -214,4 +214,67 @@ void main() {
       expect(picks.plates, isEmpty);
     });
   });
+
+  group('dining emphasis', () {
+    final chicken = item('chicken', kcal: 300, p: 45, c: 5, f: 11);
+    final pasta = item('pasta', kcal: 450, p: 14, c: 80, f: 8);
+    final fries = item('fries', kcal: 450, p: 5, c: 60, f: 22);
+
+    test('each lean rewards the items that suit it', () {
+      expect(
+        emphasisBonus(chicken, [Emphasis.protein]),
+        closeTo(emphasisWeight, 1e-9),
+      );
+      expect(
+        emphasisBonus(pasta, [Emphasis.highCarb]),
+        greaterThan(emphasisBonus(chicken, [Emphasis.highCarb])),
+      );
+      expect(
+        emphasisBonus(chicken, [Emphasis.lowCarb]),
+        greaterThan(emphasisBonus(pasta, [Emphasis.lowCarb])),
+      );
+      expect(
+        emphasisBonus(pasta, [Emphasis.lowFat]),
+        greaterThan(emphasisBonus(fries, [Emphasis.lowFat])),
+      );
+      expect(emphasisBonus(fries, const []), 0);
+    });
+
+    test('unknown macros earn nothing rather than a guess', () {
+      expect(
+        emphasisBonus(item('x', kcal: 300), [
+          Emphasis.lowFat,
+          Emphasis.protein,
+        ]),
+        0,
+      );
+    });
+
+    test('a lean reorders picks without filtering anything', () {
+      final menu = [chicken, pasta, fries];
+      final plain = smartPicks(menu, const PickProfile(hideCalories: true));
+      final carbs = smartPicks(
+        menu,
+        const PickProfile(hideCalories: true, emphasis: [Emphasis.highCarb]),
+      );
+      expect(plain.items.first.item.id, 'chicken');
+      expect(carbs.items.length, plain.items.length);
+      final rank = [for (final p in carbs.items) p.item.id];
+      expect(rank.indexOf('pasta'), lessThan(rank.indexOf('fries')));
+      expect(
+        carbs.items.firstWhere((p) => p.item.id == 'pasta').score,
+        greaterThan(plain.items.firstWhere((p) => p.item.id == 'pasta').score),
+      );
+    });
+
+    test('lower and higher carbs exclude each other', () {
+      var e = Emphasis.toggle(const [], Emphasis.lowCarb);
+      expect(e, ['low_carb']);
+      e = Emphasis.toggle(e, Emphasis.protein);
+      e = Emphasis.toggle(e, Emphasis.highCarb);
+      expect(e, ['protein', 'high_carb']);
+      expect(Emphasis.toggle(e, Emphasis.protein), ['high_carb']);
+      expect(Emphasis.fromKey('keto'), isNull);
+    });
+  });
 }

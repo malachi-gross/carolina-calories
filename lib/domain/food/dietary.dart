@@ -43,6 +43,35 @@ enum Diet {
   }
 }
 
+/// What the person wants their picks to lean toward, beyond diet and
+/// allergens. Lower and higher carbs exclude each other.
+enum Emphasis {
+  protein('protein', 'More protein'),
+  lowFat('low_fat', 'Lower fat'),
+  lowCarb('low_carb', 'Lower carb'),
+  highCarb('high_carb', 'More carbs');
+
+  const Emphasis(this.key, this.label);
+  final String key;
+  final String label;
+
+  static Emphasis? fromKey(String key) {
+    for (final e in values) {
+      if (e.key == key) return e;
+    }
+    return null;
+  }
+
+  /// [current] with [e] switched, keeping lower/higher carbs exclusive.
+  static List<String> toggle(List<String> current, Emphasis e) {
+    final out = [...current];
+    if (out.remove(e.key)) return out;
+    if (e == lowCarb) out.remove(highCarb.key);
+    if (e == highCarb) out.remove(lowCarb.key);
+    return out..add(e.key);
+  }
+}
+
 enum Allergen {
   milk('milk', 'Milk'),
   egg('egg', 'Egg'),

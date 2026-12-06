@@ -43,9 +43,14 @@ class PickProfile {
     this.favoriteIds = const {},
     this.favoriteNames = const {},
     this.recentIds = const {},
+    this.emphasis = const [],
   });
 
   final List<Diet> diets;
+
+  /// What to lean toward (more protein, lower fat...). Soft: it re-ranks,
+  /// it never filters.
+  final List<Emphasis> emphasis;
   final List<Allergen> avoid;
   final bool hideCalories;
 
@@ -139,6 +144,7 @@ SmartPicks smartPicks(
       budget: useFit ? fitTarget : null,
       favorite: fav,
       recent: profile.recentIds.contains(c.id),
+      emphasis: profile.emphasis,
     );
     scored.add(ScoredPick(c, s, favorite: fav));
   }
@@ -164,6 +170,7 @@ double scoreItem(
   required double? budget,
   bool favorite = false,
   bool recent = false,
+  List<Emphasis> emphasis = const [],
 }) {
   final e = c.energy;
   final p = c.proteinG;
@@ -188,10 +195,41 @@ double scoreItem(
     final size = e == null ? 0.5 : math.min(1.0, e / 300);
     score = 0.50 * density + 0.30 * _balance(c) + 0.20 * size;
   }
+  score += emphasisBonus(c, emphasis);
   if (favorite) score += 0.25;
   if (recent) score -= 0.30;
   return score;
 }
+
+/// Up to [emphasisWeight] per emphasis the item suits. Items whose macros
+/// aren't posted get nothing: no guessing them into or out of a lean.
+double emphasisBonus(PickCandidate c, List<Emphasis> emphasis) {
+  final e = c.energy;
+  if (emphasis.isEmpty || e == null || e <= 0) return 0;
+  double share(double? grams, double kcalPerG) =>
+      grams == null ? double.nan : grams * kcalPerG / e;
+  double clamp01(double v) => v.isNaN ? 0 : v.clamp(0.0, 1.0);
+  var bonus = 0.0;
+  for (final x in emphasis) {
+    bonus +=
+        emphasisWeight *
+        switch (x) {
+          // 40% of energy from protein or more earns it all.
+          Emphasis.protein => clamp01(share(c.proteinG, 4) / 0.40),
+          // Fat-free earns it all, 35% of energy from fat or more nothing.
+          Emphasis.lowFat => clamp01(1 - share(c.fatG, 9) / 0.35),
+          // Carb-free earns it all, 40% of energy from carbs nothing.
+          Emphasis.lowCarb => clamp01(1 - share(c.carbsG, 4) / 0.40),
+          // 60% of energy from carbs or more earns it all.
+          Emphasis.highCarb => clamp01(share(c.carbsG, 4) / 0.60),
+        };
+  }
+  return bonus;
+}
+
+/// Most an emphasis adds to a score: about a favorite's boost, so a strong
+/// lean reorders picks without overruling fit to the budget.
+const emphasisWeight = 0.20;
 
 /// 1 when energy splits near 30/45/25 protein/carbs/fat.
 double _balance(PickCandidate c) {

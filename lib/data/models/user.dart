@@ -42,6 +42,9 @@ abstract class Prefs with _$Prefs {
     @Default(false) bool hideGoals,
     @StringListConverter() @Default([]) List<String> diet,
     @StringListConverter() @Default([]) List<String> allergens,
+
+    /// [Emphasis] keys: what picks lean toward.
+    @StringListConverter() @Default([]) List<String> emphasis,
     @Default(false) bool notifyFavorites,
     @Default(false) bool locationHints,
   }) = _Prefs;
@@ -51,6 +54,9 @@ abstract class Prefs with _$Prefs {
   bool get metric => units == 'metric';
   List<Diet> get diets => [for (final d in diet) ?Diet.fromKey(d)];
   List<Allergen> get avoid => [for (final a in allergens) ?Allergen.fromKey(a)];
+  List<Emphasis> get leanings => [
+    for (final e in emphasis) ?Emphasis.fromKey(e),
+  ];
 }
 
 @freezed
