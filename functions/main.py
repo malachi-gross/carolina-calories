@@ -104,23 +104,44 @@ def estimate_nutrition(req: https_fn.CallableRequest) -> dict:
     db = firestore.client()
     usage_ref = db.collection("ai_usage").document(req.auth.uid)
     today = datetime.now(config.TZ).date()
+    limit = AI_DAILY_LIMIT.value
+
+    # The scan is counted before the model runs, so parallel calls can't pass
+    # the limit, and given back if the model produces nothing.
+    @firestore.transactional
+    def consume(txn) -> dict:
+        snap = usage_ref.get(transaction=txn)
+        usage = ai.next_usage(snap.to_dict() if snap.exists else None, today, limit)
+        txn.set(usage_ref, usage)
+        return usage
 
     @firestore.transactional
-    def consume(txn) -> None:
+    def refund(txn) -> None:
         snap = usage_ref.get(transaction=txn)
-        txn.set(usage_ref, ai.next_usage(snap.to_dict() if snap.exists else None, today, AI_DAILY_LIMIT.value))
+        usage = ai.refunded_usage(snap.to_dict() if snap.exists else None, today)
+        if usage is not None:
+            txn.set(usage_ref, usage)
 
     try:
-        consume(db.transaction())
+        usage = consume(db.transaction())
     except ai.QuotaExceeded as e:
         raise https_fn.HttpsError(https_fn.FunctionsErrorCode.RESOURCE_EXHAUSTED, str(e))
 
-    generate = ai.gemini_generator(GEMINI_API_KEY.value, GEMINI_MODEL.value)
+    generate = (
+        ai.fake_generator()
+        if not ENFORCE_APP_CHECK and os.environ.get("AI_FAKE") == "true"
+        else ai.gemini_generator(GEMINI_API_KEY.value, GEMINI_MODEL.value)
+    )
     try:
-        return ai.normalize(generate(parsed))
+        result = ai.normalize(generate(parsed))
+    except ai.Unreadable:
+        refund(db.transaction())
+        raise https_fn.HttpsError(https_fn.FunctionsErrorCode.FAILED_PRECONDITION, "No food found in that photo.")
     except Exception:
         logging.exception("nutrition estimate failed")
+        refund(db.transaction())
         raise https_fn.HttpsError(https_fn.FunctionsErrorCode.INTERNAL, "Couldn't analyze that. Try another photo.")
+    return {**result, "remaining": max(limit - usage["count"], 0)}
 
 
 @firestore_fn.on_document_written(document="users/{uid}/entries/{entryId}", memory=options.MemoryOption.MB_256)

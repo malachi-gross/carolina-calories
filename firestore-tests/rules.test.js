@@ -58,8 +58,9 @@ describe("public dining data", () => {
 });
 
 describe("server-only collections", () => {
-  test("ai_usage and sync_runs are hidden", async () => {
-    await assertFails(getDoc(doc(alice(), "ai_usage/alice")));
+  test("ai_usage is readable by its owner only, and sync_runs are hidden", async () => {
+    await assertSucceeds(getDoc(doc(alice(), "ai_usage/alice")));
+    await assertFails(getDoc(doc(bob(), "ai_usage/alice")));
     await assertFails(setDoc(doc(alice(), "ai_usage/alice"), { count: 0 }));
     await assertFails(getDoc(doc(alice(), "sync_runs/r1")));
   });

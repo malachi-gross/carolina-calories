@@ -142,7 +142,13 @@ service cloud.firestore {
       }
     }
 
-    // ai_usage, sync_runs and anything else: server only.
+    // Scans used today, so the app can say how many are left. Only the
+    // estimate_nutrition function writes it.
+    match /ai_usage/{uid} {
+      allow read: if isOwner(uid);
+    }
+
+    // sync_runs and anything else: server only.
     match /{document=**} {
       allow read, write: if false;
     }

@@ -38,7 +38,7 @@ each run makes a few dozen requests.
 | `sync_menus` | 5:30am ET daily | Locations, hours, and menus for today + `LOOKAHEAD_DAYS` (default 7) |
 | `refresh_today` | 10:30am, 3:30pm ET | The same, for today only |
 | `cleanup_old_data` | 3:15am ET | Deletes menus and hours older than 14 days (recipes are kept) |
-| `estimate_nutrition` | Callable, needs auth + App Check | Photo and/or text → nutrition via Gemini; 20/user/day |
+| `estimate_nutrition` | Callable, needs auth + App Check | Photo and/or text → one item per food via Gemini; 20/user/day, a scan that finds no food is given back |
 | `on_entry_written` | Write to `users/{uid}/entries/*` | Recomputes `users/{uid}/days/{date}` totals from that day's entries |
 | `notify_favorites` | 7pm ET daily | Pushes "your favorite is on tomorrow" to users with `prefs.notify_favorites` |
 | `delete_account` | Callable, needs auth + App Check + sign-in in the last 10 min (guests exempt) | Deletes `users/{uid}` recursively, `ai_usage/{uid}`, then the auth user |
@@ -93,8 +93,12 @@ users/{uid}/weights/{yyyy-mm-dd}     kg, logged_at
 users/{uid}/devices/{fid}            platform: ios|android, updated_at (id: Firebase Installation ID)
 ```
 
-Planned meals are `entries` with `planned: true`. Server-only collections:
-`ai_usage/{uid}` and `sync_runs/`.
+Planned meals are `entries` with `planned: true`. Server-written collections:
+`ai_usage/{uid}` (`date, count, limit`; its owner may read it, to show scans left)
+and `sync_runs/` (hidden).
+
+In the emulator, start with `AI_FAKE=true` in the environment to get a canned
+plate from `estimate_nutrition` instead of calling Gemini.
 
 ## Static chain menus
 
