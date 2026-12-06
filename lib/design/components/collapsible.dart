@@ -44,6 +44,12 @@ class CollapsibleSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.cc;
     final showBadges = !expanded && badges.isNotEmpty;
+    // At large text sizes the trailing note moves under the title, so the
+    // title keeps the width.
+    final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.35;
+    final note = trailing == null
+        ? null
+        : Text(trailing!, style: CcType.caption.copyWith(color: c.inkMuted));
     final label = [
       title,
       ?trailing,
@@ -75,22 +81,25 @@ class CollapsibleSection extends StatelessWidget {
                     leading ?? Diamond(color: c.accent, size: 9),
                     const SizedBox(width: Space.sm + 2),
                     Expanded(
-                      child: Text(
-                        title,
-                        style:
-                            titleStyle ??
-                            CcType.subtitle.copyWith(
-                              color: c.ink,
-                              fontWeight: FontWeight.w800,
-                            ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style:
+                                titleStyle ??
+                                CcType.subtitle.copyWith(
+                                  color: c.ink,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                          ),
+                          if (stacked && note != null) note,
+                        ],
                       ),
                     ),
-                    if (trailing != null) ...[
+                    if (!stacked && note != null) ...[
                       const SizedBox(width: Space.sm),
-                      Text(
-                        trailing!,
-                        style: CcType.caption.copyWith(color: c.inkMuted),
-                      ),
+                      note,
                     ],
                     const SizedBox(width: Space.sm),
                     AnimatedRotation(

@@ -131,6 +131,21 @@ class Building {
       .reduce((a, b) => a.index <= b.index ? a : b);
 
   int get openCount => places.where((p) => p.state.status.index <= 1).length;
+
+  /// Nothing open right now: opening later today, or done for the day.
+  bool get closedNow => status.index >= HallStatus.later.index;
+
+  /// A closed building's one-line note: "Opens 5:00 pm" (its earliest
+  /// opening later today), "Closed for the day", or "No hours posted today".
+  String get closedNote {
+    final opens = [
+      for (final p in places)
+        if (p.state.status == HallStatus.later) ?p.state.next?.startsAt,
+    ]..sort();
+    if (opens.isNotEmpty) return 'Opens ${clock(opens.first, period: true)}';
+    if (places.every((p) => !p.hoursKnown)) return 'No hours posted today';
+    return 'Closed for the day';
+  }
 }
 
 /// Places grouped by building. Buildings with something open come first,

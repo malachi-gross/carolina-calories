@@ -127,11 +127,20 @@ void main() {
       find.text('No hours posted today · Same menu every day'),
       findsOneWidget,
     );
+    // Alpaca has no hours today, so its building folds under Closed now.
     await t.scrollUntilVisible(
-      find.text('THE BEACH CAFE'),
+      find.text('The Beach Cafe'),
       200,
       scrollable: list,
     );
+    expect(find.text('CLOSED NOW'), findsOneWidget);
+    expect(find.text('No hours posted today'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('place-alpaca-peruvian-chicken')),
+      findsNothing,
+    );
+    await t.tap(find.text('The Beach Cafe'));
+    await t.pumpAndSettle();
     expect(
       find.textContaining('Same menu every day · Estimated nutrition'),
       findsOneWidget,

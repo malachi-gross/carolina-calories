@@ -79,6 +79,12 @@ class DiningScreen extends ConsumerWidget {
                 ? '${next.name} at ${clockOf(next.startsAt)}.'
                 : 'Halls are closed.';
 
+            final buildings = groupByBuilding(list);
+            final closed = [
+              for (final b in buildings)
+                if (b.closedNow) b,
+            ];
+
             return ListView(
               padding: const EdgeInsets.only(bottom: Space.xxxl),
               children: [
@@ -200,25 +206,14 @@ class DiningScreen extends ConsumerWidget {
                         )
                       else if (offline)
                         const _OfflineNote(),
-                      for (final b in groupByBuilding(list)) ...[
-                        SectionLabel(b.name),
-                        CcCard(
-                          children: [
-                            for (final h in b.places)
-                              HallRow(
-                                key: ValueKey('place-${h.slug}'),
-                                name: h.rowName,
-                                status: h.state.status,
-                                detail: placeDetail(h),
-                                onTap: !h.hasMenu
-                                    ? null
-                                    : h.chain != null
-                                    ? () => context.go(Routes.chain(h.slug))
-                                    : () => context.go(Routes.hall(h.slug)),
-                              ),
-                          ],
-                        ),
-                      ],
+                      for (final b in buildings)
+                        if (!b.closedNow) ...[
+                          SectionLabel(b.name),
+                          CcCard(
+                            children: [for (final h in b.places) PlaceRow(h)],
+                          ),
+                        ],
+                      if (closed.isNotEmpty) ClosedBuildings(closed),
                       if (!prefs.locationHints)
                         const LocationOptIn()
                       else if (here.blocked)
@@ -236,6 +231,70 @@ class DiningScreen extends ConsumerWidget {
 }
 
 String clockOf(DateTime t) => formatClock(CampusTime.local(t));
+
+/// A place on Dining: status, name, hours; opens its menu when it has one.
+class PlaceRow extends StatelessWidget {
+  const PlaceRow(this.place, {super.key});
+  final HallSummary place;
+
+  @override
+  Widget build(BuildContext context) {
+    final h = place;
+    return HallRow(
+      key: ValueKey('place-${h.slug}'),
+      name: h.rowName,
+      status: h.state.status,
+      detail: placeDetail(h),
+      onTap: !h.hasMenu
+          ? null
+          : h.chain != null
+          ? () => context.go(Routes.chain(h.slug))
+          : () => context.go(Routes.hall(h.slug)),
+    );
+  }
+}
+
+/// Buildings with nothing open, one line each under "Closed now": status
+/// diamond, name, when it next opens. Tap one to see its places.
+class ClosedBuildings extends StatefulWidget {
+  const ClosedBuildings(this.buildings, {super.key});
+  final List<Building> buildings;
+
+  @override
+  State<ClosedBuildings> createState() => _ClosedBuildingsState();
+}
+
+class _ClosedBuildingsState extends State<ClosedBuildings> {
+  final _open = <String>{};
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cc;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionLabel('Closed now'),
+        CcCard(
+          children: [
+            for (final b in widget.buildings)
+              CollapsibleSection(
+                key: ValueKey('building-${b.name}'),
+                title: b.name,
+                titleStyle: CcType.subtitle.copyWith(color: c.ink),
+                leading: StatusDiamond(b.status, size: 12),
+                trailing: b.closedNote,
+                expanded: _open.contains(b.name),
+                onToggle: () => setState(() {
+                  if (!_open.remove(b.name)) _open.add(b.name);
+                }),
+                children: [for (final h in b.places) PlaceRow(h)],
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
 
 /// A place's row caption: its hours, then what kind of menu it has.
 /// "Dinner until 8:00 · 6 stations", "Open until 4:00 · Same menu every day
