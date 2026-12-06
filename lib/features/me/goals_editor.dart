@@ -181,7 +181,7 @@ class _GoalsEditorState extends ConsumerState<GoalsEditor> {
     unawaited(
       Future.wait(writes).catchError((Object e) {
         messenger.showSnackBar(
-          SnackBar(content: Text('Couldn’t save your targets. ($e)')),
+          SnackBar(content: Text(failedText('save your targets', e))),
         );
         return const <void>[];
       }),

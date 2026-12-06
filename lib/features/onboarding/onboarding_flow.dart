@@ -248,7 +248,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
       Future.wait(writes).catchError((Object e) {
         if (mounted) setState(() => _saving = false);
         messenger.showSnackBar(
-          SnackBar(content: Text('Couldn’t save your profile. ($e)')),
+          SnackBar(content: Text(failedText('save your profile', e))),
         );
         return const <void>[];
       }),
@@ -285,7 +285,7 @@ class _OnboardingFlowState extends ConsumerState<OnboardingFlow> {
           children: [
             Expanded(
               child: AnimatedSwitcher(
-                duration: Motion.medium,
+                duration: Motion.of(context, Motion.medium),
                 switchInCurve: Motion.standard,
                 child: KeyedSubtree(
                   key: ValueKey(_step),

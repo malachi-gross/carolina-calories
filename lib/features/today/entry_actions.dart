@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/models/user.dart';
 import '../../data/providers.dart';
+import '../../design/components/states.dart';
 
 /// Writes here never wait for the server: Firestore applies them locally at
 /// once (offline too). Only a rejection comes back, as a message.
@@ -16,7 +17,7 @@ void _report(
 ) {
   unawaited(
     write.catchError((Object e) {
-      messenger.showSnackBar(SnackBar(content: Text('Couldn’t $what. ($e)')));
+      messenger.showSnackBar(SnackBar(content: Text(failedText(what, e))));
     }),
   );
 }

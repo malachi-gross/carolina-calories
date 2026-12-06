@@ -52,10 +52,17 @@ class ChainScreen extends ConsumerWidget {
       ),
       body: menus.when(
         loading: () => const Center(child: DiamondLoader()),
-        error: (e, _) => EmptyState(title: 'Menu didn’t load', body: '$e'),
+        error: (e, _) => LoadError(
+          what: 'this menu',
+          error: e,
+          onRetry: () => ref.invalidate(staticMenusProvider),
+        ),
         data: (_) {
           if (menu == null) {
-            return const EmptyState(title: 'Menu not found');
+            return const EmptyState(
+              title: 'Menu not found',
+              body: 'This menu isn’t in the app right now.',
+            );
           }
           return MenuBody(
             groups: [

@@ -16,6 +16,12 @@ final hoursProvider = StreamProvider.family<HoursDay?, DayKey>(
   (ref, day) => ref.watch(diningRepositoryProvider).watchHours(day),
 );
 
+/// Whether today's dining data is only what's saved on the phone. Starts
+/// false so a normal launch never flashes an offline notice.
+final diningOfflineProvider = StreamProvider.family<bool, DayKey>(
+  (ref, day) => ref.watch(diningRepositoryProvider).watchHoursFromCache(day),
+);
+
 final menusProvider = StreamProvider.family<List<Menu>, DayKey>(
   (ref, day) => ref.watch(diningRepositoryProvider).watchMenus(day),
 );

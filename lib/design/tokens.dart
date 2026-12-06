@@ -192,6 +192,16 @@ abstract final class Motion {
   static const slow = Duration(milliseconds: 520);
   static const Curve standard = Curves.easeOutCubic;
   static const Curve spring = Curves.easeOutBack;
+
+  /// True when the person asked the system to reduce motion (iOS Reduce
+  /// Motion, Android "Remove animations").
+  static bool reduced(BuildContext context) =>
+      MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+
+  /// [d], or instant under Reduce Motion. Use for movement and growth; a
+  /// plain fade may keep its time.
+  static Duration of(BuildContext context, Duration d) =>
+      reduced(context) ? Duration.zero : d;
 }
 
 extension CcThemeX on BuildContext {

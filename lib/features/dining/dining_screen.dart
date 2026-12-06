@@ -36,15 +36,24 @@ class DiningScreen extends ConsumerWidget {
     final here =
         ref.watch(hereProvider).valueOrNull ?? const HereState.checking();
     final local = CampusTime.local(now);
+    final day = ref.watch(todayProvider).valueOrNull ?? DayKey.today();
+    // Only say "offline" once the cache has been the answer for a moment.
+    final offline = ref.watch(diningOfflineProvider(day)).valueOrNull ?? false;
 
     return Scaffold(
       body: SafeArea(
         bottom: false,
         child: halls.when(
           loading: () => const Center(child: DiamondLoader()),
-          error: (e, _) => EmptyState(
-            title: 'Menus didn’t load',
-            body: 'Check your connection and try again.\n$e',
+          error: (e, _) => LoadError(
+            what: 'menus',
+            error: e,
+            onRetry: () {
+              final day = ref.read(todayProvider).valueOrNull ?? DayKey.today();
+              ref
+                ..invalidate(hoursProvider(day))
+                ..invalidate(menusProvider(day));
+            },
           ),
           data: (list) {
             final open = list.where((h) => h.state.status.index <= 1).toList();
@@ -176,11 +185,21 @@ class DiningScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (list.isEmpty)
+                      if (list.isEmpty && offline)
+                        const EmptyState(
+                          title: 'You’re offline',
+                          body:
+                              'Menus will show once you’re connected. '
+                              'Anything you log is saved on this phone and '
+                              'syncs later.',
+                        )
+                      else if (list.isEmpty)
                         const EmptyState(
                           title: 'No menus yet today',
                           body: 'Menus sync each morning. Check back soon.',
-                        ),
+                        )
+                      else if (offline)
+                        const _OfflineNote(),
                       for (final b in groupByBuilding(list)) ...[
                         SectionLabel(b.name),
                         CcCard(
@@ -570,6 +589,33 @@ class HereCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// "Offline · showing menus saved on this phone."
+class _OfflineNote extends StatelessWidget {
+  const _OfflineNote();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.cc;
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.lg),
+      child: Row(
+        key: const Key('offline-note'),
+        children: [
+          Diamond(color: c.closed, size: 9, outline: true),
+          const SizedBox(width: Space.sm),
+          Expanded(
+            child: Text(
+              'Offline · showing menus saved on this phone. Hours may have '
+              'changed.',
+              style: CcType.caption.copyWith(color: c.inkMuted),
+            ),
+          ),
+        ],
       ),
     );
   }

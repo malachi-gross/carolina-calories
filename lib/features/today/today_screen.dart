@@ -92,7 +92,13 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                 (k) => const {'protein_g', 'carbs_g', 'fat_g'}.contains(k),
               ),
             ),
-            if (async.isLoading && entries.isEmpty)
+            if (async.hasError && entries.isEmpty)
+              LoadError(
+                what: 'your log',
+                error: async.error,
+                onRetry: () => ref.invalidate(entriesForDayProvider(day)),
+              )
+            else if (async.isLoading && entries.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(Space.xxl),
                 child: Center(child: DiamondLoader()),
@@ -312,16 +318,14 @@ class _EntryRow extends StatelessWidget {
       if (e.planned) '$amount${hideCalories ? '' : ' kcal'}',
     ].join(' · ');
 
-    return Dismissible(
-      key: ValueKey('dismiss-${e.id}'),
+    return SwipeAction(
+      dismissKey: ValueKey('dismiss-${e.id}'),
       direction: DismissDirection.endToStart,
-      onDismissed: (_) => onDismissed(),
-      background: Container(
-        color: c.warning.withValues(alpha: 0.15),
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: Space.xl),
-        child: Text('Delete', style: CcType.button.copyWith(color: c.warning)),
-      ),
+      threshold: 0.4,
+      label: 'Delete',
+      color: c.warning,
+      onColor: Colors.white,
+      onDismissed: onDismissed,
       child: Semantics(
         customSemanticsActions: {
           if (e.planned)

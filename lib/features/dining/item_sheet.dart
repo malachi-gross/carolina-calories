@@ -27,10 +27,13 @@ Future<void> showItemSheet(
   required LogPlace place,
   required LogTargets targets,
   String? station,
+
+  /// The tapped row; the sheet grows out of it.
+  BuildContext? origin,
 }) {
   // A lingering "Logged…" bar would cover the sheet's buttons.
   ScaffoldMessenger.of(context).hideCurrentSnackBar();
-  return showModalBottomSheet<void>(
+  final sheet = showModalBottomSheet<void>(
     context: context,
     // Above the tab bar, not inside the shell.
     useRootNavigator: true,
@@ -40,6 +43,8 @@ Future<void> showItemSheet(
     builder: (_) =>
         ItemSheet(item: item, place: place, targets: targets, station: station),
   );
+  if (origin != null && origin.mounted) expandIntoSheet(origin);
+  return sheet;
 }
 
 /// Full nutrition for one food, a live serving stepper, and Log / Plan.
@@ -206,6 +211,16 @@ class _ItemSheetState extends ConsumerState<ItemSheet> {
                         ),
                   ],
                 ),
+                if (recipe.hasError)
+                  Padding(
+                    padding: const EdgeInsets.only(top: Space.sm),
+                    child: Text(
+                      'Full nutrition didn’t load, so this shows the menu’s '
+                      'summary. Logging still works.',
+                      key: const Key('recipe-error'),
+                      style: CcType.caption.copyWith(color: c.inkMuted),
+                    ),
+                  ),
                 if (recipe.isLoading)
                   const Padding(
                     padding: EdgeInsets.all(Space.md),

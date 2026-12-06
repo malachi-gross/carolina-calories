@@ -15,6 +15,15 @@ class DiningRepository {
       .snapshots()
       .map((s) => s.exists ? HoursDay.fromJson(s.data()!) : null);
 
+  /// True while [day]'s hours come from this phone's cache rather than the
+  /// server: offline, or not yet confirmed.
+  Stream<bool> watchHoursFromCache(DayKey day) => _db
+      .collection('hours')
+      .doc(day.id)
+      .snapshots(includeMetadataChanges: true)
+      .map((s) => s.metadata.isFromCache)
+      .distinct();
+
   /// Every hall menu for [day] (closed ones included).
   Stream<List<Menu>> watchMenus(DayKey day) => _db
       .collection('menus')

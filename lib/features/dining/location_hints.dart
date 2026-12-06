@@ -23,7 +23,7 @@ Future<void> enableLocationHints(BuildContext context, WidgetRef ref) async {
     unawaited(
       repo.patch({'prefs.location_hints': true}).catchError((Object e) {
         messenger.showSnackBar(
-          SnackBar(content: Text('Couldn’t save that setting. ($e)')),
+          SnackBar(content: Text(failedText('save that setting', e))),
         );
       }),
     );

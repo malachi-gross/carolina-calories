@@ -68,7 +68,11 @@ class _HallScreenState extends ConsumerState<HallScreen> {
       ),
       body: menu.when(
         loading: () => const Center(child: DiamondLoader()),
-        error: (e, _) => EmptyState(title: 'Menu didn’t load', body: '$e'),
+        error: (e, _) => LoadError(
+          what: 'this menu',
+          error: e,
+          onRetry: () => ref.invalidate(menuProvider((widget.slug, day))),
+        ),
         data: (m) {
           if (m == null || m.meals.isEmpty) {
             return const EmptyState(

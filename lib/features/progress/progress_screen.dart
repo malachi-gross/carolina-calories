@@ -40,7 +40,15 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
     final now = ref.watch(nowProvider).valueOrNull ?? DateTime.now();
 
     final children = <Widget>[];
-    if (history == null) {
+    if (history == null && async.hasError) {
+      children.add(
+        LoadError(
+          what: 'your progress',
+          error: async.error,
+          onRetry: () => ref.invalidate(historyProvider),
+        ),
+      );
+    } else if (history == null) {
       children.add(
         const Padding(
           padding: EdgeInsets.all(Space.xxxl),
@@ -115,7 +123,7 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
           .patch(acceptCheckIn(due, profile?.goals))
           .catchError((Object e) {
             messenger.showSnackBar(
-              SnackBar(content: Text('Couldn’t update targets. ($e)')),
+              SnackBar(content: Text(failedText('update targets', e))),
             );
           }),
     );
@@ -412,7 +420,7 @@ class _WeighInSheetState extends ConsumerState<_WeighInSheet> {
         Object e,
       ) {
         messenger.showSnackBar(
-          SnackBar(content: Text('Couldn’t save your weight. ($e)')),
+          SnackBar(content: Text(failedText('save your weight', e))),
         );
       }),
     );

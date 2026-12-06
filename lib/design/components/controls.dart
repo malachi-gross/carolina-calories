@@ -107,7 +107,7 @@ class MealTabs extends StatelessWidget {
                     onSelected(i);
                   },
                   child: AnimatedContainer(
-                    duration: Motion.fast,
+                    duration: Motion.of(context, Motion.fast),
                     curve: Motion.standard,
                     height: 40,
                     alignment: Alignment.center,

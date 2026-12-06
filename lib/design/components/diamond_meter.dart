@@ -116,7 +116,7 @@ class DiamondMeter extends StatelessWidget {
       excludeSemantics: true,
       child: TweenAnimationBuilder<List<double>>(
         tween: _ListTween(end: targets),
-        duration: Motion.slow,
+        duration: Motion.of(context, Motion.slow),
         curve: Motion.standard,
         builder: (context, fractions, _) => CustomPaint(
           size: Size.square(size),

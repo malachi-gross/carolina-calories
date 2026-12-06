@@ -7,8 +7,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/models/dining.dart';
 import '../../data/models/user.dart';
 import '../../data/providers.dart';
+import '../../design/components/states.dart';
 import '../../domain/food/meals.dart';
 import '../../domain/time/day_key.dart';
+import 'log_confirmation.dart';
 
 /// Full recipe (all nutrients, ingredients) for a menu item, cached.
 final recipeProvider = FutureProvider.family<Recipe?, String>(
@@ -143,7 +145,8 @@ Future<bool> logWithUndo(
       place: place,
     );
   } on Object catch (e) {
-    messenger.showSnackBar(SnackBar(content: Text('Couldn’t save that. ($e)')));
+    debugPrint('log failed: $e');
+    messenger.showSnackBar(SnackBar(content: Text(failedText('save that', e))));
     return false;
   }
   final what = portions.length == 1
@@ -153,8 +156,9 @@ Future<bool> logWithUndo(
   // server rejection is worth telling the person about.
   unawaited(
     write.synced.catchError((Object e) {
+      debugPrint('log rejected: $e');
       messenger.showSnackBar(
-        SnackBar(content: Text('Couldn’t save $what. ($e)')),
+        SnackBar(content: Text('Couldn’t save $what. Try again in a moment.')),
       );
     }),
   );
@@ -162,8 +166,10 @@ Future<bool> logWithUndo(
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
-        content: Text(
-          planned ? 'Planned for ${slot.label}: $what' : 'Logged $what',
+        content: LogConfirmation(
+          text: planned ? 'Planned for ${slot.label}: $what' : 'Logged $what',
+          newIds: write.ids,
+          planned: planned,
         ),
         duration: const Duration(seconds: 5),
         // An action makes a SnackBar stay until tapped; Undo should time out.

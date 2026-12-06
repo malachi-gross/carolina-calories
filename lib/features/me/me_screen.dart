@@ -26,7 +26,7 @@ void _patch(BuildContext context, WidgetRef ref, Map<String, Object?> fields) {
   unawaited(
     ref.read(profileRepositoryProvider).patch(fields).catchError((Object e) {
       messenger.showSnackBar(
-        SnackBar(content: Text('Couldn’t save that setting. ($e)')),
+        SnackBar(content: Text(failedText('save that setting', e))),
       );
     }),
   );
@@ -39,7 +39,8 @@ class MeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.cc;
     final user = ref.watch(authStateProvider).valueOrNull;
-    final profile = ref.watch(profileProvider).valueOrNull;
+    final profileAsync = ref.watch(profileProvider);
+    final profile = profileAsync.valueOrNull;
     final prefs = ref.watch(prefsProvider);
     final guest = user?.isAnonymous ?? true;
 
@@ -75,6 +76,13 @@ class MeScreen extends ConsumerWidget {
               max: CapScale.headline,
               child: Text('Me', style: CcType.headline.copyWith(color: c.ink)),
             ),
+            // Settings below would show defaults, not the person's own.
+            if (profileAsync.hasError && profile == null)
+              LoadError(
+                what: 'your settings',
+                error: profileAsync.error,
+                onRetry: () => ref.invalidate(profileProvider),
+              ),
             const SectionLabel('Account'),
             if (guest)
               _GuestCard()
@@ -389,7 +397,7 @@ void _setNotifications(BuildContext context, WidgetRef ref, bool on) {
       }
       await repo.patch({'prefs.notify_favorites': true});
     }().catchError((Object e) {
-      messenger.showSnackBar(SnackBar(content: Text('Couldn’t save. ($e)')));
+      messenger.showSnackBar(SnackBar(content: Text(failedText('save', e))));
     }),
   );
 }

@@ -248,7 +248,7 @@ class _MenuBodyState extends ConsumerState<MenuBody> {
           right: 0,
           bottom: 0,
           child: AnimatedSwitcher(
-            duration: Motion.medium,
+            duration: Motion.of(context, Motion.medium),
             switchInCurve: Motion.standard,
             transitionBuilder: (child, a) => SlideTransition(
               position: Tween(
@@ -286,31 +286,36 @@ class _MenuBodyState extends ConsumerState<MenuBody> {
     final c = context.cc;
     final hits = allergenHits(item.allergens, prefs.avoid);
     final selected = _plate.containsKey(_key(group, item));
-    final row = ItemRow(
-      name: item.name,
-      calories: item.calories,
-      proteinG: item.proteinG,
-      tags: item.tags,
-      allergenHits: hits,
-      hideCalories: prefs.hideCalories,
-      favorite: favIds.contains(item.id),
-      selected: selected,
-      onTap: _building
-          ? () => _toggle(group, item)
-          : () => showItemSheet(
-              context,
-              item: item,
-              place: widget.place,
-              targets: widget.targets,
-              station: group,
-            ),
-      onLongPress: () => _toggle(group, item),
+    final row = Builder(
+      builder: (rowContext) => ItemRow(
+        name: item.name,
+        calories: item.calories,
+        proteinG: item.proteinG,
+        tags: item.tags,
+        allergenHits: hits,
+        hideCalories: prefs.hideCalories,
+        favorite: favIds.contains(item.id),
+        selected: selected,
+        onTap: _building
+            ? () => _toggle(group, item)
+            : () => showItemSheet(
+                context,
+                item: item,
+                place: widget.place,
+                targets: widget.targets,
+                station: group,
+                origin: rowContext,
+              ),
+        onLongPress: () => _toggle(group, item),
+      ),
     );
     if (_building) return row;
-    return Dismissible(
-      key: ValueKey('swipe-${_key(group, item)}'),
-      direction: DismissDirection.startToEnd,
-      dismissThresholds: const {DismissDirection.startToEnd: 0.3},
+    return SwipeAction(
+      dismissKey: ValueKey('swipe-${_key(group, item)}'),
+      label: 'Log 1 serving',
+      diamond: true,
+      color: c.accent,
+      onColor: Brand.nightGround,
       confirmDismiss: (_) async {
         await logWithUndo(
           context,
@@ -322,21 +327,6 @@ class _MenuBodyState extends ConsumerState<MenuBody> {
         );
         return false; // The row stays; the menu never jumps.
       },
-      background: Container(
-        color: c.accent,
-        padding: const EdgeInsets.symmetric(horizontal: Space.xl),
-        alignment: Alignment.centerLeft,
-        child: Row(
-          children: [
-            const Diamond(color: Colors.white, size: 14),
-            const SizedBox(width: Space.sm),
-            Text(
-              'Log 1 serving',
-              style: CcType.button.copyWith(color: Brand.nightGround),
-            ),
-          ],
-        ),
-      ),
       child: row,
     );
   }
