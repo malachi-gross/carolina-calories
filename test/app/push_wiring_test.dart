@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:carolina_calories/app/push_wiring.dart';
 import 'package:carolina_calories/data/models/user.dart';
 import 'package:carolina_calories/data/providers.dart';
+import 'package:carolina_calories/data/repositories/user_repositories.dart';
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -32,9 +34,9 @@ void main() {
     profile = StreamController<UserProfile?>();
     opened = [];
   });
-  tearDown(() async {
+  tearDown(() {
     container.dispose();
-    await profile.close();
+    unawaited(profile.close());
   });
 
   UserProfile p({bool notify = false, bool onboarded = true}) => UserProfile(
@@ -84,4 +86,42 @@ void main() {
     await pumpEventQueue();
     expect(opened, ['/today']);
   });
+
+  // Regression: on a real launch the guest's profile resolves to null (no uid
+  // yet) and then the auth stream delivers the uid, both before the next
+  // provider flush. The scheduler then flushes prefsProvider, whose dependency
+  // walk rebuilt uidProvider; the uid listener used to read prefsProvider
+  // synchronously, rebuilding it in the middle of its own dependency walk and
+  // throwing ConcurrentModificationError.
+  test(
+    'the uid arriving mid-flush does not rebuild prefs re-entrantly',
+    () async {
+      final auth = StreamController<String?>();
+      final db = FakeFirebaseFirestore();
+      final errors = <Object>[];
+      await runZonedGuarded(() async {
+        container = ProviderContainer(
+          overrides: [
+            uidProvider.overrideWith(
+              (ref) => ref.watch(_fakeAuthProvider(auth.stream)).valueOrNull,
+            ),
+            profileRepositoryProvider.overrideWith(
+              (ref) => ProfileRepository(db, ref.watch(uidProvider)!),
+            ),
+            notificationsServiceProvider.overrideWithValue(notifications),
+            openRouteProvider.overrideWithValue(opened.add),
+          ],
+        );
+        container.listen(pushWiringProvider, (_, _) {});
+        auth.add('u1');
+        await pumpEventQueue();
+      }, (e, _) => errors.add(e));
+      expect(errors, isEmpty);
+      unawaited(auth.close());
+    },
+  );
 }
+
+final _fakeAuthProvider = StreamProvider.family<String?, Stream<String?>>(
+  (ref, stream) => stream,
+);
