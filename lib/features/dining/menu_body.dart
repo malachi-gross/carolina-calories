@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -69,11 +70,18 @@ class _MenuBodyState extends ConsumerState<MenuBody> {
   void didUpdateWidget(MenuBody old) {
     super.didUpdateWidget(old);
     // Switching meals clears the plate: a lunch plate can't hold dinner.
-    if (!identical(old.groups, widget.groups)) {
+    // Compared by station, not identity: the list is rebuilt whenever the
+    // screen is (the clock ticking, a log landing), and that mustn't close
+    // what the person opened or empty their plate.
+    if (!listEquals(_names(old.groups), _names(widget.groups))) {
       _plate.clear();
       _manual.clear();
     }
   }
+
+  static List<String> _names(List<MenuGroup> gs) => [
+    for (final g in gs) g.name,
+  ];
 
   String _key(String group, MenuItem i) => '$group|${i.id}';
 

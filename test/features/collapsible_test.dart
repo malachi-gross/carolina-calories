@@ -1,9 +1,14 @@
 import 'dart:ui' show Tristate;
 
+import 'package:carolina_calories/data/models/dining.dart';
 import 'package:carolina_calories/design/components.dart';
 import 'package:carolina_calories/design/components/cap_scale.dart';
 import 'package:carolina_calories/design/theme.dart';
+import 'package:carolina_calories/domain/food/meals.dart';
 import 'package:carolina_calories/features/dining/hall_screen.dart';
+import 'package:carolina_calories/features/dining/item_sheet.dart';
+import 'package:carolina_calories/features/dining/menu_body.dart';
+import 'package:carolina_calories/features/log/log_actions.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -60,6 +65,42 @@ Finder header(String station) =>
 
 SemanticsNode headerNode(WidgetTester t, String station) =>
     t.getSemantics(header(station));
+
+/// Rebuilds its MenuBody with a fresh but equal list of stations, the way
+/// the hall screen does every time the clock ticks or a log lands.
+class _Rebuilds extends StatefulWidget {
+  const _Rebuilds({super.key});
+  @override
+  State<_Rebuilds> createState() => _RebuildsState();
+}
+
+class _RebuildsState extends State<_Rebuilds> {
+  void rebuild() => setState(() {});
+
+  /// A new list each build, as the hall screen makes.
+  List<MenuGroup> groups() => List.of(const <MenuGroup>[
+    (
+      name: 'Grill',
+      items: [
+        MenuItem(id: 'burger', name: 'Cheeseburger', calories: 520),
+        MenuItem(id: 'fries', name: 'Fries', calories: 300),
+      ],
+    ),
+    (
+      name: 'Salad Bar',
+      items: [MenuItem(id: 'kale', name: 'Kale', calories: 40)],
+    ),
+  ]);
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: MenuBody(
+      groups: groups(),
+      place: const LogPlace(location: 'chase', locationName: 'Chase'),
+      targets: const LogTargets(logSlot: MealSlot.lunch),
+    ),
+  );
+}
 
 void main() {
   testWidgets('stations start collapsed; a favorite’s station starts open', (
@@ -201,4 +242,21 @@ void main() {
       },
     );
   }
+
+  testWidgets('a rebuild keeps what was opened and the plate', (t) async {
+    final db = await seedPerson(favorite: false);
+    final key = GlobalKey<_RebuildsState>();
+    await pumpScreen(t, _Rebuilds(key: key), fakeApp(db, now: now));
+    await t.pumpAndSettle();
+    await t.tap(header('Grill'));
+    await t.pumpAndSettle();
+    await t.longPress(find.text('Cheeseburger'));
+    await t.pumpAndSettle();
+    expect(find.text('Your plate · 1 item'), findsOneWidget);
+
+    key.currentState!.rebuild();
+    await t.pumpAndSettle();
+    expect(find.text('Fries'), findsOneWidget);
+    expect(find.text('Your plate · 1 item'), findsOneWidget);
+  });
 }
