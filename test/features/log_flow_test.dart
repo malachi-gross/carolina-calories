@@ -2,6 +2,8 @@ import 'package:carolina_calories/data/models/dining.dart';
 import 'package:carolina_calories/domain/time/day_key.dart';
 import 'package:carolina_calories/features/dining/chain_screen.dart';
 import 'package:carolina_calories/features/dining/hall_screen.dart';
+import 'package:carolina_calories/features/log/log_actions.dart'
+    show undoWindow;
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -151,9 +153,28 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Undo'), findsOneWidget);
     await t.pump(const Duration(seconds: 6));
+    expect(find.text('Undo'), findsOneWidget, reason: 'time to reach it');
+    await t.pump(const Duration(seconds: 3));
     await t.pumpAndSettle();
     expect(find.text('Undo'), findsNothing);
     expect(await entries(db), hasLength(1));
+  });
+
+  testWidgets('the Undo window grows with large text', (t) async {
+    late Duration normal, large;
+    Widget probe(double scale, void Function(Duration) out) => MediaQuery(
+      data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+      child: Builder(
+        builder: (c) {
+          out(undoWindow(c));
+          return const SizedBox();
+        },
+      ),
+    );
+    await t.pumpWidget(probe(1, (d) => normal = d));
+    await t.pumpWidget(probe(2, (d) => large = d));
+    expect(normal, const Duration(seconds: 8));
+    expect(large, const Duration(seconds: 10));
   });
 
   testWidgets('item sheet: stepper scales, Plan for Dinner plans it', (

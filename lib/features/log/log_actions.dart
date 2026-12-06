@@ -123,6 +123,13 @@ class LogActions {
 
 final logActionsProvider = Provider(LogActions.new);
 
+/// How long an Undo bar stays: long enough to read and reach, longer
+/// when large text makes the bar slower to read.
+Duration undoWindow(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(1) > 1.35
+    ? const Duration(seconds: 10)
+    : const Duration(seconds: 8);
+
 /// Logs or plans, then confirms with a snackbar that offers Undo.
 Future<bool> logWithUndo(
   BuildContext context,
@@ -134,6 +141,7 @@ Future<bool> logWithUndo(
 }) async {
   if (portions.isEmpty) return false;
   final messenger = ScaffoldMessenger.of(context);
+  final window = undoWindow(context);
   final actions = ref.read(logActionsProvider);
   unawaited(HapticFeedback.mediumImpact());
   final ({List<String> ids, Future<void> synced}) write;
@@ -171,7 +179,7 @@ Future<bool> logWithUndo(
           newIds: write.ids,
           planned: planned,
         ),
-        duration: const Duration(seconds: 5),
+        duration: window,
         // An action makes a SnackBar stay until tapped; Undo should time out.
         persist: false,
         action: SnackBarAction(

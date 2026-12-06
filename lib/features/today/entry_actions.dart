@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/models/user.dart';
 import '../../data/providers.dart';
 import '../../design/components/states.dart';
+import '../log/log_actions.dart';
 
 /// Writes here never wait for the server: Firestore applies them locally at
 /// once (offline too). Only a rejection comes back, as a message.
@@ -56,7 +57,7 @@ void deleteWithUndo(
     ..showSnackBar(
       SnackBar(
         content: Text('Deleted ${e.name}'),
-        duration: const Duration(seconds: 5),
+        duration: undoWindow(context),
         persist: false,
         action: SnackBarAction(
           label: 'Undo',
