@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:carolina_calories/data/device_services.dart';
 import 'package:carolina_calories/data/providers.dart';
 import 'package:carolina_calories/design/theme.dart';
+import 'package:carolina_calories/domain/dining/places.dart';
 import 'package:carolina_calories/domain/time/day_key.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
@@ -45,14 +46,37 @@ class FakeNotifications implements NotificationsService {
 }
 
 class FakeLocation implements LocationService {
-  FakeLocation([this.position]);
+  FakeLocation([
+    ({double lat, double lng})? at,
+    this.accessNow = LocationAccess.granted,
+    this.accuracyM = 15,
+  ]) : position = at;
+
+  /// Where the phone is; null when it can't get a reading.
   ({double lat, double lng})? position;
+  LocationAccess accessNow;
+  double accuracyM;
+
+  /// What [request] turns [accessNow] into (the person's answer).
+  LocationAccess? answer;
+  int reads = 0;
+  final opened = <LocationAccess>[];
 
   @override
-  Future<bool> request() async => true;
+  Future<LocationAccess> request() async => accessNow = answer ?? accessNow;
 
   @override
-  Future<({double lat, double lng})?> current() async => position;
+  Future<LocationAccess> access() async => accessNow;
+
+  @override
+  Future<LocationFix?> current() async {
+    reads++;
+    final p = position;
+    return p == null ? null : (lat: p.lat, lng: p.lng, accuracyM: accuracyM);
+  }
+
+  @override
+  Future<void> openSettings(LocationAccess access) async => opened.add(access);
 }
 
 /// A signed-in guest on a fake Firestore, with the clock pinned to [now]

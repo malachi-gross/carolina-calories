@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/models/dining.dart';
@@ -237,25 +238,46 @@ final picksProvider = Provider<SmartPicks>((ref) {
   );
 });
 
-/// The dining building the person is standing in, when they turned on
-/// location hints. Checked when Dining opens and every two minutes after.
-final herePlaceProvider = StreamProvider<CampusPlace?>((ref) {
+/// The "You're at …" pin: which dining building the person is standing in,
+/// once they've turned it on. Read when the app starts and each time it comes
+/// back to the foreground, never on a timer. The position is matched against
+/// [campusPlaces] here and dropped; it never leaves the phone.
+final hereProvider = StreamProvider<HereState>((ref) {
   if (!ref.watch(prefsProvider.select((p) => p.locationHints))) {
-    return Stream.value(null);
+    return Stream.value(const HereState.off());
   }
   final location = ref.watch(locationServiceProvider);
-  final controller = StreamController<CampusPlace?>();
+  final controller = StreamController<HereState>();
+  // A check asked for mid-check (say, a resume as a permission prompt
+  // closes) runs once more after it, so a stale answer never sticks.
+  var checking = false;
+  var again = false;
   Future<void> check() async {
-    final pos = await location.current();
-    if (!controller.isClosed) {
-      controller.add(pos == null ? null : placeAt(pos.lat, pos.lng));
+    if (checking) {
+      again = true;
+      return;
+    }
+    checking = true;
+    try {
+      do {
+        again = false;
+        final access = await location.access();
+        final fix = access == LocationAccess.granted
+            ? await location.current()
+            : null;
+        if (controller.isClosed) return;
+        controller.add(resolveHere(enabled: true, access: access, fix: fix));
+      } while (again);
+    } finally {
+      checking = false;
     }
   }
 
+  controller.add(const HereState.checking());
   unawaited(check());
-  final timer = Timer.periodic(const Duration(minutes: 2), (_) => check());
+  final lifecycle = AppLifecycleListener(onResume: () => unawaited(check()));
   ref.onDispose(() {
-    timer.cancel();
+    lifecycle.dispose();
     controller.close();
   });
   return controller.stream;

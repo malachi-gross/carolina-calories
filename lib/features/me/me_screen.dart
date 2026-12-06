@@ -13,9 +13,12 @@ import '../../design/components.dart';
 import '../../design/components/cap_scale.dart';
 import '../../design/tokens.dart';
 import '../../design/type.dart';
+import '../../domain/dining/places.dart';
 import '../../domain/food/dietary.dart';
 import '../../domain/nutrition/goals.dart';
 import '../auth/save_data_sheet.dart';
+import '../dining/dining_providers.dart';
+import '../dining/location_hints.dart';
 
 /// Writes a profile patch without waiting for the server; reports rejection.
 void _patch(BuildContext context, WidgetRef ref, Map<String, Object?> fields) {
@@ -190,10 +193,14 @@ class MeScreen extends ConsumerWidget {
                 toggle(
                   'location-hints',
                   'You’re at…',
-                  'Pin the hall you’re in to the top of Dining. Location '
-                      'stays on your phone.',
+                  hereSubtitle(
+                    ref.watch(hereProvider).valueOrNull ??
+                        const HereState.checking(),
+                  ),
                   prefs.locationHints,
-                  (v) => _setLocation(context, ref, v),
+                  (v) => v
+                      ? unawaited(enableLocationHints(context, ref))
+                      : _patch(context, ref, {'prefs.location_hints': false}),
                 ),
                 toggle(
                   'notify-favorites',
@@ -307,32 +314,6 @@ String _goalSubtitle(UserProfile? p, Prefs prefs) {
   if (prefs.hideCalories) return '${g.proteinG?.round() ?? '—'}g protein a day';
   return '${formatKcal(g.calories!)} kcal · '
       '${g.proteinG?.round() ?? '—'}g protein a day';
-}
-
-void _setLocation(BuildContext context, WidgetRef ref, bool on) {
-  if (!on) {
-    _patch(context, ref, {'prefs.location_hints': false});
-    return;
-  }
-  final messenger = ScaffoldMessenger.of(context);
-  final service = ref.read(locationServiceProvider);
-  final repo = ref.read(profileRepositoryProvider);
-  unawaited(
-    () async {
-      final ok = await service.request();
-      if (!ok) {
-        messenger.showSnackBar(
-          const SnackBar(
-            content: Text('Location is off for Carolina Calories in Settings.'),
-          ),
-        );
-        return;
-      }
-      await repo.patch({'prefs.location_hints': true});
-    }().catchError((Object e) {
-      messenger.showSnackBar(SnackBar(content: Text('Couldn’t save. ($e)')));
-    }),
-  );
 }
 
 /// Takes this phone off the account's alerts first: once signed out, the

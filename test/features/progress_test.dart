@@ -97,7 +97,10 @@ void main() {
     final field = t.widget<TextField>(find.byKey(const Key('weight-input')));
     final value = field.controller!.value;
     expect(value.text, '176.4');
-    expect(value.selection, const TextSelection(baseOffset: 0, extentOffset: 5));
+    expect(
+      value.selection,
+      const TextSelection(baseOffset: 0, extentOffset: 5),
+    );
   });
 
   testWidgets('trend chart appears after a couple of weigh-ins', (t) async {

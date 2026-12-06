@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -21,6 +19,7 @@ import '../log/log_actions.dart';
 import 'chain_screen.dart';
 import 'dining_providers.dart';
 import 'item_sheet.dart';
+import 'location_hints.dart';
 
 class DiningScreen extends ConsumerWidget {
   const DiningScreen({super.key});
@@ -33,7 +32,8 @@ class DiningScreen extends ConsumerWidget {
     final picks = ref.watch(picksProvider);
     final prefs = ref.watch(prefsProvider);
     final hideCalories = prefs.hideCalories;
-    final here = ref.watch(herePlaceProvider).valueOrNull;
+    final here =
+        ref.watch(hereProvider).valueOrNull ?? const HereState.checking();
     final chains = ref.watch(staticMenusProvider).valueOrNull ?? const [];
     final local = CampusTime.local(now);
 
@@ -106,8 +106,8 @@ class DiningScreen extends ConsumerWidget {
                     ],
                   ),
                 ),
-                if (here != null)
-                  if (list.where((h) => h.slug == here.slug).firstOrNull
+                if (here.place case final place?)
+                  if (list.where((h) => h.slug == place.slug).firstOrNull
                       case final hall?)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(
@@ -116,7 +116,7 @@ class DiningScreen extends ConsumerWidget {
                         Space.gutter,
                         0,
                       ),
-                      child: HereCard(place: here, hall: hall, now: now),
+                      child: HereCard(place: place, hall: hall, now: now),
                     ),
                 if (picks.plates.isNotEmpty || picks.items.isNotEmpty) ...[
                   Padding(
@@ -210,7 +210,10 @@ class DiningScreen extends ConsumerWidget {
                           ],
                         ),
                       ],
-                      if (!prefs.locationHints) const _LocationOptIn(),
+                      if (!prefs.locationHints)
+                        const LocationOptIn()
+                      else if (here.blocked)
+                        LocationBlocked(here.status),
                     ],
                   ),
                 ),
@@ -477,7 +480,8 @@ class HereCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.cc;
     final meal = hall.mealAt(now);
-    final open = hall.state.status.index <= 1;
+    // The meal on now or coming up; the hall's name once it's done for the day.
+    final upcoming = hall.state.status != HallStatus.closed ? meal : null;
     return Semantics(
       button: true,
       label: 'You’re at ${place.name}. ${hall.state.detail}. Open the menu.',
@@ -487,7 +491,9 @@ class HereCard extends StatelessWidget {
         borderRadius: Corners.mdAll,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => context.go(Routes.hall(hall.slug)),
+          onTap: hall.menu == null || hall.menu!.closed
+              ? null
+              : () => context.go(Routes.hall(hall.slug)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -508,8 +514,8 @@ class HereCard extends StatelessWidget {
                           ),
                           const SizedBox(height: Space.xs),
                           Text(
-                            open && meal != null
-                                ? '${meal.name} menu'
+                            upcoming != null
+                                ? '${upcoming.name} menu'
                                 : hall.name,
                             style: CcType.title.copyWith(color: c.heroInk),
                           ),
@@ -591,80 +597,6 @@ class _ChainRow extends StatelessWidget {
             Icon(Icons.chevron_right, color: c.inkMuted),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// A quiet offer to pin the hall you're standing in. Location is only used
-/// while the app is open, and only to recognise a dining building.
-class _LocationOptIn extends ConsumerStatefulWidget {
-  const _LocationOptIn();
-
-  @override
-  ConsumerState<_LocationOptIn> createState() => _LocationOptInState();
-}
-
-class _LocationOptInState extends ConsumerState<_LocationOptIn> {
-  bool _busy = false;
-
-  Future<void> _enable() async {
-    setState(() => _busy = true);
-    final ok = await ref.read(locationServiceProvider).request();
-    if (ok) {
-      // Applied locally at once; never wait on the server for a toggle.
-      unawaited(
-        ref.read(profileRepositoryProvider).patch({
-          'prefs.location_hints': true,
-        }),
-      );
-    } else if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Location is off. You can allow it in Settings.'),
-        ),
-      );
-    }
-    if (mounted) setState(() => _busy = false);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.cc;
-    return Padding(
-      padding: const EdgeInsets.only(top: Space.xl),
-      child: CcCard(
-        dashed: true,
-        onTap: _busy ? null : _enable,
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(Space.lg),
-            child: Row(
-              children: [
-                Icon(Icons.near_me_outlined, color: c.accentText),
-                const SizedBox(width: Space.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Pin the hall you’re in',
-                        style: CcType.subtitle.copyWith(
-                          fontSize: 15,
-                          color: c.ink,
-                        ),
-                      ),
-                      Text(
-                        'Uses your location only while the app is open.',
-                        style: CcType.caption.copyWith(color: c.inkMuted),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

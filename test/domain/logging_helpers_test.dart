@@ -1,6 +1,5 @@
 import 'package:carolina_calories/data/models/dining.dart';
 import 'package:carolina_calories/data/models/user.dart';
-import 'package:carolina_calories/domain/dining/places.dart';
 import 'package:carolina_calories/domain/food/meals.dart';
 import 'package:carolina_calories/domain/nutrition/goals.dart';
 import 'package:carolina_calories/domain/time/day_key.dart';
@@ -15,23 +14,6 @@ import 'package:flutter_test/flutter_test.dart';
 DateTime at(int h, [int m = 0]) => DateTime.utc(2026, 12, 5, h + 5, m);
 
 void main() {
-  group('placeAt', () {
-    test('recognises Chase inside its radius and nothing on the quad', () {
-      expect(placeAt(35.90594, -79.04559)?.slug, 'chase');
-      expect(placeAt(35.90620, -79.04580)?.name, 'Chase'); // ~35 m off
-      expect(placeAt(35.91040, -79.04910)?.slug, 'top-of-lenoir');
-      // Polk Place: between the two, near neither.
-      expect(placeAt(35.9113, -79.0510), isNull);
-      // Rams Head deck, ~200 m from Chase.
-      expect(placeAt(35.9043, -79.0460), isNull);
-    });
-
-    test('distance is metres', () {
-      final d = distanceM(35.90594, -79.04559, 35.91040, -79.04910);
-      expect(d, closeTo(590, 30));
-    });
-  });
-
   group('meal slots for logging', () {
     test('a hall meal name wins over the clock', () {
       expect(slotForLogging('Late Lunch', at(16, 30)), MealSlot.lunch);

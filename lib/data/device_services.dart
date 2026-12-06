@@ -6,6 +6,8 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 
+import '../domain/dining/places.dart';
+
 /// Favorite alerts: the push permission, this device's registration under
 /// `users/{uid}/devices/{fid}` (read by the `notify_favorites` function) and
 /// taps on an alert.
@@ -217,43 +219,95 @@ class DeviceRegistry implements NotificationsService {
 }
 
 /// While-in-use location, only for the "You're at Chase" pin.
+/// While-in-use location for the "You're at …" pin. Positions are matched
+/// against [campusPlaces] on the phone and never stored or sent anywhere.
 abstract class LocationService {
-  /// Asks for while-in-use permission if needed. True when granted.
-  Future<bool> request();
+  /// Asks for while-in-use permission if it hasn't been refused yet, then
+  /// says where things stand.
+  Future<LocationAccess> request();
 
-  /// Current position, or null when unavailable or not permitted. Never
-  /// prompts.
-  Future<({double lat, double lng})?> current();
+  /// Where things stand, without prompting.
+  Future<LocationAccess> access();
+
+  /// One fresh reading, or null when unavailable. Never prompts.
+  Future<LocationFix?> current();
+
+  /// Opens the screen that fixes [access]: the app's own settings, or the
+  /// phone's Location Services.
+  Future<void> openSettings(LocationAccess access);
 }
 
 class GeolocatorLocationService implements LocationService {
+  static bool _allowed(LocationPermission p) =>
+      p == LocationPermission.whileInUse || p == LocationPermission.always;
+
   @override
-  Future<bool> request() async {
-    if (!await Geolocator.isLocationServiceEnabled()) return false;
-    var p = await Geolocator.checkPermission();
-    if (p == LocationPermission.denied) {
-      p = await Geolocator.requestPermission();
+  Future<LocationAccess> request() async {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        return LocationAccess.servicesOff;
+      }
+      if (await Geolocator.checkPermission() == LocationPermission.denied) {
+        await Geolocator.requestPermission();
+      }
+    } on Object catch (_) {
+      return LocationAccess.denied;
     }
-    return p == LocationPermission.whileInUse || p == LocationPermission.always;
+    return access();
   }
 
   @override
-  Future<({double lat, double lng})?> current() async {
+  Future<LocationAccess> access() async {
     try {
-      final p = await Geolocator.checkPermission();
-      if (p != LocationPermission.whileInUse &&
-          p != LocationPermission.always) {
-        return null;
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        return LocationAccess.servicesOff;
       }
+      if (!_allowed(await Geolocator.checkPermission())) {
+        return LocationAccess.denied;
+      }
+      return await Geolocator.getLocationAccuracy() ==
+              LocationAccuracyStatus.reduced
+          ? LocationAccess.reduced
+          : LocationAccess.granted;
+    } on Object catch (_) {
+      return LocationAccess.denied;
+    }
+  }
+
+  Future<LocationFix?>? _reading;
+
+  /// Calls that overlap share one reading: on iOS a second concurrent
+  /// request can cancel the first (a permission prompt closing fires a
+  /// foreground check at the same moment the pin refreshes).
+  @override
+  Future<LocationFix?> current() =>
+      _reading ??= _read().whenComplete(() => _reading = null);
+
+  Future<LocationFix?> _read() async {
+    try {
+      if (!_allowed(await Geolocator.checkPermission())) return null;
       final pos = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.medium,
+          accuracy: LocationAccuracy.high,
           timeLimit: Duration(seconds: 10),
         ),
       );
-      return (lat: pos.latitude, lng: pos.longitude);
+      return (lat: pos.latitude, lng: pos.longitude, accuracyM: pos.accuracy);
     } on Object catch (_) {
       return null;
     }
+  }
+
+  @override
+  Future<void> openSettings(LocationAccess access) async {
+    try {
+      // iOS can't deep-link to Location Services; the app's page is the
+      // nearest, and says "Location: Never" when services are off.
+      if (access == LocationAccess.servicesOff && !Platform.isIOS) {
+        await Geolocator.openLocationSettings();
+      } else {
+        await Geolocator.openAppSettings();
+      }
+    } on Object catch (_) {}
   }
 }
