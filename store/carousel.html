@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Carolina Calories — App Store panels</title>
+<style>
+@font-face { font-family: Archivo; src: url(../assets/fonts/Archivo-Variable.ttf); font-weight: 100 900; font-stretch: 62% 125%; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #222; }
+body { font-family: Archivo, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.strip { display: flex; gap: 0; }
+.p { position: relative; width: 1320px; height: 2868px; overflow: hidden; flex: none; }
+body.one .p { display: none; } body.one .p.on { display: block; }
+
+/* grounds */
+.navy  { background: #13294B; color: #fff; }
+.fog   { background: #F3F6FA; color: #13294B; }
+.blue  { background: #4B9CD3; color: #13294B; }
+.night { background: #0A1628; color: #fff; }
+
+/* argyle: diamonds plus crossing stitch lines */
+.argyle::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='264' height='352' viewBox='0 0 264 352'%3E%3Cpath d='M132 0 264 176 132 352 0 176Z' fill='%23ffffff' fill-opacity='.035'/%3E%3Cpath d='M0 0 264 352M264 0 0 352' stroke='%234B9CD3' stroke-opacity='.22' stroke-width='3' stroke-dasharray='14 12'/%3E%3C/svg%3E");
+  background-size: 264px 352px; }
+.fog.argyle::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='264' height='352' viewBox='0 0 264 352'%3E%3Cpath d='M132 0 264 176 132 352 0 176Z' fill='%234B9CD3' fill-opacity='.05'/%3E%3Cpath d='M0 0 264 352M264 0 0 352' stroke='%234B9CD3' stroke-opacity='.18' stroke-width='3' stroke-dasharray='14 12'/%3E%3C/svg%3E"); }
+.blue.argyle::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='264' height='352' viewBox='0 0 264 352'%3E%3Cpath d='M132 0 264 176 132 352 0 176Z' fill='%23ffffff' fill-opacity='.10'/%3E%3Cpath d='M0 0 264 352M264 0 0 352' stroke='%2313294B' stroke-opacity='.16' stroke-width='3' stroke-dasharray='14 12'/%3E%3C/svg%3E"); }
+/* fade the pattern out behind the phone */
+.argyle::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, transparent 0 30%, var(--g) 78%); }
+.navy { --g: #13294B; } .fog { --g: #F3F6FA; } .blue { --g: #4B9CD3; } .night { --g: #0A1628; }
+
+/* big diamonds that sit on panel edges, so the carousel reads as one band */
+.gem { position: absolute; width: 520px; height: 520px; transform: translate(-50%, -50%) rotate(45deg); border-radius: 36px; z-index: 0; }
+
+.copy { position: absolute; left: 110px; right: 110px; top: 190px; z-index: 2; }
+.eyebrow { display: flex; align-items: center; gap: 22px; font-size: 36px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; }
+.eyebrow i { width: 26px; height: 26px; transform: rotate(45deg); border-radius: 3px; display: block; }
+h1 { margin: 38px 0 0; font-size: 128px; line-height: .98; font-weight: 800; font-stretch: 112%; letter-spacing: -.025em; }
+.sub { margin: 40px 0 0; font-size: 50px; line-height: 1.3; font-weight: 400; max-width: 1000px; }
+.navy .sub, .night .sub { color: #B9CCE4; } .fog .sub { color: #46597A; } .blue .sub { color: #13294B; }
+.navy .eyebrow, .night .eyebrow { color: #7DBBE6; } .fog .eyebrow { color: #1F6AA5; } .blue .eyebrow { color: #13294B; }
+.navy .eyebrow i, .night .eyebrow i, .fog .eyebrow i { background: #4B9CD3; } .blue .eyebrow i { background: #fff; }
+
+/* phone */
+.phone { position: absolute; left: 50%; width: 960px; transform: translateX(-50%); z-index: 3;
+  padding: 26px; border-radius: 150px; background: #0B1220;
+  box-shadow: 0 0 0 4px #2A3A55 inset, 0 80px 160px -40px rgba(8,18,40,.55), 0 30px 60px -30px rgba(8,18,40,.5); }
+.night .phone, .navy .phone { box-shadow: 0 0 0 4px #33476A inset, 0 80px 180px -30px rgba(0,0,0,.7); }
+.phone img { display: block; width: 100%; border-radius: 124px; }
+
+/* pulled-out callouts: a crop of the real screenshot, enlarged */
+.pull { position: absolute; z-index: 4; border-radius: 44px; overflow: hidden; background-repeat: no-repeat;
+  box-shadow: 0 50px 100px -30px rgba(8,18,40,.45), 0 0 0 3px rgba(19,41,75,.06); }
+.night .pull, .navy .pull { box-shadow: 0 50px 110px -30px rgba(0,0,0,.75), 0 0 0 3px rgba(255,255,255,.08); }
+
+.brand { display: flex; align-items: center; gap: 30px; }
+.brand img { width: 150px; height: 150px; border-radius: 34px; box-shadow: 0 20px 50px -10px rgba(0,0,0,.5); }
+.brand b { font-size: 46px; font-weight: 700; letter-spacing: .01em; color: #fff; }
+.brand span { display: block; font-size: 34px; font-weight: 500; color: #7DBBE6; margin-top: 6px; letter-spacing: .02em; }
+</style>
+</head>
+<body>
+<div class="strip">
+
+<!-- 1 · hero -->
+<section class="p navy argyle" id="p1">
+  <div class="gem" style="left:1320px; top:2350px; background:#4B9CD3; opacity:.18"></div>
+  <div class="copy">
+    <div class="brand"><img src="../assets/icon/app_icon.png" alt=""><div><b>Carolina Calories</b><span>Dining halls, counted.</span></div></div>
+    <h1 style="margin-top:96px">What’s for dinner at Carolina?</h1>
+    <p class="sub">Menus, hours and nutrition for every dining hall, in one place.</p>
+  </div>
+  <div class="phone" style="top:1130px"><img src="raw/dining.png" alt=""></div>
+</section>
+
+<!-- 2 · hall menus -->
+<section class="p fog argyle" id="p2">
+  <div class="gem" style="left:0; top:2350px; background:#4B9CD3; opacity:.14"></div>
+  <div class="gem" style="left:1320px; top:520px; background:#13294B; opacity:.07"></div>
+  <div class="copy">
+    <div class="eyebrow"><i></i>Menus</div>
+    <h1>Every station. Every number.</h1>
+    <p class="sub">Calories and protein on each item, synced from the dining hall menus every morning.</p>
+  </div>
+  <div class="phone" style="top:1010px"><img src="raw/hall.png" alt=""></div>
+  <div class="pull" style="left:50px; top:2148px; width:1220px; height:200px; background-color:#fff;
+    background-image:url(raw/hall.png); background-size:1320px auto; background-position:-51px -1663px"></div>
+</section>
+
+<!-- 3 · item detail -->
+<section class="p blue argyle" id="p3">
+  <div class="gem" style="left:0; top:520px; background:#13294B; opacity:.10"></div>
+  <div class="gem" style="left:1320px; top:2350px; background:#fff; opacity:.16"></div>
+  <div class="copy">
+    <div class="eyebrow"><i></i>Nutrition</div>
+    <h1>Know what’s on your plate.</h1>
+    <p class="sub">Full nutrition, allergens and serving size for each item.</p>
+  </div>
+  <div class="phone" style="top:1010px"><img src="raw/item.png" alt=""></div>
+  <div class="pull" style="left:70px; top:2103px; width:1180px; height:150px; background-color:#fff;
+    background-image:url(raw/item.png); background-size:1518px auto; background-position:-23px -1834px"></div>
+</section>
+
+<!-- 4 · today -->
+<section class="p fog argyle" id="p4">
+  <div class="gem" style="left:0; top:2350px; background:#fff; opacity:.9"></div>
+  <div class="gem" style="left:1320px; top:520px; background:#4B9CD3; opacity:.12"></div>
+  <div class="copy">
+    <div class="eyebrow"><i></i>Today</div>
+    <h1>Swipe right. Logged.</h1>
+    <p class="sub">One swipe logs a serving. The diamonds fill as your day adds up.</p>
+  </div>
+  <div class="phone" style="top:1010px"><img src="raw/today.png" alt=""></div>
+  <div class="pull" style="left:198px; top:1836px; width:924px; height:143px; border-radius:72px; background-color:#F3F6FA;
+    background-image:url(raw/today.png); background-size:1848px auto; background-position:-462px -1701px"></div>
+</section>
+
+<!-- 5 · dark -->
+<section class="p night argyle" id="p5">
+  <div class="gem" style="left:0; top:520px; background:#4B9CD3; opacity:.14"></div>
+  <div class="gem" style="left:1320px; top:2350px; background:#4B9CD3; opacity:.14"></div>
+  <div class="copy">
+    <div class="eyebrow"><i></i>Dark mode</div>
+    <h1>Made for <span style="white-space:nowrap">late-night</span> Lenoir runs.</h1>
+    <p class="sub">A full dark mode, cared for as much as the light one.</p>
+  </div>
+  <div class="phone" style="top:1130px"><img src="raw/today-dark.png" alt=""></div>
+</section>
+
+<!-- 6 · progress -->
+<section class="p fog argyle" id="p6">
+  <div class="gem" style="left:0; top:2350px; background:#4B9CD3; opacity:.14"></div>
+  <div class="gem" style="left:1320px; top:520px; background:#13294B; opacity:.07"></div>
+  <div class="copy">
+    <div class="eyebrow"><i></i>Progress</div>
+    <h1>Progress, minus the noise.</h1>
+    <p class="sub">A smoothed weight trend reads the week, not the day.</p>
+  </div>
+  <div class="phone" style="top:1010px"><img src="raw/progress.png" alt=""></div>
+  <div class="pull" style="left:70px; top:1272px; width:637px; height:325px; background-color:#fff;
+    background-image:url(raw/progress.png); background-size:1716px auto; background-position:-91px -592px"></div>
+</section>
+
+<!-- 7 · add food -->
+<section class="p navy argyle" id="p7">
+  <div class="gem" style="left:0; top:520px; background:#4B9CD3; opacity:.18"></div>
+  <div class="copy">
+    <div class="eyebrow"><i></i>Add food</div>
+    <h1>Off campus? It still counts.</h1>
+    <p class="sub">Snap a photo of your meal, pick a chain, or enter your own food.</p>
+  </div>
+  <div class="phone" style="top:1130px"><img src="raw/addfood.png" alt=""></div>
+</section>
+
+</div>
+<script>
+const p = new URLSearchParams(location.search).get('p');
+if (p) { document.body.classList.add('one'); document.getElementById('p' + p).classList.add('on'); }
+</script>
+</body>
+</html>

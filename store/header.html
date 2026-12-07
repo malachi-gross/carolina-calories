@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Carolina Calories — App Store header</title>
+<style>
+@font-face { font-family: Archivo; src: url(../assets/fonts/Archivo-Variable.ttf); font-weight: 100 900; font-stretch: 62% 125%; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+/* --u is one thousandth of the canvas height; everything is sized in it */
+body { font-family: Archivo, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.c { position: relative; width: var(--w); height: var(--h); overflow: hidden; background: #13294B; color: #fff;
+  display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 120); }
+.c::before { content: ""; position: absolute; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='264' height='352' viewBox='0 0 264 352'%3E%3Cpath d='M132 0 264 176 132 352 0 176Z' fill='%23ffffff' fill-opacity='.035'/%3E%3Cpath d='M0 0 264 352M264 0 0 352' stroke='%234B9CD3' stroke-opacity='.22' stroke-width='3' stroke-dasharray='14 12'/%3E%3C/svg%3E");
+  background-size: calc(var(--u) * 190) calc(var(--u) * 253); }
+/* soft light behind the phones */
+.c::after { content: ""; position: absolute; width: calc(var(--u) * 1500); height: calc(var(--u) * 1500); right: 8%; top: 50%;
+  transform: translateY(-50%); background: radial-gradient(closest-side, rgba(75,156,211,.30), rgba(19,41,75,0)); }
+.gem { position: absolute; transform: translate(-50%,-50%) rotate(45deg); border-radius: calc(var(--u) * 30); }
+
+.copy { position: relative; z-index: 2; width: calc(var(--u) * 760); flex: none; }
+.brand { display: flex; align-items: center; gap: calc(var(--u) * 30); }
+.brand img { width: calc(var(--u) * 130); height: calc(var(--u) * 130); border-radius: calc(var(--u) * 29); box-shadow: 0 calc(var(--u)*16) calc(var(--u)*40) rgba(0,0,0,.45); }
+.brand b { font-size: calc(var(--u) * 44); font-weight: 700; display: block; }
+.brand span { font-size: calc(var(--u) * 30); color: #7DBBE6; font-weight: 500; letter-spacing: .02em; }
+h1 { margin: calc(var(--u) * 70) 0 0; font-size: calc(var(--u) * 112); line-height: .98; font-weight: 800; font-stretch: 112%; letter-spacing: -.025em; }
+h1 em { font-style: normal; color: #7DBBE6; }
+p { margin: calc(var(--u) * 40) 0 0; font-size: calc(var(--u) * 38); line-height: 1.35; color: #B9CCE4; }
+
+.phones { position: relative; z-index: 2; width: calc(var(--u) * 820); height: calc(var(--u) * 760); flex: none; }
+.phone { position: absolute; width: calc(var(--u) * 335); padding: calc(var(--u) * 11); border-radius: calc(var(--u) * 62); background: #0B1220;
+  box-shadow: 0 0 0 calc(var(--u)*2) #33476A inset, 0 calc(var(--u)*50) calc(var(--u)*110) calc(var(--u)*-20) rgba(0,0,0,.7); }
+.phone img { display: block; width: 100%; border-radius: calc(var(--u) * 51); }
+.l { left: 0; top: calc(var(--u) * 85); transform: rotate(-7deg); }
+.r { right: 0; top: calc(var(--u) * 85); transform: rotate(7deg); }
+.m { left: 50%; top: calc(var(--u) * -5); transform: translateX(-50%); z-index: 2; width: calc(var(--u) * 365); }
+</style>
+</head>
+<body>
+<div class="c">
+  <div class="gem" style="left:4%; top:96%; width:calc(var(--u)*420); height:calc(var(--u)*420); background:#4B9CD3; opacity:.16"></div>
+  <div class="gem" style="left:97%; top:6%; width:calc(var(--u)*300); height:calc(var(--u)*300); background:#4B9CD3; opacity:.12"></div>
+  <div class="copy">
+    <div class="brand"><img src="../assets/icon/app_icon.png" alt=""><div><b>Carolina Calories</b><span>Dining halls, counted.</span></div></div>
+    <h1>Eat well at <em>Carolina.</em></h1>
+    <p>Menus, hours and nutrition for every dining hall. One swipe to log it.</p>
+  </div>
+  <div class="phones">
+    <div class="phone l"><img src="raw/hall.png" alt=""></div>
+    <div class="phone r"><img src="raw/today-dark.png" alt=""></div>
+    <div class="phone m"><img src="raw/today.png" alt=""></div>
+  </div>
+</div>
+<script>
+const [w, h] = (new URLSearchParams(location.search).get('s') || '3840x1646').split('x').map(Number);
+const s = document.documentElement.style;
+s.setProperty('--w', w + 'px'); s.setProperty('--h', h + 'px'); s.setProperty('--u', Math.min(h / 1000, w / 2250) + 'px');
+</script>
+</body>
+</html>
