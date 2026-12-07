@@ -3,19 +3,70 @@
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"
   },
+  "hosting": {
+    "public": "website",
+    "cleanUrls": true,
+    "trailingSlash": false,
+    "ignore": [
+      "**/.*"
+    ],
+    "headers": [
+      {
+        "source": "**/*.@(ttf|svg|css)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=86400"
+          }
+        ]
+      },
+      {
+        "source": "**",
+        "headers": [
+          {
+            "key": "X-Content-Type-Options",
+            "value": "nosniff"
+          },
+          {
+            "key": "Referrer-Policy",
+            "value": "strict-origin-when-cross-origin"
+          }
+        ]
+      }
+    ]
+  },
   "functions": [
     {
       "source": "functions",
       "codebase": "v4",
       "runtime": "python313",
-      "ignore": ["venv", "tests", ".pytest_cache", "__pycache__", "*.local", "firebase-debug.log", "serviceAccountKey.json", "*-key.json", "requirements-dev.txt", "pytest.ini"]
+      "ignore": [
+        "venv",
+        "tests",
+        ".pytest_cache",
+        "__pycache__",
+        "*.local",
+        "firebase-debug.log",
+        "serviceAccountKey.json",
+        "*-key.json",
+        "requirements-dev.txt",
+        "pytest.ini"
+      ]
     }
   ],
   "emulators": {
-    "firestore": { "port": 8080 },
-    "functions": { "port": 5001 },
-    "auth": { "port": 9099 },
-    "ui": { "enabled": true },
+    "firestore": {
+      "port": 8080
+    },
+    "functions": {
+      "port": 5001
+    },
+    "auth": {
+      "port": 9099
+    },
+    "ui": {
+      "enabled": true
+    },
     "singleProjectMode": true
   },
   "flutter": {
