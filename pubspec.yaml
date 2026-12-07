@@ -1,7 +1,7 @@
 name: carolina_calories
 description: "Carolina Calories: the dining hall companion for Chapel Hill."
 publish_to: 'none'
-version: 4.0.0+5
+version: 4.0.0+6
 
 environment:
   sdk: ^3.10.0
