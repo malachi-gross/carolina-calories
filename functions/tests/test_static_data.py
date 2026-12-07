@@ -54,3 +54,17 @@ def test_alpaca_is_marked_as_estimates_with_reasons():
         n = i["nutrients"]
         atwater = 4 * n["protein_g"] + 4 * n["carbs_g"] + 9 * n["fat_g"]
         assert abs(atwater - i["calories"]) <= max(40, 0.12 * i["calories"]), i["name"]
+
+
+def test_chick_fil_a_matches_its_checked_sources():
+    cfa = MENUS["chick-fil-a"]
+    assert cfa["source"]["as_of"] == "2026-12"
+    items = {i["name"]: i for s in cfa["sections"] for i in s["items"]}
+    # Checked against chick-fil-a.com and FatSecret.
+    assert items["Chick-fil-A® Grilled Chicken Club Sandwich"]["calories"] == 520
+    assert items["Chick-fil-A® Nuggets (8 ct)"]["nutrients"]["protein_g"] == 27
+    # Was 4 g fat / 57 g carbs, which can't add up to 470 calories.
+    salad = items["Side Salad"]
+    assert salad["calories"] == 470 and salad["nutrients"]["fat_g"] == 42
+    # Fall 2024 limited-time items are gone.
+    assert not any("Pimento" in n or "Banana" in n for n in items)

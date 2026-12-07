@@ -3,11 +3,11 @@
  "name": "Chick-fil-A",
  "venue": "Lenoir Hall",
  "source": {
-  "name": "Legacy data, not yet re-verified against Chick-fil-A's official nutrition guide",
-  "url": null,
-  "as_of": null
+  "name": "Chick-fil-A U.S. menu nutrition, cross-checked against FatSecret (December 2026)",
+  "url": "https://www.chick-fil-a.com/nutrition-allergens",
+  "as_of": "2026-12"
  },
- "notes": "Values from the previous app's data. Re-verify before relying on them.",
+ "notes": "Values match Chick-fil-A's U.S. menu pages for every item spot-checked (14), and FatSecret for all 32 items it lists. chick-fil-a.com blocks automated reads, so not every item was checked against it directly. Salads include the dressing they come with. Side Salad fat, carbs and protein corrected; its fiber and sugar figures were wrong and are left out. Fall 2024 limited-time items removed: Honey Pepper Pimento sandwiches, Pimento Cheese Side, Banana Pudding Milkshake, Banana Frosted Coffee.",
  "sections": [
   {
    "name": "Breakfast",
@@ -351,72 +351,6 @@
   {
    "name": "Entrées",
    "items": [
-    {
-     "id": "chick-fil-a-honey-pepper-pimento-sandwich-w-chick-fil-a-filet",
-     "name": "Honey Pepper Pimento Sandwich w Chick-fil-A® Filet",
-     "serving_size": null,
-     "calories": 600,
-     "nutrients": {
-      "protein_g": 34.0,
-      "carbs_g": 53.0,
-      "fat_g": 30.0,
-      "cholesterol_mg": 100.0,
-      "sodium_mg": 1680.0,
-      "fiber_g": 1.0,
-      "sugars_g": 6.0
-     },
-     "allergens": [
-      "wheat",
-      "milk",
-      "egg",
-      "soy"
-     ],
-     "tags": []
-    },
-    {
-     "id": "chick-fil-a-honey-pepper-pimento-sandwich-w-spicy-filet",
-     "name": "Honey Pepper Pimento Sandwich w Spicy Filet",
-     "serving_size": null,
-     "calories": 620,
-     "nutrients": {
-      "protein_g": 33.0,
-      "carbs_g": 56.0,
-      "fat_g": 31.0,
-      "cholesterol_mg": 95.0,
-      "sodium_mg": 1950.0,
-      "fiber_g": 2.0,
-      "sugars_g": 6.0
-     },
-     "allergens": [
-      "wheat",
-      "milk",
-      "egg",
-      "soy"
-     ],
-     "tags": []
-    },
-    {
-     "id": "chick-fil-a-honey-pepper-pimento-sandwich-w-grilled-filet",
-     "name": "Honey Pepper Pimento Sandwich w Grilled Filet",
-     "serving_size": null,
-     "calories": 450,
-     "nutrients": {
-      "protein_g": 30.0,
-      "carbs_g": 42.0,
-      "fat_g": 20.0,
-      "cholesterol_mg": 100.0,
-      "sodium_mg": 940.0,
-      "fiber_g": 1.0,
-      "sugars_g": 5.0
-     },
-     "allergens": [
-      "wheat",
-      "milk",
-      "egg",
-      "soy"
-     ],
-     "tags": []
-    },
     {
      "id": "chick-fil-a-chick-fil-a-chicken-sandwich",
      "name": "Chick-fil-A® Chicken Sandwich",
@@ -987,25 +921,6 @@
    "name": "Sides",
    "items": [
     {
-     "id": "chick-fil-a-pimento-cheese-side",
-     "name": "Pimento Cheese Side",
-     "serving_size": null,
-     "calories": 600,
-     "nutrients": {
-      "protein_g": 19.0,
-      "carbs_g": 16.0,
-      "fat_g": 50.0,
-      "cholesterol_mg": 115.0,
-      "sodium_mg": 1120.0,
-      "fiber_g": 1.0,
-      "sugars_g": 3.0
-     },
-     "allergens": [
-      "milk"
-     ],
-     "tags": []
-    },
-    {
      "id": "chick-fil-a-chick-fil-a-waffle-potato-fries",
      "name": "Chick-fil-A Waffle Potato Fries®",
      "serving_size": null,
@@ -1063,11 +978,10 @@
      "calories": 470,
      "nutrients": {
       "protein_g": 6.0,
-      "carbs_g": 57.0,
-      "fat_g": 4.0,
-      "cholesterol_mg": 28.0,
-      "fiber_g": 4.0,
-      "sugars_g": 45.0
+      "carbs_g": 14.0,
+      "fat_g": 42.0,
+      "saturated_fat_g": 8.0,
+      "cholesterol_mg": 35.0
      },
      "allergens": [
       "milk"
@@ -1250,25 +1164,6 @@
      "tags": []
     },
     {
-     "id": "chick-fil-a-banana-frosted-coffee",
-     "name": "Banana Frosted Coffee",
-     "serving_size": null,
-     "calories": 480,
-     "nutrients": {
-      "protein_g": 8.0,
-      "carbs_g": 94.0,
-      "fat_g": 9.0,
-      "cholesterol_mg": 25.0,
-      "sodium_mg": 180.0,
-      "fiber_g": 1.0,
-      "sugars_g": 74.0
-     },
-     "allergens": [
-      "milk"
-     ],
-     "tags": []
-    },
-    {
      "id": "chick-fil-a-frosted-coffee",
      "name": "Frosted Coffee",
      "serving_size": null,
@@ -1321,28 +1216,6 @@
       "sodium_mg": 140.0,
       "fiber_g": 2.0,
       "sugars_g": 35.0
-     },
-     "allergens": [
-      "wheat",
-      "milk",
-      "egg",
-      "soy"
-     ],
-     "tags": []
-    },
-    {
-     "id": "chick-fil-a-banana-pudding-milkshake",
-     "name": "Banana Pudding Milkshake",
-     "serving_size": null,
-     "calories": 700,
-     "nutrients": {
-      "protein_g": 12.0,
-      "carbs_g": 117.0,
-      "fat_g": 22.0,
-      "cholesterol_mg": 80.0,
-      "sodium_mg": 370.0,
-      "fiber_g": 1.0,
-      "sugars_g": 97.0
      },
      "allergens": [
       "wheat",
