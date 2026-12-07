@@ -1,0 +1,528 @@
+{
+ "slug": "alpaca-peruvian-chicken",
+ "name": "Alpaca Peruvian Chicken",
+ "venue": "Brinkhous-Bullitt Building: The Beach Cafe",
+ "source": {
+  "name": "Estimated by Carolina Calories: Alpaca publishes no nutrition data",
+  "url": null,
+  "as_of": null,
+  "kind": "estimate"
+ },
+ "notes": "Estimates, not Alpaca's numbers. Alpaca publishes an allergen guide but no calories. Values are built from USDA FoodData Central reference foods at the menu's portions; each item's basis is recorded in this file. Allergens are inferred from ingredients; check Alpaca's allergen guide.",
+ "estimate_basis": {
+  "researched": "2026-12-06",
+  "official_pages_checked": [
+   "https://www.alpacachicken.com/allergen-guide",
+   "https://www.alpacachicken.com/menu"
+  ],
+  "finding": "Neither page publishes calories or macros. The allergen guide says the chicken itself is free of the major FDA allergens; its per-item grid is images and wasn't machine-readable, so item allergens here are inferred from the menu's ingredient descriptions.",
+  "method": "Each item = USDA FoodData Central reference food(s) x an estimated portion for the menu's description (regular sides ~ 6 oz). Combos aren't listed: log a chicken plus two sides.",
+  "revisit": "Replace with official values if Alpaca or Carolina Dining publishes them."
+ },
+ "sections": [
+  {
+   "name": "Rotisserie Chicken",
+   "items": [
+    {
+     "id": "alpaca-peruvian-chicken-quarter-dark",
+     "name": "¼ Chicken, Dark (leg & thigh)",
+     "serving_size": "Leg quarter, ~160 g edible meat with skin",
+     "calories": 405,
+     "nutrients": {
+      "protein_g": 42,
+      "carbs_g": 1,
+      "fat_g": 25
+     },
+     "allergens": [],
+     "tags": [],
+     "basis": "USDA FoodData Central (SR Legacy) 'Chicken, broilers or fryers, dark meat, meat and skin, roasted' (253 kcal/100 g) x 160 g, plus ~1 g carb from the marinade."
+    },
+    {
+     "id": "alpaca-peruvian-chicken-quarter-white",
+     "name": "¼ Chicken, White (breast & wing)",
+     "serving_size": "Breast and wing, ~180 g edible meat with skin",
+     "calories": 390,
+     "nutrients": {
+      "protein_g": 52,
+      "carbs_g": 1,
+      "fat_g": 19
+     },
+     "allergens": [],
+     "tags": [],
+     "basis": "USDA FoodData Central (SR Legacy) roasted breast meat and skin (197 kcal/100 g) x 140 g + roasted wing meat and skin (290 kcal/100 g) x 40 g."
+    },
+    {
+     "id": "alpaca-peruvian-chicken-half",
+     "name": "½ Chicken (white & dark)",
+     "serving_size": "One white and one dark quarter",
+     "calories": 795,
+     "nutrients": {
+      "protein_g": 94,
+      "carbs_g": 2,
+      "fat_g": 44
+     },
+     "allergens": [],
+     "tags": [],
+     "basis": "Sum of the dark and white quarter estimates."
+    },
+    {
+     "id": "alpaca-peruvian-chicken-whole",
+     "name": "Whole Chicken",
+     "serving_size": "Four quarters",
+     "calories": 1590,
+     "nutrients": {
+      "protein_g": 188,
+      "carbs_g": 4,
+      "fat_g": 88
+     },
+     "allergens": [],
+     "tags": [],
+     "basis": "Twice the half-chicken estimate."
+    }
+   ]
+  },
+  {
+   "name": "Plates",
+   "items": [
+    {
+     "id": "alpaca-peruvian-chicken-pollo-saltado",
+     "name": "Pollo Saltado",
+     "serving_size": "Plate: chicken strips, tomato and onion over fries, with white rice",
+     "calories": 950,
+     "nutrients": {
+      "protein_g": 45,
+      "carbs_g": 110,
+      "fat_g": 36
+     },
+     "allergens": [
+      "soy",
+      "wheat"
+     ],
+     "tags": [],
+     "basis": "~150 g sautéed chicken breast (~250 kcal) + ~150 g fries (~470) + 1 cup white rice (~240), oil and soy sauce. Soy sauce brings soy and wheat (the allergen guide says it can be left out)."
+    },
+    {
+     "id": "alpaca-peruvian-chicken-lomo-saltado",
+     "name": "Lomo Saltado",
+     "serving_size": "Plate: steak strips, tomato and onion over fries, with white rice",
+     "calories": 1000,
+     "nutrients": {
+      "protein_g": 45,
+      "carbs_g": 110,
+      "fat_g": 42
+     },
+     "allergens": [
+      "soy",
+      "wheat"
+     ],
+     "tags": [],
+     "basis": "As Pollo Saltado with ~150 g sirloin strips (~300 kcal) in place of chicken."
+    },
+    {
+     "id": "alpaca-peruvian-chicken-arroz-chaufa",
+     "name": "Arroz Chaufa",
+     "serving_size": "Plate: stir-fried rice with chicken, sausage, egg and scallions, side salad",
+     "calories": 750,
+     "nutrients": {
+      "protein_g": 32,
+      "carbs_g": 95,
+      "fat_g": 26
+     },
+     "allergens": [
+      "egg",
+      "soy",
+      "wheat"
+     ],
+     "tags": [],
+     "basis": "~1.5 cups fried rice (~400 kcal) + ~90 g chicken (~150) + ~40 g sausage (~120) + egg (~70), soy sauce."
+    },
+    {
+     "id": "alpaca-peruvian-chicken-quinoa-salad",
+     "name": "Quinoa Fresh Salad",
+     "serving_size": "Bowl with dressing, no added protein",
+     "calories": 520,
+     "nutrients": {
+      "protein_g": 16,
+      "carbs_g": 55,
+      "fat_g": 27
+     },
+     "allergens": [
+      "milk",
+      "egg"
+     ],
+     "tags": [],
+     "basis": "Greens and vegetables (~60 kcal) + ½ cup quinoa (~110) + queso fresco (~80) + one egg (~70) + yuca crisps and cranberries (~90) + ~1 oz vinaigrette (~110). Cheese can be left off."
+    },
+    {
+     "id": "alpaca-peruvian-chicken-quinoa-salad-chicken",
+     "name": "Quinoa Fresh Salad with Chicken",
+     "serving_size": "Bowl with dressing and ~120 g chicken",
+     "calories": 720,
+     "nutrients": {
+      "protein_g": 46,
+      "carbs_g": 55,
+      "fat_g": 35
+     },
+     "allergens": [
+      "milk",
+      "egg"
+     ],
+     "tags": [],
+     "basis": "Quinoa Fresh Salad + ~120 g roasted chicken breast (~200 kcal, 30 g protein)."
+    }
+   ]
+  },
+  {
+   "name": "Sides",
+   "items": [
+    {
+     "id": "alpaca-peruvian-chicken-white-rice",
+     "name": "White Rice",
+     "serving_size": "Regular (~1 cup)",
+     "calories": 260,
+     "nutrients": {
+      "protein_g": 5,
+      "carbs_g": 53,
+      "fat_g": 3
+     },
+     "allergens": [],
+     "tags": [
+      "vegan"
+     ],
+     "basis": "USDA FoodData Central (SR Legacy) cooked enriched long-grain white rice (130 kcal/100 g) x 185 g, plus ~1 tsp oil."
+    },
+    {
+     "id": "alpaca-peruvian-chicken-black-beans",
+     "name": "Black Beans",
+     "serving_size": "Regular (~¾ cup)",
+     "calories": 210,
+     "nutrients": {
+      "protein_g": 11,
+      "carbs_g": 34,
+      "fat_g": 3
+     },
+     "allergens": [],
+     "tags": [],
+     "basis": "USDA FoodData Central (SR Legacy) boiled black beans (132 kcal/100 g) x 170 g, plus seasoning oil."
+    },
+    {
+     "id": "alpaca-peruvian-chicken-rice-beans",
+     "name": "Rice Topped with Beans",
+     "serving_size": "Regular (~1 cup rice, ½ cup beans)",
+     "calories": 380,
+     "nutrients": {
+      "protein_g": 12,
+      "carbs_g": 72,
+      "fat_g": 4
+     },
+     "allergens": [],
+     "tags": [],
+     "basis": "White rice and black bean estimates combined."
+    },
+    {
+     "id": "alpaca-peruvian-chicken-fries",
+     "name": "Hand Cut Fries",
+     "serving_size": "Regular (~150 g)",
+     "calories": 470,
+     "nutrients": {
+      "protein_g": 5,
+      "carbs_g": 62,
+      "fat_g": 22
+     },
+     "allergens": [],
+     "tags": [
+      "vegan"
+     ],
+     "basis": "USDA FoodData Central (SR Legacy) 'Potatoes, french fried, restaurant' (~312 kcal/100 g) x 150 g."
+    },
+    {
+     "id": "alpaca-peruvian-chicken-yuca-fries",
+     "name": "Yuca Fries",
+     "serving_size": "Regular (~150 g)",
+     "calories": 400,
+     "nutrients": {
+      "protein_g": 2,
+      "carbs_g": 62,
+      "fat_g": 16
+     },
+     "allergens": [],
+     "tags": [
+      "vegan"
+     ],
+     "basis": "Fried cassava, ~265 kcal/100 g (USDA boiled cassava 160 kcal/100 g plus frying oil) x 150 g."
+    },
+    {
+     "id": "alpaca-peruvian-chicken-tostones",
+     "name": "Tostones",
+     "serving_size": "Regular (~130 g)",
+     "calories": 360,
+     "nutrients": {
+      "protein_g": 2,
+      "carbs_g": 55,
+      "fat_g": 15
+     },
+     "allergens": [],
+     "tags": [
+      "vegan"
+     ],
+     "basis": "Fried green plantain, ~275 kcal/100 g x 130 g."
+    },
+    {
+     "id": "alpaca-peruvian-chicken-maduros",
+     "name": "Maduros",
+     "serving_size": "Regular (~130 g)",
+     "calories": 310,
+     "nutrients": {
+      "protein_g": 2,
+      "carbs_g": 58,
+      "fat_g": 9
+     },
+     "allergens": [],
+     "tags": [
+      "vegan"
+     ],
+     "basis": "USDA FoodData Central (SR Legacy) fried ripe plantain (~236 kcal/100 g) x 130 g."
+    },
+    {
+     "id": "alpaca-peruvian-chicken-cole-slaw",
+     "name": "Cole Slaw",
+     "serving_size": "Regular (~¾ cup)",
+     "calories": 190,
+     "nutrients": {
+      "protein_g": 1,
+      "carbs_g": 14,
+      "fat_g": 15
+     },
+     "allergens": [
+      "egg"
+     ],
+     "tags": [],
+     "basis": "Mayonnaise coleslaw, ~145 kcal/100 g x 130 g. Mayonnaise usually contains egg."
+    },
+    {
+     "id": "alpaca-peruvian-chicken-yellow-corn",
+     "name": "Yellow Corn",
+     "serving_size": "Regular (~150 g)",
+     "calories": 150,
+     "nutrients": {
+      "protein_g": 5,
+      "carbs_g": 30,
+      "fat_g": 3
+     },
+     "allergens": [],
+     "tags": [],
+     "basis": "USDA FoodData Central (SR Legacy) cooked sweet yellow corn (96 kcal/100 g) x 150 g, plus a little butter or oil."
+    },
+    {
+     "id": "alpaca-peruvian-chicken-green-beans",
+     "name": "Green Beans",
+     "serving_size": "Regular (~150 g)",
+     "calories": 70,
+     "nutrients": {
+      "protein_g": 3,
+      "carbs_g": 10,
+      "fat_g": 3
+     },
+     "allergens": [],
+     "tags": [],
+     "basis": "USDA FoodData Central (SR Legacy) boiled green beans (35 kcal/100 g) x 150 g, plus ~½ tsp oil."
+    },
+    {
+     "id": "alpaca-peruvian-chicken-house-salad",
+     "name": "House Salad",
+     "serving_size": "Regular, no dressing",
+     "calories": 40,
+     "nutrients": {
+      "protein_g": 2,
+      "carbs_g": 7,
+      "fat_g": 1
+     },
+     "allergens": [],
+     "tags": [
+      "vegan"
+     ],
+     "basis": "Mixed greens and vegetables, ~2 cups."
+    },
+    {
+     "id": "alpaca-peruvian-chicken-chicken-soup",
+     "name": "Chicken Soup",
+     "serving_size": "Regular cup (~12 oz)",
+     "calories": 180,
+     "nutrients": {
+      "protein_g": 12,
+      "carbs_g": 18,
+      "fat_g": 6
+     },
+     "allergens": [],
+     "tags": [],
+     "basis": "Chicken and vegetable soup, ~50 kcal per 100 g x 350 g."
+    }
+   ]
+  },
+  {
+   "name": "Sauces",
+   "items": [
+    {
+     "id": "alpaca-peruvian-chicken-green-sauce",
+     "name": "Green Sauce",
+     "serving_size": "1 oz cup",
+     "calories": 110,
+     "nutrients": {
+      "protein_g": 1,
+      "carbs_g": 1,
+      "fat_g": 11
+     },
+     "allergens": [
+      "milk",
+      "egg"
+     ],
+     "tags": [],
+     "basis": "Ají verde style sauce (mayonnaise, cheese, peppers): ~2 tbsp of a mayo-based sauce. Allergens assumed from that recipe."
+    },
+    {
+     "id": "alpaca-peruvian-chicken-yellow-sauce",
+     "name": "Yellow Sauce",
+     "serving_size": "1 oz cup",
+     "calories": 100,
+     "nutrients": {
+      "protein_g": 0,
+      "carbs_g": 2,
+      "fat_g": 10
+     },
+     "allergens": [
+      "egg"
+     ],
+     "tags": [],
+     "basis": "Ají amarillo style sauce, mayonnaise-based: ~2 tbsp. Allergens assumed from that recipe."
+    }
+   ]
+  },
+  {
+   "name": "Desserts",
+   "items": [
+    {
+     "id": "alpaca-peruvian-chicken-flan",
+     "name": "Caramel Flan",
+     "serving_size": "One slice (~130 g)",
+     "calories": 290,
+     "nutrients": {
+      "protein_g": 7,
+      "carbs_g": 45,
+      "fat_g": 9
+     },
+     "allergens": [
+      "milk",
+      "egg"
+     ],
+     "tags": [],
+     "basis": "USDA FoodData Central (SR Legacy) 'Desserts, flan, caramel custard' (~145 kcal/100 g) x 130 g, plus caramel."
+    },
+    {
+     "id": "alpaca-peruvian-chicken-tres-leches",
+     "name": "Tres Leches",
+     "serving_size": "One slice (~140 g)",
+     "calories": 390,
+     "nutrients": {
+      "protein_g": 8,
+      "carbs_g": 55,
+      "fat_g": 15
+     },
+     "allergens": [
+      "milk",
+      "egg",
+      "wheat"
+     ],
+     "tags": [],
+     "basis": "Sponge cake soaked in three milks, ~280 kcal/100 g x 140 g."
+    },
+    {
+     "id": "alpaca-peruvian-chicken-alfajores",
+     "name": "Alfajores",
+     "serving_size": "Two cookies with dulce de leche",
+     "calories": 400,
+     "nutrients": {
+      "protein_g": 5,
+      "carbs_g": 60,
+      "fat_g": 16
+     },
+     "allergens": [
+      "milk",
+      "egg",
+      "wheat"
+     ],
+     "tags": [],
+     "basis": "Two shortbread sandwich cookies (~45 g each) with dulce de leche, ~440 kcal/100 g."
+    }
+   ]
+  },
+  {
+   "name": "Drinks",
+   "items": [
+    {
+     "id": "alpaca-peruvian-chicken-horchata",
+     "name": "Horchata",
+     "serving_size": "22 oz",
+     "calories": 380,
+     "nutrients": {
+      "protein_g": 4,
+      "carbs_g": 80,
+      "fat_g": 5
+     },
+     "allergens": [
+      "milk"
+     ],
+     "tags": [],
+     "basis": "House-made rice, milk and cinnamon drink: ~17 kcal/oz, mostly sugar."
+    },
+    {
+     "id": "alpaca-peruvian-chicken-chicha-morada",
+     "name": "Chicha Morada",
+     "serving_size": "22 oz",
+     "calories": 260,
+     "nutrients": {
+      "protein_g": 0,
+      "carbs_g": 65,
+      "fat_g": 0
+     },
+     "allergens": [],
+     "tags": [
+      "vegan"
+     ],
+     "basis": "Purple corn, pineapple and spice drink, sweetened: ~12 kcal/oz."
+    },
+    {
+     "id": "alpaca-peruvian-chicken-sweet-tea",
+     "name": "Sweet Tea",
+     "serving_size": "22 oz",
+     "calories": 220,
+     "nutrients": {
+      "protein_g": 0,
+      "carbs_g": 55,
+      "fat_g": 0
+     },
+     "allergens": [],
+     "tags": [
+      "vegan"
+     ],
+     "basis": "Southern sweet tea, ~10 kcal/oz."
+    },
+    {
+     "id": "alpaca-peruvian-chicken-inca-kola",
+     "name": "Inca Kola",
+     "serving_size": "12 oz can",
+     "calories": 160,
+     "nutrients": {
+      "protein_g": 0,
+      "carbs_g": 40,
+      "fat_g": 0
+     },
+     "allergens": [],
+     "tags": [
+      "vegan"
+     ],
+     "basis": "Regular soda, 12 oz can, ~160 kcal (comparable to other full-sugar sodas)."
+    }
+   ]
+  }
+ ]
+}

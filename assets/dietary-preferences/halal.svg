@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360" xmlns:xlink="http://www.w3.org/1999/xlink" role="img" focusable="false"><title>Halal</title>
-  <defs>
-    <path d="M0 359.94V0h360v359.94z"></path>
-  </defs>
-  <g fill="none" fill-rule="evenodd">
-    <path fill="#F0A456" d="M360 180c0 99.411-80.589 180-180 180S0 279.411 0 180 80.589 0 180 0s180 80.589 180 180" mask="url(#b)"></path>
-    <path fill="#362613" d="M160.407 288h-33.943V72h33.943v92.572h38.571V72h34.56v216h-34.56v-92.571h-38.571V288"></path>
-  </g>
-</svg>

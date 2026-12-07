@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Carolina Calories — iPad App Store panels</title>
+<style>
+@font-face { font-family: Archivo; src: url(../assets/fonts/Archivo-Variable.ttf); font-weight: 100 900; font-stretch: 62% 125%; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #222; }
+body { font-family: Archivo, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.strip { display: flex; }
+/* 13-inch iPad: 2064 × 2752 */
+.p { position: relative; width: 2064px; height: 2752px; overflow: hidden; flex: none; }
+body.one .p { display: none; } body.one .p.on { display: block; }
+
+.navy  { background: #13294B; color: #fff; --g: #13294B; }
+.fog   { background: #F3F6FA; color: #13294B; --g: #F3F6FA; }
+.blue  { background: #4B9CD3; color: #13294B; --g: #4B9CD3; }
+.night { background: #0A1628; color: #fff; --g: #0A1628; }
+
+.argyle::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='264' height='352' viewBox='0 0 264 352'%3E%3Cpath d='M132 0 264 176 132 352 0 176Z' fill='%23ffffff' fill-opacity='.035'/%3E%3Cpath d='M0 0 264 352M264 0 0 352' stroke='%234B9CD3' stroke-opacity='.22' stroke-width='3' stroke-dasharray='14 12'/%3E%3C/svg%3E");
+  background-size: 330px 440px; }
+.fog.argyle::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='264' height='352' viewBox='0 0 264 352'%3E%3Cpath d='M132 0 264 176 132 352 0 176Z' fill='%234B9CD3' fill-opacity='.05'/%3E%3Cpath d='M0 0 264 352M264 0 0 352' stroke='%234B9CD3' stroke-opacity='.18' stroke-width='3' stroke-dasharray='14 12'/%3E%3C/svg%3E"); }
+.blue.argyle::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='264' height='352' viewBox='0 0 264 352'%3E%3Cpath d='M132 0 264 176 132 352 0 176Z' fill='%23ffffff' fill-opacity='.10'/%3E%3Cpath d='M0 0 264 352M264 0 0 352' stroke='%2313294B' stroke-opacity='.16' stroke-width='3' stroke-dasharray='14 12'/%3E%3C/svg%3E"); }
+.argyle::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, transparent 0 28%, var(--g) 70%); }
+
+.gem { position: absolute; width: 760px; height: 760px; transform: translate(-50%, -50%) rotate(45deg); border-radius: 52px; z-index: 0; }
+
+.copy { position: absolute; left: 190px; right: 190px; top: 210px; z-index: 2; }
+.eyebrow { display: flex; align-items: center; gap: 26px; font-size: 44px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; }
+.eyebrow i { width: 32px; height: 32px; transform: rotate(45deg); border-radius: 4px; display: block; }
+h1 { margin: 44px 0 0; font-size: 158px; line-height: .97; font-weight: 800; font-stretch: 112%; letter-spacing: -.025em; }
+.sub { margin: 48px 0 0; font-size: 60px; line-height: 1.28; font-weight: 400; max-width: 1500px; }
+.navy .sub, .night .sub { color: #B9CCE4; } .fog .sub { color: #46597A; } .blue .sub { color: #13294B; }
+.navy .eyebrow, .night .eyebrow { color: #7DBBE6; } .fog .eyebrow { color: #1F6AA5; } .blue .eyebrow { color: #13294B; }
+.navy .eyebrow i, .night .eyebrow i, .fog .eyebrow i { background: #4B9CD3; } .blue .eyebrow i { background: #fff; }
+
+.brand { display: flex; align-items: center; gap: 36px; }
+.brand img { width: 180px; height: 180px; border-radius: 41px; box-shadow: 0 24px 60px -12px rgba(0,0,0,.5); }
+.brand b { font-size: 56px; font-weight: 700; letter-spacing: .01em; color: #fff; }
+.brand span { display: block; font-size: 40px; font-weight: 500; color: #7DBBE6; margin-top: 8px; letter-spacing: .02em; }
+
+/* iPad: thin, even bezel, softly rounded */
+.pad { position: absolute; left: 212px; width: 1640px; padding: 40px; border-radius: 104px; background: #0B1220; z-index: 3;
+  box-shadow: 0 0 0 5px #2A3A55 inset, 0 100px 200px -50px rgba(8,18,40,.55), 0 40px 80px -40px rgba(8,18,40,.5); }
+.night .pad, .navy .pad { box-shadow: 0 0 0 5px #33476A inset, 0 100px 220px -40px rgba(0,0,0,.7); }
+.pad img { display: block; width: 1560px; border-radius: 66px; }
+
+/* callouts: a crop of the real screenshot, enlarged, placed over the spot it came from */
+.pull { position: absolute; z-index: 4; border-radius: 40px; overflow: hidden; background-repeat: no-repeat;
+  box-shadow: 0 60px 120px -36px rgba(8,18,40,.45), 0 0 0 3px rgba(19,41,75,.06); }
+.night .pull, .navy .pull { box-shadow: 0 60px 130px -36px rgba(0,0,0,.75), 0 0 0 3px rgba(255,255,255,.08); }
+</style>
+</head>
+<body>
+<div class="strip">
+
+<section class="p navy argyle" id="p1">
+  <div class="gem" style="left:2064px; top:2300px; background:#4B9CD3; opacity:.18"></div>
+  <div class="copy">
+    <div class="brand"><img src="../assets/icon/app_icon.png" alt=""><div><b>Carolina Calories</b><span>Dining halls, counted.</span></div></div>
+    <h1 style="margin-top:110px">What’s for dinner<br>at Carolina?</h1>
+    <p class="sub">Menus, hours and nutrition for every dining hall, in one place.</p>
+  </div>
+  <div class="pad" data-top="1250"><img src="raw/ipad-dining.png" alt=""></div>
+</section>
+
+<section class="p fog argyle" id="p2">
+  <div class="gem" style="left:0; top:2300px; background:#4B9CD3; opacity:.14"></div>
+  <div class="gem" style="left:2064px; top:560px; background:#13294B; opacity:.07"></div>
+  <div class="copy">
+    <div class="eyebrow"><i></i>Menus</div>
+    <h1>Every station.<br>Every number.</h1>
+    <p class="sub">Calories and protein on each item, synced from the dining hall menus every morning.</p>
+  </div>
+  <div class="pad" data-top="1060"><img src="raw/ipad-hall.png" alt=""></div>
+  <div class="pull" data-src="raw/ipad-hall.png" data-r="34,1217,1996,133" data-k="0.95" style="background-color:#fff"></div>
+</section>
+
+<section class="p blue argyle" id="p3">
+  <div class="gem" style="left:0; top:560px; background:#13294B; opacity:.10"></div>
+  <div class="gem" style="left:2064px; top:2300px; background:#fff; opacity:.16"></div>
+  <div class="copy">
+    <div class="eyebrow"><i></i>Nutrition</div>
+    <h1>Know what’s on<br>your plate.</h1>
+    <p class="sub">Full nutrition, allergens and serving size for each item.</p>
+  </div>
+  <div class="pad" data-top="1060"><img src="raw/ipad-item.png" alt=""></div>
+  <div class="pull" data-src="raw/ipad-item.png" data-r="412,1226,700,90" data-k="1.55" style="background-color:#fff"></div>
+</section>
+
+<section class="p fog argyle" id="p4">
+  <div class="gem" style="left:0; top:2300px; background:#fff; opacity:.9"></div>
+  <div class="gem" style="left:2064px; top:560px; background:#4B9CD3; opacity:.12"></div>
+  <div class="copy">
+    <div class="eyebrow"><i></i>Today</div>
+    <h1>Swipe right.<br>Logged.</h1>
+    <p class="sub">One swipe logs a serving. The diamonds fill as your day adds up.</p>
+  </div>
+  <div class="pad" data-top="1060"><img src="raw/ipad-today.png" alt=""></div>
+  <div class="pull" data-src="raw/ipad-today.png" data-r="742,190,580,560" data-k="1.25" style="background-color:#F3F6FA; border-radius:60px"></div>
+</section>
+
+<section class="p night argyle" id="p5">
+  <div class="gem" style="left:0; top:560px; background:#4B9CD3; opacity:.14"></div>
+  <div class="gem" style="left:2064px; top:2300px; background:#4B9CD3; opacity:.14"></div>
+  <div class="copy">
+    <div class="eyebrow"><i></i>Dark mode</div>
+    <h1>Made for late-night<br>Chase runs.</h1>
+    <p class="sub">A full dark mode, cared for as much as the light one.</p>
+  </div>
+  <div class="pad" data-top="1060"><img src="raw/ipad-hall-dark.png" alt=""></div>
+</section>
+
+<section class="p fog argyle" id="p6">
+  <div class="gem" style="left:0; top:2300px; background:#4B9CD3; opacity:.14"></div>
+  <div class="gem" style="left:2064px; top:560px; background:#13294B; opacity:.07"></div>
+  <div class="copy">
+    <div class="eyebrow"><i></i>Progress</div>
+    <h1>Progress,<br>minus the noise.</h1>
+    <p class="sub">A smoothed weight trend reads the week, not the day.</p>
+  </div>
+  <div class="pad" data-top="1060"><img src="raw/ipad-progress.png" alt=""></div>
+  <div class="pull" data-src="raw/ipad-progress.png" data-r="42,233,1980,588" data-k="0.92" style="background-color:#fff"></div>
+</section>
+
+<section class="p navy argyle" id="p7">
+  <div class="gem" style="left:0; top:560px; background:#4B9CD3; opacity:.18"></div>
+  <div class="copy">
+    <div class="eyebrow"><i></i>Add food</div>
+    <h1>Off campus?<br>It still counts.</h1>
+    <p class="sub">Snap a photo of your meal, pick a chain, or enter your own food.</p>
+  </div>
+  <div class="pad" data-top="1060"><img src="raw/ipad-addfood.png" alt=""></div>
+  <div class="pull" data-src="raw/ipad-addfood.png" data-r="420,560,1222,206" data-k="1.25" style="background-color:#fff"></div>
+</section>
+
+</div>
+<script>
+// Screens are 2064 px wide; inside the frame they show at 1560.
+const SRC = 2064, SHOWN = 1560, PAD = 40, LEFT = 212;
+const s = SHOWN / SRC;
+for (const sec of document.querySelectorAll('.p')) {
+  const pad = sec.querySelector('.pad');
+  const top = +pad.dataset.top;
+  pad.style.top = top + 'px';
+  for (const el of sec.querySelectorAll('.pull')) {
+    const [x, y, w, h] = el.dataset.r.split(',').map(Number), k = +el.dataset.k;
+    const cx = LEFT + PAD + (x + w / 2) * s, cy = top + PAD + (y + h / 2) * s;
+    Object.assign(el.style, {
+      width: w * k + 'px', height: h * k + 'px',
+      left: Math.max(60, Math.min(2064 - 60 - w * k, cx - w * k / 2)) + 'px', top: cy - h * k / 2 + 'px',
+      backgroundImage: `url(${el.dataset.src})`, backgroundSize: SRC * k + 'px auto',
+      backgroundPosition: `${-x * k}px ${-y * k}px`,
+    });
+  }
+}
+const p = new URLSearchParams(location.search).get('p');
+if (p) { document.body.classList.add('one'); document.getElementById('p' + p).classList.add('on'); }
+</script>
+</body>
+</html>
