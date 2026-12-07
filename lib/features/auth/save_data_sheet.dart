@@ -49,6 +49,7 @@ class _SaveDataSheetState extends ConsumerState<SaveDataSheet> {
   Future<void> _run(Future<void> Function(AuthService) action) async {
     final auth = ref.read(authServiceProvider);
     final nav = Navigator.of(context);
+    final sheet = ModalRoute.of(context);
     final messenger = ScaffoldMessenger.of(context);
     setState(() {
       _busy = true;
@@ -56,7 +57,12 @@ class _SaveDataSheetState extends ConsumerState<SaveDataSheet> {
     });
     try {
       await action(auth);
-      nav.pop();
+      // Close this sheet only. If it already went (dragged away mid-sign-in),
+      // a bare pop would take the page under it, which the router is
+      // replacing at the same moment.
+      if (sheet != null && sheet.isActive) {
+        sheet.isCurrent ? nav.pop() : nav.removeRoute(sheet);
+      }
       messenger.showSnackBar(
         SnackBar(
           content: Text(
@@ -147,131 +153,140 @@ class _SaveDataSheetState extends ConsumerState<SaveDataSheet> {
   Widget build(BuildContext context) {
     final c = context.cc;
     final link = !widget.signIn;
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(
-          Space.gutter,
-          0,
-          Space.gutter,
-          Space.xl,
+    // Stays up while a sign-in is in flight: a tap outside or a back swipe
+    // then would close it under the person.
+    return PopScope(
+      canPop: !_busy,
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            CapScale(
-              max: CapScale.headline,
-              child: Text(
-                widget.signIn ? 'Welcome back' : 'Save your data',
-                style: CcType.headline.copyWith(color: c.ink),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            Space.gutter,
+            0,
+            Space.gutter,
+            Space.xl,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              CapScale(
+                max: CapScale.headline,
+                child: Text(
+                  widget.signIn ? 'Welcome back' : 'Save your data',
+                  style: CcType.headline.copyWith(color: c.ink),
+                ),
               ),
-            ),
-            const SizedBox(height: Space.sm),
-            Text(
-              widget.signIn
-                  ? 'Sign in to pick up where you left off.'
-                  : 'Keep your log, goals and favorites if you change phones. '
-                        'Everything you’ve done so far comes with you.',
-              style: CcType.callout.copyWith(color: c.inkMuted),
-            ),
-            const SizedBox(height: Space.xl),
-            if (!_email) ...[
-              if (AuthService.appleAvailable)
-                _ProviderButton(
-                  label: 'Continue with Apple',
-                  icon: Icons.apple,
+              const SizedBox(height: Space.sm),
+              Text(
+                widget.signIn
+                    ? 'Sign in to pick up where you left off.'
+                    : 'Keep your log, goals and favorites if you change phones. '
+                          'Everything you’ve done so far comes with you.',
+                style: CcType.callout.copyWith(color: c.inkMuted),
+              ),
+              const SizedBox(height: Space.xl),
+              if (!_email) ...[
+                if (AuthService.appleAvailable)
+                  _ProviderButton(
+                    label: 'Continue with Apple',
+                    icon: Icons.apple,
+                    onPressed: _busy
+                        ? null
+                        : () => _run(
+                            (a) => a.continueWith(AuthMethod.apple, link: link),
+                          ),
+                  ),
+                GoogleButton(
                   onPressed: _busy
                       ? null
                       : () => _run(
-                          (a) => a.continueWith(AuthMethod.apple, link: link),
+                          (a) => a.continueWith(AuthMethod.google, link: link),
                         ),
                 ),
-              GoogleButton(
-                onPressed: _busy
-                    ? null
-                    : () => _run(
-                        (a) => a.continueWith(AuthMethod.google, link: link),
-                      ),
-              ),
-              _ProviderButton(
-                key: const Key('continue-email'),
-                label: 'Continue with email',
-                icon: Icons.mail_outline,
-                onPressed: _busy ? null : () => setState(() => _email = true),
-              ),
-            ] else ...[
-              if (link)
-                MealTabs(
-                  meals: const ['New account', 'I have one'],
-                  selected: _existing ? 1 : 0,
-                  onSelected: (i) => setState(() => _existing = i == 1),
+                _ProviderButton(
+                  key: const Key('continue-email'),
+                  label: 'Continue with email',
+                  icon: Icons.mail_outline,
+                  onPressed: _busy ? null : () => setState(() => _email = true),
                 ),
-              const SizedBox(height: Space.lg),
-              TextField(
-                key: const Key('email'),
-                controller: _address,
-                keyboardType: TextInputType.emailAddress,
-                autofillHints: const [AutofillHints.email],
-                autocorrect: false,
-                decoration: const InputDecoration(labelText: 'Email'),
-              ),
-              const SizedBox(height: Space.md),
-              TextField(
-                key: const Key('password'),
-                controller: _password,
-                obscureText: true,
-                autofillHints: [
-                  if (_existing)
-                    AutofillHints.password
-                  else
-                    AutofillHints.newPassword,
-                ],
-                decoration: InputDecoration(
-                  labelText: 'Password',
-                  helperText: _existing ? null : 'At least 6 characters',
+              ] else ...[
+                if (link)
+                  MealTabs(
+                    meals: const ['New account', 'I have one'],
+                    selected: _existing ? 1 : 0,
+                    onSelected: (i) => setState(() => _existing = i == 1),
+                  ),
+                const SizedBox(height: Space.lg),
+                TextField(
+                  key: const Key('email'),
+                  controller: _address,
+                  keyboardType: TextInputType.emailAddress,
+                  autofillHints: const [AutofillHints.email],
+                  autocorrect: false,
+                  decoration: const InputDecoration(labelText: 'Email'),
                 ),
-                onSubmitted: (_) => _submitEmail(),
-              ),
-              const SizedBox(height: Space.lg),
-              FilledButton(
-                key: const Key('email-submit'),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
+                const SizedBox(height: Space.md),
+                TextField(
+                  key: const Key('password'),
+                  controller: _password,
+                  obscureText: true,
+                  autofillHints: [
+                    if (_existing)
+                      AutofillHints.password
+                    else
+                      AutofillHints.newPassword,
+                  ],
+                  decoration: InputDecoration(
+                    labelText: 'Password',
+                    helperText: _existing ? null : 'At least 6 characters',
+                  ),
+                  onSubmitted: (_) => _submitEmail(),
                 ),
-                onPressed: _busy ? null : _submitEmail,
-                child: _busy
-                    ? const DiamondLoader(size: 22)
-                    : Text(_existing ? 'Sign in' : 'Create account'),
-              ),
-              if (_existing)
+                const SizedBox(height: Space.lg),
+                FilledButton(
+                  key: const Key('email-submit'),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(52),
+                  ),
+                  onPressed: _busy ? null : _submitEmail,
+                  child: _busy
+                      ? const DiamondLoader(size: 22)
+                      : Text(_existing ? 'Sign in' : 'Create account'),
+                ),
+                if (_existing)
+                  TextButton(
+                    onPressed: _busy ? null : _reset,
+                    child: const Text('Forgot password?'),
+                  ),
                 TextButton(
-                  onPressed: _busy ? null : _reset,
-                  child: const Text('Forgot password?'),
+                  onPressed: _busy
+                      ? null
+                      : () => setState(() => _email = false),
+                  child: const Text('Other ways to sign in'),
                 ),
-              TextButton(
-                onPressed: _busy ? null : () => setState(() => _email = false),
-                child: const Text('Other ways to sign in'),
-              ),
+              ],
+              if (_error != null) ...[
+                const SizedBox(height: Space.md),
+                Text(
+                  _error!,
+                  style: CcType.callout.copyWith(color: c.warning),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+              if (link && _existing && _email) ...[
+                const SizedBox(height: Space.sm),
+                Text(
+                  'Signing in to another account leaves this guest session’s '
+                  'data behind.',
+                  style: CcType.caption.copyWith(color: c.inkMuted),
+                  textAlign: TextAlign.center,
+                ),
+              ],
             ],
-            if (_error != null) ...[
-              const SizedBox(height: Space.md),
-              Text(
-                _error!,
-                style: CcType.callout.copyWith(color: c.warning),
-                textAlign: TextAlign.center,
-              ),
-            ],
-            if (link && _existing && _email) ...[
-              const SizedBox(height: Space.sm),
-              Text(
-                'Signing in to another account leaves this guest session’s '
-                'data behind.',
-                style: CcType.caption.copyWith(color: c.inkMuted),
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ],
+          ),
         ),
       ),
     );
