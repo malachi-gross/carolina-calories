@@ -70,8 +70,15 @@ final nowProvider = StreamProvider<DateTime>((ref) async* {
 });
 
 // ---- Repositories ----------------------------------------------------------
+/// Dining data is readable only when signed in, and Firestore ends a
+/// listener for good once the rules refuse it (as they do the moment someone
+/// signs out). Following the uid gives each sign-in fresh listeners, and
+/// opens none while signed out.
 final diningRepositoryProvider = Provider(
-  (ref) => DiningRepository(ref.watch(firestoreProvider)),
+  (ref) => DiningRepository(
+    ref.watch(firestoreProvider),
+    signedIn: ref.watch(uidProvider) != null,
+  ),
 );
 
 final profileRepositoryProvider = Provider(
