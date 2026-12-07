@@ -96,8 +96,9 @@ Future<void> pumpMe(
   FakeAccount? account,
   FakeAuth? auth,
   Widget screen = const MeScreen(),
+  Size size = const Size(390, 844),
 }) async {
-  await pumpScreen(t, screen, [
+  await pumpScreen(t, screen, size: size, [
     ...fakeApp(db, now: now),
     authStateProvider.overrideWith((_) => Stream.value(null)),
     accountRepositoryProvider.overrideWithValue(account ?? FakeAccount()),
@@ -113,6 +114,28 @@ Future<void> scrollTo(WidgetTester t, Finder f) async {
 }
 
 void main() {
+  testWidgets(
+    'names the device: phone, or iPad on an iPad',
+    (t) async {
+      final db = await seed();
+      await pumpMe(t, db);
+      await scrollTo(t, find.text('ON THIS PHONE'));
+      expect(
+        find.textContaining('Location stays on your phone.'),
+        findsOneWidget,
+      );
+
+      await pumpMe(t, db, size: const Size(1032, 1376));
+      await scrollTo(t, find.text('ON THIS IPAD'));
+      expect(find.text('ON THIS PHONE'), findsNothing);
+      expect(
+        find.textContaining('Location stays on your iPad.'),
+        findsOneWidget,
+      );
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
   testWidgets('guest sees Save your data and their goal', (t) async {
     final db = await seed();
     await pumpMe(t, db);

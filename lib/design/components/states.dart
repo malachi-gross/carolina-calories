@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../device.dart';
 import 'sections.dart';
 
 /// True when [error] means "no connection" rather than a real failure.
@@ -25,7 +26,7 @@ class LoadError extends StatelessWidget {
       title: offline ? 'You’re offline' : 'Couldn’t load $what',
       body: offline
           ? 'This will fill in once you’re connected. Anything you log is '
-                'saved on this phone and syncs later.'
+                'saved on this ${deviceNoun(context)} and syncs later.'
           : 'Check your connection and try again. If it keeps happening, '
                 'restart the app.',
       action: onRetry == null

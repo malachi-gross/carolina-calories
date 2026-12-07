@@ -66,8 +66,8 @@ LocationAccess? _accessOf(HereStatus s) => switch (s) {
 };
 
 /// The Me toggle's subtitle: what the pin is doing right now.
-String hereSubtitle(HereState here) {
-  const stays = 'Location stays on your phone.';
+String hereSubtitle(HereState here, {String device = 'phone'}) {
+  final stays = 'Location stays on your $device.';
   if (_accessOf(here.status) case final access?) {
     return '${blockedCopy(access).title}. ${blockedCopy(access).body}';
   }

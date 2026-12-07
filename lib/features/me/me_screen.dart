@@ -11,6 +11,7 @@ import '../../data/models/user.dart';
 import '../../data/providers.dart';
 import '../../design/components.dart';
 import '../../design/components/cap_scale.dart';
+import '../../design/device.dart';
 import '../../design/tokens.dart';
 import '../../design/type.dart';
 import '../../domain/dining/places.dart';
@@ -225,7 +226,7 @@ class MeScreen extends ConsumerWidget {
                 ),
               ],
             ),
-            const SectionLabel('On this phone'),
+            SectionLabel('On this ${deviceNoun(context)}'),
             CcCard(
               children: [
                 toggle(
@@ -234,6 +235,7 @@ class MeScreen extends ConsumerWidget {
                   hereSubtitle(
                     ref.watch(hereProvider).valueOrNull ??
                         const HereState.checking(),
+                    device: deviceNoun(context),
                   ),
                   prefs.locationHints,
                   (v) => v

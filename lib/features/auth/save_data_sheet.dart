@@ -6,6 +6,7 @@ import '../../data/auth_service.dart';
 import '../../data/providers.dart';
 import '../../design/components.dart';
 import '../../design/components/cap_scale.dart';
+import '../../design/device.dart';
 import '../../design/tokens.dart';
 import '../../design/type.dart';
 
@@ -99,7 +100,7 @@ class _SaveDataSheetState extends ConsumerState<SaveDataSheet> {
         title: const Text('You already have an account'),
         content: Text(
           '$who is already signed up. Switch to that account? What you’ve '
-          'logged as a guest on this phone won’t come with you.',
+          'logged as a guest on this ${deviceNoun(context)} won’t come with you.',
         ),
         actions: [
           TextButton(

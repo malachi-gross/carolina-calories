@@ -8,6 +8,7 @@ import '../../data/models/dining.dart';
 import '../../data/providers.dart';
 import '../../design/components.dart';
 import '../../design/components/cap_scale.dart';
+import '../../design/device.dart';
 import '../../design/tokens.dart';
 import '../../design/type.dart';
 import '../../domain/dining/hours.dart';
@@ -192,12 +193,12 @@ class DiningScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (list.isEmpty && offline)
-                        const EmptyState(
+                        EmptyState(
                           title: 'You’re offline',
                           body:
                               'Menus will show once you’re connected. '
-                              'Anything you log is saved on this phone and '
-                              'syncs later.',
+                              'Anything you log is saved on this '
+                              '${deviceNoun(context)} and syncs later.',
                         )
                       else if (list.isEmpty)
                         const EmptyState(
@@ -653,7 +654,7 @@ class HereCard extends StatelessWidget {
   }
 }
 
-/// "Offline · showing menus saved on this phone."
+/// "Offline · showing menus saved on this phone." (or iPad)
 class _OfflineNote extends StatelessWidget {
   const _OfflineNote();
 
@@ -669,8 +670,8 @@ class _OfflineNote extends StatelessWidget {
           const SizedBox(width: Space.sm),
           Expanded(
             child: Text(
-              'Offline · showing menus saved on this phone. Hours may have '
-              'changed.',
+              'Offline · showing menus saved on this ${deviceNoun(context)}. '
+              'Hours may have changed.',
               style: CcType.caption.copyWith(color: c.inkMuted),
             ),
           ),
